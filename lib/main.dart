@@ -2,7 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:vet_plus/configs/pages_configs.dart';
 import 'package:vet_plus/pages/login_page.dart';
-import 'package:vet_plus/navigation/router.dart';
+import 'package:vet_plus/routes/router.dart';
 import 'package:vet_plus/pages/register_page.dart';
 
 void main() {
@@ -27,8 +27,8 @@ class MyApp extends StatelessWidget {
           textTheme: const TextTheme(
             titleLarge: TextStyle(color: Colors.black),
             bodyLarge: TextStyle(color: Colors.white),
-            bodyMedium: TextStyle(color: Colors.red),
-            headlineLarge: TextStyle(color: Colors.white),
+            bodyMedium: TextStyle(color: Colors.white),
+            headlineLarge: TextStyle(color: Colors.white, fontSize: 36.5),
           )),
       home: const MyHomePage(title: 'Vet Plus App Demo'),
     );
@@ -48,7 +48,6 @@ class _MyHomePageState extends State<MyHomePage> {
   @override
   Widget build(BuildContext context) {
     PagesConfigs config = PagesConfigs(context);
-
     Navigation router = Navigation();
 
     return Scaffold(
@@ -62,35 +61,40 @@ class _MyHomePageState extends State<MyHomePage> {
         Center(
             child: ClipRect(
           child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+            filter: ImageFilter.blur(
+                sigmaX: 15 / config.pixelRatio, sigmaY: 15 / config.pixelRatio),
             child: Container(
-              decoration: const BoxDecoration(
-                  color: Color.fromARGB(153, 79, 191, 139),
-                  borderRadius: BorderRadius.all(Radius.circular(40))),
-              height: config.viewHeight * 0.87,
-              width: config.viewWidth * 0.9,
+              decoration: BoxDecoration(
+                  color: const Color.fromARGB(153, 79, 191, 139),
+                  borderRadius: BorderRadius.all(
+                      Radius.circular(40 / config.pixelRatio))),
+              height: config.viewHeight * 0.9 / config.pixelRatio,
+              width: config.viewWidth * 0.9 / config.pixelRatio,
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisAlignment: MainAxisAlignment.start,
                 children: <Widget>[
                   Container(
                     decoration: const BoxDecoration(
                         image: DecorationImage(
                             image: AssetImage("assets/logo_interno.png"))),
-                    height: 350,
+                    height: config.viewHeight * 0.5 / config.pixelRatio,
                     width: config.viewWidth,
                   ),
                   SizedBox(
-                    width: config.viewWidth * 0.8,
-                    height: 60,
+                    width: config.viewWidth * 0.8 / config.pixelRatio,
+                    height: 157.5 / config.pixelRatio,
                     child: ElevatedButton(
                       onPressed: () => router.push(context, const LoginPage()),
                       style: ElevatedButton.styleFrom(
                           shadowColor: Colors.black,
                           backgroundColor: Colors.transparent,
                           elevation: 10,
-                          side: const BorderSide(width: 4, color: Colors.white),
+                          side: BorderSide(
+                              width: 12 / config.pixelRatio,
+                              color: Colors.white),
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20))),
+                              borderRadius: BorderRadius.circular(
+                                  30 / config.pixelRatio))),
                       child: Text(
                         "LOGIN",
                         style: Theme.of(context).textTheme.headlineLarge,
@@ -98,22 +102,25 @@ class _MyHomePageState extends State<MyHomePage> {
                     ),
                   ),
                   SizedBox(
-                    height: config.viewHeight * 0.06,
+                    height: config.viewHeight * 0.06 / config.pixelRatio,
                   ),
                   SizedBox(
-                    width: config.viewWidth * 0.8,
-                    height: 60,
+                    width: config.viewWidth * 0.8 / config.pixelRatio,
+                    height: 157.5 / config.pixelRatio,
                     child: ElevatedButton(
                       onPressed: () =>
                           router.push(context, const RegisterPage()),
                       style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.transparent,
                           elevation: 10,
-                          side: const BorderSide(width: 4, color: Colors.white),
+                          side: BorderSide(
+                              width: 12 / config.pixelRatio,
+                              color: Colors.white),
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20))),
+                              borderRadius: BorderRadius.circular(
+                                  30 / config.pixelRatio))),
                       child: Text(
-                        "REGISTER",
+                        "REGISTRE-SE",
                         style: Theme.of(context).textTheme.headlineLarge,
                       ),
                     ),

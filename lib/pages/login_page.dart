@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:vet_plus/components/alerts/alert_dialog.dart';
-import 'package:vet_plus/components/checkbox/checkbox_tile.dart';
-import 'package:vet_plus/components/textfields/password_field.dart';
+import 'package:vet_plus/components/utils/alerts/alert_dialog.dart';
+import 'package:vet_plus/components/utils/checkbox/checkbox_tile.dart';
+import 'package:vet_plus/components/utils/textfields/password_field.dart';
 import 'package:vet_plus/configs/pages_configs.dart';
-import 'package:vet_plus/navigation/router.dart';
+import 'package:vet_plus/routes/router.dart';
+import 'package:vet_plus/pages/animal_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -20,7 +21,8 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     PagesConfigs screenConfig = PagesConfigs(context);
     Navigation router = Navigation();
-    AlertDialogContext dialogContext = AlertDialogContext(context);
+    AlertDialogContext dialogContext = AlertDialogContext(
+        context); //Utilziar esse componente futuramente para mostrar os diálogos quando usuário/senha estiverem errado
 
     return Scaffold(
         body: GestureDetector(
@@ -135,13 +137,8 @@ class _LoginPageState extends State<LoginPage> {
                                     Color.fromARGB(255, 214, 134, 28)
                                   ])),
                               child: ElevatedButton(
-                                onPressed: () {
-                                  dialogContext.showAlertDialog(
-                                    alertTitle: const Text("Login User"),
-                                    alertContent: const Text(
-                                        "You are logged, enjoy the App :)"),
-                                  );
-                                },
+                                onPressed: () =>
+                                    router.push(context, const AnimalPage()),
                                 style: ElevatedButton.styleFrom(
                                     shadowColor: Colors.transparent,
                                     backgroundColor: Colors.transparent,

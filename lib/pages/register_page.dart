@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:vet_plus/components/alerts/alert_dialog.dart';
-import 'package:vet_plus/components/checkbox/checkbox_tile.dart';
-import 'package:vet_plus/components/textfields/password_field.dart';
+import 'package:vet_plus/components/utils/alerts/alert_dialog.dart';
+import 'package:vet_plus/components/utils/checkbox/checkbox_tile.dart';
+import 'package:vet_plus/components/utils/textfields/password_field.dart';
 import 'package:vet_plus/configs/pages_configs.dart';
-import 'package:vet_plus/navigation/router.dart';
+import 'package:vet_plus/routes/router.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -50,23 +50,35 @@ class _RegisterPageState extends State<RegisterPage> {
                   child: Container(
                       decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(40)),
-                      height: screenConfig.viewHeight * 0.87,
-                      width: screenConfig.viewWidth * 0.90,
+                          borderRadius: BorderRadius.circular(
+                              40 / screenConfig.pixelRatio)),
+                      height: screenConfig.viewHeight *
+                          0.9 /
+                          screenConfig.pixelRatio,
+                      width: screenConfig.viewWidth *
+                          0.9 /
+                          screenConfig.pixelRatio,
                       child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisAlignment: MainAxisAlignment.start,
                         children: <Widget>[
                           Container(
                             decoration: const BoxDecoration(
+                                // color: Colors.amber,
                                 image: DecorationImage(
                                     image: AssetImage(
                                         "assets/vetplustexticon.png"))),
-                            height: 130,
-                            width: screenConfig.viewWidth * 0.8,
+                            height: screenConfig.viewWidth *
+                                0.6 /
+                                screenConfig.pixelRatio,
+                            width: screenConfig.viewWidth *
+                                0.9 /
+                                screenConfig.pixelRatio,
                           ),
                           Container(
-                            width: screenConfig.viewWidth * 0.8,
-                            height: 30,
+                            width: screenConfig.viewWidth *
+                                0.8 /
+                                screenConfig.pixelRatio,
+                            height: 60,
                             alignment: Alignment.centerLeft,
                             child: Text(
                               "Email",
@@ -74,17 +86,19 @@ class _RegisterPageState extends State<RegisterPage> {
                             ),
                           ),
                           SizedBox(
-                            width: screenConfig.viewWidth * 0.8,
-                            child: const TextField(
+                            width: screenConfig.viewWidth *
+                                0.8 /
+                                screenConfig.pixelRatio,
+                            child: TextField(
                               decoration: InputDecoration(
-                                hintText: "Insira seu melhor email",
-                                prefixIcon: Icon(
+                                hintText: "${screenConfig.viewHeight}",
+                                prefixIcon: const Icon(
                                   Icons.email_outlined,
                                   size: 32,
                                 ),
-                                contentPadding: EdgeInsets.only(top: 12),
+                                contentPadding: const EdgeInsets.only(top: 12),
                               ),
-                              style: TextStyle(color: Colors.black),
+                              style: const TextStyle(color: Colors.black),
                               keyboardType: TextInputType.emailAddress,
                             ),
                           ),
@@ -92,7 +106,9 @@ class _RegisterPageState extends State<RegisterPage> {
                             height: 15,
                           ),
                           Container(
-                            width: screenConfig.viewWidth * 0.8,
+                            width: screenConfig.viewWidth *
+                                0.8 /
+                                screenConfig.pixelRatio,
                             height: 30,
                             alignment: Alignment.centerLeft,
                             child: Text(
@@ -108,14 +124,18 @@ class _RegisterPageState extends State<RegisterPage> {
                                 isPasswordVisible = !isPasswordVisible;
                               });
                             },
-                            width: screenConfig.viewWidth * 0.8,
+                            width: screenConfig.viewWidth *
+                                0.8 /
+                                screenConfig.pixelRatio,
                             fontSize: 17,
                           ),
                           const SizedBox(
                             height: 15,
                           ),
                           Container(
-                            width: screenConfig.viewWidth * 0.8,
+                            width: screenConfig.viewWidth *
+                                0.8 /
+                                screenConfig.pixelRatio,
                             height: 30,
                             alignment: Alignment.centerLeft,
                             child: Text(
@@ -131,11 +151,15 @@ class _RegisterPageState extends State<RegisterPage> {
                                 isPasswordVisible = !isPasswordVisible;
                               });
                             },
-                            width: screenConfig.viewWidth * 0.8,
+                            width: screenConfig.viewWidth *
+                                0.8 /
+                                screenConfig.pixelRatio,
                           ),
                           SizedBox(
                             height: 40,
-                            width: screenConfig.viewWidth * 0.8,
+                            width: screenConfig.viewWidth *
+                                0.8 /
+                                screenConfig.pixelRatio,
                             child: CheckboxTile(
                               title: const Text(
                                 "Permanecer conectado",
@@ -158,7 +182,9 @@ class _RegisterPageState extends State<RegisterPage> {
                             height: 40,
                           ),
                           Container(
-                              width: screenConfig.viewWidth * 0.8,
+                              width: screenConfig.viewWidth *
+                                  0.8 /
+                                  screenConfig.pixelRatio,
                               height: 60,
                               decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(20),
@@ -201,7 +227,9 @@ class _RegisterPageState extends State<RegisterPage> {
                             width: screenConfig.viewWidth,
                           ),
                           Container(
-                              width: screenConfig.viewWidth * 0.8,
+                              width: screenConfig.viewWidth *
+                                  0.8 /
+                                  screenConfig.pixelRatio,
                               height: 60,
                               decoration: BoxDecoration(
                                   boxShadow: const [
