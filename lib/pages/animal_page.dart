@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/utils/alerts/alert_dialog.dart';
 import 'package:vet_plus/components/widgets/animal_card.dart';
 import 'package:vet_plus/configs/pages_configs.dart';

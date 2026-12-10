@@ -1,5 +1,5 @@
 import 'dart:ui';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/configs/pages_configs.dart';
 import 'package:vet_plus/pages/login_page.dart';
 import 'package:vet_plus/routes/router.dart';
