@@ -67,7 +67,6 @@ class CheckboxTile extends StatelessWidget {
         break;
       case ListTileControlAffinity.trailing:
       case ListTileControlAffinity.platform:
-      default:
         leading = secondary;
         trailing = control;
         break;
