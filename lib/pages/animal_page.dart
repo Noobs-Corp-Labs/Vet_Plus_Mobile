@@ -11,14 +11,6 @@ class AnimalPage extends StatefulWidget {
 }
 
 class _AnimalPageState extends State<AnimalPage> {
-  int _menuIndex = 0;
-
-  void _setMenuIndex(int newIndex) {
-    setState(() {
-      _menuIndex = newIndex;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     PagesConfigs screenConfig = PagesConfigs(context);
