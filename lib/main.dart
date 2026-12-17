@@ -4,13 +4,17 @@ import 'package:vet_plus/configs/pages_configs.dart';
 import 'package:vet_plus/pages/login_page.dart';
 import 'package:vet_plus/routes/router.dart';
 import 'package:vet_plus/pages/register_page.dart';
+import 'package:vet_plus/screens/home_screen.dart';
+import 'package:vet_plus/services/app_dependencies.dart';
 
 void main() {
   runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.dependencies});
+
+  final AppDependencies? dependencies;
 
   // This widget is the root of your application.
   @override
@@ -30,7 +34,9 @@ class MyApp extends StatelessWidget {
             bodyMedium: TextStyle(color: Colors.white),
             headlineLarge: TextStyle(color: Colors.white, fontSize: 36.5),
           )),
-      home: const MyHomePage(title: 'Vet Plus App Demo'),
+      home: HomeScreen(
+        dependencies: dependencies ?? AppDependencies.fromEnvironment(),
+      ),
     );
   }
 }
