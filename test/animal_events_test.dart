@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/models/animal.dart';
 import 'package:vet_plus/models/breed.dart';
 import 'package:vet_plus/models/event.dart';
+import 'package:vet_plus/components/event_type_badge.dart';
 import 'package:vet_plus/providers/event_provider.dart';
 import 'package:vet_plus/repositories/vet_plus_repository.dart';
 import 'package:vet_plus/screens/animal_events_screen.dart';
@@ -120,7 +121,10 @@ void main() {
 
     expect(repository.requestedAnimalId, 'animal-1');
     expect(find.text('Suplementação'), findsOneWidget);
-    expect(find.textContaining('Nutricional'), findsOneWidget);
+    // O card exibe o selo do tipo (ícone + rótulo) e o subtítulo com o mesmo
+    // tipo: redundância deliberada de FR-009.
+    expect(find.byType(EventTypeBadge), findsOneWidget);
+    expect(find.textContaining('Nutricional'), findsNWidgets(2));
   });
 
   testWidgets('shows explicit empty and error event states', (
@@ -163,6 +167,10 @@ void main() {
       final repository = _FakeEventRepository();
       await tester.pumpWidget(
         MaterialApp(
+          // O seletor de data (VetDateField) exige MaterialLocalizations.
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          supportedLocales: const [Locale('pt', 'BR')],
+          locale: const Locale('pt', 'BR'),
           home: AnimalEventsScreen(
             animal: _animal('animal-1'),
             provider: EventProvider(repository),
@@ -171,6 +179,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      // O card de estado vazio (T026) deixou o formulário abaixo da viewport
+      // de teste (800x600): rola até o botão antes de tocar, como o usuário.
+      await tester.ensureVisible(find.text('REGISTRAR EVENTO'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('REGISTRAR EVENTO'));
       await tester.pumpAndSettle();
       expect(find.text('Informe a descrição do evento.'), findsOneWidget);
@@ -180,7 +192,15 @@ void main() {
         find.byKey(const Key('event-description')),
         'Suplementação mineral',
       );
-      await tester.enterText(find.byKey(const Key('event-date')), '2026-12-20');
+
+      // A data agora vem do seletor pt-BR (VetDateField), não de texto livre.
+      await tester.tap(find.byKey(const Key('event-date')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('20'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
       await tester.tap(find.byKey(const Key('event-type')));
       await tester.pumpAndSettle();
 

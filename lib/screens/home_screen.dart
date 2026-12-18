@@ -14,83 +14,140 @@ class HomeScreen extends StatelessWidget {
   final AppDependencies dependencies;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Vet Plus',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineLarge,
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Gestão e acompanhamento do seu rebanho.',
-                  textAlign: TextAlign.center,
-                ),
-                const LocalDataNotice(),
-                const SizedBox(height: 32),
-                _HomeAction(
-                  label: 'ENTRAR',
-                  onPressed: () => AppNavigation.push(
-                    context,
-                    LoginScreen(dependencies: dependencies),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _HomeAction(
-                  label: 'REGISTRE-SE',
-                  onPressed: () => AppNavigation.push(
-                    context,
-                    RegistrationScreen(
-                      provider: UserRegistrationProvider(dependencies.users),
-                    ),
-                  ),
-                ),
-                if (dependencies.localProfiles != null) ...[
-                  const SizedBox(height: 12),
-                  _HomeAction(
-                    label: 'PERFIL LOCAL',
-                    onPressed: () => AppNavigation.push(
-                      context,
-                      LocalProfileScreen(
-                        repository: dependencies.localProfiles!,
+  Widget build(BuildContext context) {
+    final tokens = _tokensOf(context);
+
+    return Scaffold(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset('assets/main.jpg', fit: BoxFit.cover),
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: FractionallySizedBox(
+                    widthFactor: 0.88,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: tokens.heroOverlay,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.all(tokens.spacingXl),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Image.asset(
+                              'assets/logo_interno.png',
+                              height: 96,
+                              fit: BoxFit.contain,
+                            ),
+                            SizedBox(height: tokens.spacingLg),
+                            Text(
+                              'Vet Plus',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.headlineLarge
+                                  ?.copyWith(color: tokens.onHero),
+                            ),
+                            SizedBox(height: tokens.spacingSm),
+                            Text(
+                              'Gestão e acompanhamento do seu rebanho.',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(color: tokens.onHero),
+                            ),
+                            SizedBox(height: tokens.spacingXl),
+                            const LocalDataNotice(compact: true),
+                            SizedBox(height: tokens.spacingXl),
+                            _HeroButton(
+                              label: 'ENTRAR',
+                              onPressed: () => AppNavigation.push(
+                                context,
+                                LoginScreen(dependencies: dependencies),
+                              ),
+                            ),
+                            SizedBox(height: tokens.spacingMd),
+                            _HeroButton(
+                              label: 'REGISTRE-SE',
+                              onPressed: () => AppNavigation.push(
+                                context,
+                                RegistrationScreen(
+                                  provider: UserRegistrationProvider(
+                                    dependencies.users,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (dependencies.localProfiles != null) ...[
+                              SizedBox(height: tokens.spacingMd),
+                              _HeroButton(
+                                label: 'PERFIL LOCAL',
+                                onPressed: () => AppNavigation.push(
+                                  context,
+                                  LocalProfileScreen(
+                                    repository: dependencies.localProfiles!,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ],
-              ],
+                ),
+              ),
             ),
           ),
-        ),
+        ],
       ),
-    ),
-  );
+    );
+  }
 }
 
-class _HomeAction extends StatelessWidget {
-  const _HomeAction({required this.label, required this.onPressed});
+/// Botão de contorno branco sobre o card do hero (mocks 01/02).
+///
+/// Estilo específico do hero: transparente, borda `tokens.heroBorder` e texto
+/// `tokens.onHero`. Não usa [VetSecondaryButton] porque aquele é verde sobre
+/// fundo claro — ver `contracts/theme-tokens.md`.
+class _HeroButton extends StatelessWidget {
+  const _HeroButton({required this.label, required this.onPressed});
 
   final String label;
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 56,
-    child: ElevatedButton(
-      onPressed: onPressed,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.white,
-        foregroundColor: VetPlusTheme.seedColor,
+  Widget build(BuildContext context) {
+    final tokens = _tokensOf(context);
+
+    return SizedBox(
+      height: 48,
+      child: OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          foregroundColor: tokens.onHero,
+          side: BorderSide(color: tokens.heroBorder, width: 1.5),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(tokens.radiusButton),
+          ),
+          textStyle: Theme.of(context).textTheme.labelLarge,
+        ),
+        child: Text(label),
       ),
-      child: Text(label),
-    ),
-  );
+    );
+  }
 }
+
+/// Tokens do app a partir do tema corrente.
+///
+/// `HomeScreen` é montada fora de `MyApp` em testes que usam um `MaterialApp`
+/// puro (ex.: `local_profile_screen_test.dart`); nesse caso o tema não traz o
+/// [VetPlusTokens]. Cai no tema do app para que a tela não dependa do host.
+VetPlusTokens _tokensOf(BuildContext context) =>
+    Theme.of(context).extension<VetPlusTokens>() ??
+    VetPlusTheme.light.extension<VetPlusTokens>()!;

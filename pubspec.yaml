@@ -40,6 +40,9 @@ dependencies:
   cloud_firestore: ^7.3.0
 
   material_ui: ^1.13.0
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.3
 dev_dependencies:
   flutter_test:
     sdk: flutter

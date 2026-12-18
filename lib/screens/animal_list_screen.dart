@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/async_state_panel.dart';
+import 'package:vet_plus/components/animal_summary_card.dart';
 import 'package:vet_plus/components/local_data_notice.dart';
 import 'package:vet_plus/providers/animal_provider.dart';
 import 'package:vet_plus/providers/animal_status_provider.dart';
@@ -31,6 +32,24 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
     unawaited(widget.provider.loadAnimals());
   }
 
+  /// Navegação única para a criação de animal, compartilhada pelo FAB e pela
+  /// ação do estado vazio (mock 07). Desabilitada enquanto os status não
+  /// estiverem disponíveis — `null` desabilita ambos os botões. Não altera
+  /// dados nem rotas (FR-013).
+  VoidCallback? get _openCreateAnimal {
+    final statuses = widget.dependencies.animalStatuses;
+    if (statuses == null) {
+      return null;
+    }
+    return () => AppNavigation.push(
+      context,
+      CreateAnimalScreen(
+        provider: widget.provider,
+        statusProvider: AnimalStatusProvider(statuses),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
@@ -44,20 +63,11 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
         ],
       ),
     ),
-    floatingActionButton: FloatingActionButton(
-      onPressed: widget.dependencies.animalStatuses == null
-          ? null
-          : () => AppNavigation.push(
-              context,
-              CreateAnimalScreen(
-                provider: widget.provider,
-                statusProvider: AnimalStatusProvider(
-                  widget.dependencies.animalStatuses!,
-                ),
-              ),
-            ),
-      tooltip: 'Cadastrar animal',
-      child: const Icon(Icons.add),
+    floatingActionButton: FloatingActionButton.extended(
+      onPressed: _openCreateAnimal,
+      key: const Key('fab-new-animal'),
+      icon: const Icon(Icons.add),
+      label: const Text('Novo animal'),
     ),
     body: AnimatedBuilder(
       animation: widget.provider,
@@ -65,8 +75,8 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
         if (widget.provider.isLoadingAnimals &&
             widget.provider.animals.isEmpty) {
           return const AsyncStatePanel(
-            state: AsyncStatePanelState.loading,
-            message: 'Carregando animais...',
+            state: AsyncStatePanelState.skeleton,
+            skeletonCount: 2,
           );
         }
         if (widget.provider.animalError != null) {
@@ -77,9 +87,14 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
           );
         }
         if (widget.provider.animals.isEmpty) {
-          return const AsyncStatePanel(
+          return AsyncStatePanel(
             state: AsyncStatePanelState.empty,
-            message: 'Nenhum animal encontrado.',
+            emptyTitle: 'Nenhum animal por aqui ainda',
+            message:
+                'Cadastre o primeiro animal para acompanhar eventos e '
+                'históricos.',
+            emptyActionLabel: 'Cadastrar animal',
+            onEmptyAction: _openCreateAnimal,
           );
         }
 
@@ -90,25 +105,16 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
           separatorBuilder: (_, __) => const SizedBox(height: 8),
           itemBuilder: (context, index) {
             final animal = animals[index];
-            return Card(
-              child: ListTile(
-                title: Text(animal.name),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(animal.description),
-                    Text('Status: ${animal.status}'),
-                    if (animal.earTag != null) Text('Brinco: ${animal.earTag}'),
-                  ],
-                ),
-                onTap: () => AppNavigation.push(
-                  context,
-                  AnimalDetailScreen(
-                    animal: animal,
-                    dependencies: widget.dependencies,
-                  ),
+            return InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => AppNavigation.push(
+                context,
+                AnimalDetailScreen(
+                  animal: animal,
+                  dependencies: widget.dependencies,
                 ),
               ),
+              child: AnimalSummaryCard(animal: animal),
             );
           },
         );

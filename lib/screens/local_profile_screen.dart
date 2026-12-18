@@ -67,6 +67,7 @@ class _LocalProfileScreenState extends State<LocalProfileScreen> {
     if (_profiles.isEmpty) {
       return const AsyncStatePanel(
         state: AsyncStatePanelState.empty,
+        emptyTitle: 'Nenhum perfil por aqui ainda',
         message: 'Nenhum perfil local encontrado.',
       );
     }

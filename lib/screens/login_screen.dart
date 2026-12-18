@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vet_plus/components/vet_primary_button.dart';
+import 'package:vet_plus/components/vet_secondary_button.dart';
 import 'package:vet_plus/providers/animal_provider.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
 import 'package:vet_plus/screens/animal_list_screen.dart';
@@ -33,7 +35,7 @@ class LoginScreen extends StatelessWidget {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 24),
-                _PrimaryButton(
+                VetPrimaryButton(
                   label: 'CONTINUAR',
                   onPressed: () => AppNavigation.push(
                     context,
@@ -47,9 +49,9 @@ class LoginScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                OutlinedButton(
+                VetSecondaryButton(
+                  label: 'CANCELAR',
                   onPressed: () => AppNavigation.pop(context),
-                  child: const Text('CANCELAR'),
                 ),
               ],
             ),
@@ -57,18 +59,5 @@ class LoginScreen extends StatelessWidget {
         ),
       ),
     ),
-  );
-}
-
-class _PrimaryButton extends StatelessWidget {
-  const _PrimaryButton({required this.label, required this.onPressed});
-
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 56,
-    child: ElevatedButton(onPressed: onPressed, child: Text(label)),
   );
 }

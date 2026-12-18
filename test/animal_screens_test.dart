@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vet_plus/components/status_chip.dart';
 import 'package:vet_plus/models/animal.dart';
 import 'package:vet_plus/models/breed.dart';
 import 'package:vet_plus/models/event.dart';
@@ -146,9 +147,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Mimosa'), findsOneWidget);
-    expect(find.text('Animal leiteiro'), findsOneWidget);
-    expect(find.text('Status: Disponivel'), findsOneWidget);
-    expect(find.text('Brinco: BR123'), findsOneWidget);
+    // O card-resumo (mock 06) exibe raça, brinco e data no selo, e o status
+    // como StatusChip com o rótulo acentuado — não mais como linha "Status: X".
+    expect(find.text('Holandesa'), findsOneWidget);
+    expect(find.text('Nº BR123'), findsOneWidget);
+    expect(find.text('03/02/2023'), findsOneWidget);
+    expect(find.text('Disponível'), findsOneWidget);
+    expect(find.byType(StatusChip), findsOneWidget);
   });
 
   testWidgets('animal list distinguishes empty and error states', (
@@ -164,7 +169,19 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Nenhum animal encontrado.'), findsOneWidget);
+
+    // FR-011 / mock 07: o estado vazio exibe ícone, título, texto de apoio e
+    // ação de cadastro (Key 'async-state-empty-action').
+    expect(find.byKey(const Key('async-state-empty')), findsOneWidget);
+    expect(find.text('Nenhum animal por aqui ainda'), findsOneWidget);
+    expect(
+      find.text(
+        'Cadastre o primeiro animal para acompanhar eventos e históricos.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Cadastrar animal'), findsOneWidget);
+    expect(find.byKey(const Key('async-state-empty-action')), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
@@ -202,8 +219,17 @@ void main() {
     expect(find.text('BR123'), findsOneWidget);
     expect(find.text('Animal leiteiro'), findsOneWidget);
     expect(find.text('Holandesa'), findsOneWidget);
-    expect(find.text('Disponivel'), findsOneWidget);
+    // FR-008: o status é exibido como texto E como selo visual. O chip mostra
+    // o rótulo acentuado ('Disponível'); o valor gravado ('Disponivel') é
+    // preservado nos dados (FR-013) e não é renderizado.
+    expect(find.text('Status'), findsOneWidget);
+    expect(find.text('Disponível'), findsOneWidget);
+    expect(find.byType(StatusChip), findsOneWidget);
 
+    // O botão fica abaixo da dobra da viewport de teste (800x600): o
+    // VetSecondaryButton é mais alto que o OutlinedButton anterior.
+    await tester.ensureVisible(find.text('EVENTOS'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('EVENTOS'));
     await tester.pumpAndSettle();
     expect(find.text('Eventos de Mimosa'), findsOneWidget);
@@ -240,6 +266,9 @@ void main() {
       final provider = _provider(repositories);
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('pt', 'BR'),
+          supportedLocales: const [Locale('pt', 'BR')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
           home: CreateAnimalScreen(
             provider: provider,
             statusProvider: AnimalStatusProvider(repositories),
@@ -254,10 +283,16 @@ void main() {
         'Animal leiteiro',
       );
       await tester.enterText(find.byKey(const Key('animal-ear-tag')), 'br123');
-      await tester.enterText(
-        find.byKey(const Key('animal-birth-date')),
-        '2023-02-03',
+      await tester.tap(find.byKey(const Key('vet-date-field-calendar')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('15'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byType(DropdownButtonFormField<String>).first,
       );
+      await tester.pumpAndSettle();
       await tester.tap(find.byType(DropdownButtonFormField<String>).first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Holandesa').last);

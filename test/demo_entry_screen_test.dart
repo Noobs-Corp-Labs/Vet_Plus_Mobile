@@ -85,7 +85,7 @@ void main() {
 
     expect(find.byType(AnimalListScreen), findsOneWidget);
     expect(find.text('Acesso demonstrativo'), findsOneWidget);
-    expect(find.text('Nenhum animal encontrado.'), findsOneWidget);
+    expect(find.text('Nenhum animal por aqui ainda'), findsOneWidget);
   });
 
   testWidgets('cancel returns from the demo login to the entry screen', (
