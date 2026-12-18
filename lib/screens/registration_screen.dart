@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vet_plus/components/local_data_notice.dart';
 import 'package:vet_plus/providers/user_registration_provider.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
 import 'package:vet_plus/utils/form_validators.dart';
@@ -65,6 +66,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const LocalDataNotice(),
                   TextFormField(
                     key: const Key('registration-name'),
                     controller: _nameController,

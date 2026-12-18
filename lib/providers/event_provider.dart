@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/models/event.dart';
 import 'package:vet_plus/repositories/vet_plus_repository.dart';
 import 'package:vet_plus/services/api_client.dart';
+import 'package:vet_plus/services/local_store_exception.dart';
 
 class EventProvider extends ChangeNotifier {
   EventProvider(this._repository);
@@ -24,6 +25,9 @@ class EventProvider extends ChangeNotifier {
     notifyListeners();
     try {
       _events = await _repository.listForAnimal(animalId);
+    } on LocalStoreException catch (exception) {
+      _events = [];
+      error = exception.message;
     } on ApiClientException catch (exception) {
       _events = [];
       error = exception.message;
@@ -53,6 +57,8 @@ class EventProvider extends ChangeNotifier {
       final created = await _repository.createEvent(event);
       await loadForAnimal(event.animalId);
       return created;
+    } on LocalStoreException catch (exception) {
+      createError = exception.message;
     } on ApiClientException catch (exception) {
       createError = exception.message;
     } on SocketException {

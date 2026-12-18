@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/async_state_panel.dart';
+import 'package:vet_plus/components/local_data_notice.dart';
 import 'package:vet_plus/providers/animal_provider.dart';
+import 'package:vet_plus/providers/animal_status_provider.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
 import 'package:vet_plus/screens/animal_detail_screen.dart';
 import 'package:vet_plus/screens/create_animal_screen.dart';
@@ -38,14 +40,22 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
         children: [
           Text('Animais'),
           Text('Acesso demonstrativo', style: TextStyle(fontSize: 12)),
+          LocalDataNotice(compact: true),
         ],
       ),
     ),
     floatingActionButton: FloatingActionButton(
-      onPressed: () => AppNavigation.push(
-        context,
-        CreateAnimalScreen(provider: widget.provider),
-      ),
+      onPressed: widget.dependencies.animalStatuses == null
+          ? null
+          : () => AppNavigation.push(
+              context,
+              CreateAnimalScreen(
+                provider: widget.provider,
+                statusProvider: AnimalStatusProvider(
+                  widget.dependencies.animalStatuses!,
+                ),
+              ),
+            ),
       tooltip: 'Cadastrar animal',
       child: const Icon(Icons.add),
     ),

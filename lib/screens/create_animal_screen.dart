@@ -3,13 +3,20 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/async_state_panel.dart';
 import 'package:vet_plus/components/breed_selector.dart';
+import 'package:vet_plus/components/local_data_notice.dart';
 import 'package:vet_plus/models/animal.dart';
 import 'package:vet_plus/providers/animal_provider.dart';
+import 'package:vet_plus/providers/animal_status_provider.dart';
 
 class CreateAnimalScreen extends StatefulWidget {
-  const CreateAnimalScreen({required this.provider, super.key});
+  const CreateAnimalScreen({
+    required this.provider,
+    required this.statusProvider,
+    super.key,
+  });
 
   final AnimalProvider provider;
+  final AnimalStatusProvider statusProvider;
 
   @override
   State<CreateAnimalScreen> createState() => _CreateAnimalScreenState();
@@ -30,6 +37,7 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
   void initState() {
     super.initState();
     unawaited(widget.provider.loadBreeds());
+    unawaited(widget.statusProvider.loadStatuses());
   }
 
   @override
@@ -121,8 +129,23 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Cadastrar animal')),
     body: AnimatedBuilder(
-      animation: widget.provider,
+      animation: Listenable.merge([widget.provider, widget.statusProvider]),
       builder: (context, _) {
+        if (widget.statusProvider.isLoading &&
+            widget.statusProvider.statuses.isEmpty) {
+          return const AsyncStatePanel(
+            state: AsyncStatePanelState.loading,
+            message: 'Carregando status...',
+          );
+        }
+        if (widget.statusProvider.error != null ||
+            widget.statusProvider.statuses.isEmpty) {
+          return AsyncStatePanel(
+            state: AsyncStatePanelState.error,
+            message: widget.statusProvider.error ?? 'Nenhum status disponível.',
+            onRetry: () => unawaited(widget.statusProvider.loadStatuses()),
+          );
+        }
         if (widget.provider.isLoadingBreeds && widget.provider.breeds.isEmpty) {
           return const AsyncStatePanel(
             state: AsyncStatePanelState.loading,
@@ -146,6 +169,7 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const LocalDataNotice(),
                     TextFormField(
                       key: const Key('animal-name'),
                       controller: _nameController,
@@ -199,28 +223,14 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
                     DropdownButtonFormField<String>(
                       initialValue: _status,
                       decoration: const InputDecoration(labelText: 'Status'),
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'Disponivel',
-                          child: Text('Disponivel'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'Lactante',
-                          child: Text('Lactante'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'Gravida',
-                          child: Text('Gravida'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'Inseminada',
-                          child: Text('Inseminada'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'Fim da Vida',
-                          child: Text('Fim da Vida'),
-                        ),
-                      ],
+                      items: widget.statusProvider.statuses
+                          .map(
+                            (status) => DropdownMenuItem<String>(
+                              value: status,
+                              child: Text(status),
+                            ),
+                          )
+                          .toList(),
                       onChanged: (value) {
                         if (value != null) {
                           setState(() => _status = value);

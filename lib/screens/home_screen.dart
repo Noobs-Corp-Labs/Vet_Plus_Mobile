@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vet_plus/components/local_data_notice.dart';
 import 'package:vet_plus/providers/user_registration_provider.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
+import 'package:vet_plus/screens/local_profile_screen.dart';
 import 'package:vet_plus/screens/login_screen.dart';
 import 'package:vet_plus/screens/registration_screen.dart';
 import 'package:vet_plus/services/app_dependencies.dart';
@@ -33,6 +35,7 @@ class HomeScreen extends StatelessWidget {
                   'Gestão e acompanhamento do seu rebanho.',
                   textAlign: TextAlign.center,
                 ),
+                const LocalDataNotice(),
                 const SizedBox(height: 32),
                 _HomeAction(
                   label: 'ENTRAR',
@@ -51,6 +54,18 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (dependencies.localProfiles != null) ...[
+                  const SizedBox(height: 12),
+                  _HomeAction(
+                    label: 'PERFIL LOCAL',
+                    onPressed: () => AppNavigation.push(
+                      context,
+                      LocalProfileScreen(
+                        repository: dependencies.localProfiles!,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

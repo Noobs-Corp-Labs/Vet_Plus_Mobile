@@ -5,6 +5,7 @@ import 'package:vet_plus/models/breed.dart';
 import 'package:vet_plus/models/event.dart';
 import 'package:vet_plus/models/user.dart';
 import 'package:vet_plus/providers/animal_provider.dart';
+import 'package:vet_plus/providers/animal_status_provider.dart';
 import 'package:vet_plus/repositories/vet_plus_repository.dart';
 import 'package:vet_plus/screens/animal_detail_screen.dart';
 import 'package:vet_plus/screens/animal_list_screen.dart';
@@ -43,9 +44,17 @@ class _FakeRepositories
         UserRepository,
         AnimalRepository,
         BreedRepository,
+        AnimalStatusRepository,
         EventRepository {
   List<Animal> animals = [_animal('animal-1')];
   List<Breed> breeds = [_breed()];
+  List<String> statuses = const [
+    'Disponivel',
+    'Lactante',
+    'Gravida',
+    'Inseminada',
+    'Fim da Vida',
+  ];
   Object? listFailure;
   Object? createFailure;
   String? requestedEventAnimalId;
@@ -96,6 +105,9 @@ class _FakeRepositories
       breeds.singleWhere((breed) => breed.id == identifier);
 
   @override
+  Future<List<String>> listAnimalStatuses() async => statuses;
+
+  @override
   Future<List<Event>> listForAnimal(String animalId) async {
     requestedEventAnimalId = animalId;
     return [];
@@ -115,6 +127,7 @@ AppDependencies _dependencies(_FakeRepositories repositories) =>
       animals: repositories,
       breeds: repositories,
       events: repositories,
+      animalStatuses: repositories,
     );
 
 void main() {
@@ -202,9 +215,15 @@ void main() {
   ) async {
     final repositories = _FakeRepositories();
     await tester.pumpWidget(
-      MaterialApp(home: CreateAnimalScreen(provider: _provider(repositories))),
+      MaterialApp(
+        home: CreateAnimalScreen(
+          provider: _provider(repositories),
+          statusProvider: AnimalStatusProvider(repositories),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('CADASTRAR ANIMAL'));
     await tester.tap(find.text('CADASTRAR ANIMAL'));
     await tester.pump();
 
@@ -220,7 +239,12 @@ void main() {
       final repositories = _FakeRepositories()..animals = [];
       final provider = _provider(repositories);
       await tester.pumpWidget(
-        MaterialApp(home: CreateAnimalScreen(provider: provider)),
+        MaterialApp(
+          home: CreateAnimalScreen(
+            provider: provider,
+            statusProvider: AnimalStatusProvider(repositories),
+          ),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -238,11 +262,24 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Holandesa').last);
       await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byType(DropdownButtonFormField<String>).last,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+      await tester.pumpAndSettle();
+      for (final status in repositories.statuses) {
+        expect(find.text(status), findsWidgets);
+      }
+      await tester.tap(find.text('Lactante'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('CADASTRAR ANIMAL'));
       await tester.tap(find.text('CADASTRAR ANIMAL'));
       await tester.pumpAndSettle();
 
       expect(repositories.submittedAnimal?.breedId, _breedId);
       expect(repositories.submittedAnimal?.earTag, 'BR123');
+      expect(repositories.submittedAnimal?.status, 'Lactante');
       expect(provider.animals.single.name, 'Mimosa');
       expect(find.text('Animal cadastrado com sucesso.'), findsOneWidget);
     },

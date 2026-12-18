@@ -1,0 +1,7 @@
+[
+  {"_id":"Disponivel","label":"Disponivel","is_active":true,"sort_order":0},
+  {"_id":"Lactante","label":"Lactante","is_active":true,"sort_order":1},
+  {"_id":"Gravida","label":"Gravida","is_active":true,"sort_order":2},
+  {"_id":"Inseminada","label":"Inseminada","is_active":true,"sort_order":3},
+  {"_id":"Fim da Vida","label":"Fim da Vida","is_active":true,"sort_order":4}
+]

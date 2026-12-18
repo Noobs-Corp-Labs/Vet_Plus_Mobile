@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vet_plus/components/local_data_notice.dart';
 import 'package:vet_plus/models/animal.dart';
 import 'package:vet_plus/providers/event_provider.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
@@ -21,6 +22,7 @@ class AnimalDetailScreen extends StatelessWidget {
     body: ListView(
       padding: const EdgeInsets.all(24),
       children: [
+        const LocalDataNotice(compact: true),
         _DetailRow(label: 'Nome', value: animal.name),
         _DetailRow(label: 'Código de orelha', value: animal.earTag ?? '—'),
         _DetailRow(label: 'Descrição', value: animal.description),

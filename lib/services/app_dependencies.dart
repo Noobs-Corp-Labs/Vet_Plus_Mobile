@@ -1,6 +1,8 @@
-import '../repositories/http_vet_plus_repository.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../repositories/firestore_vet_plus_repository.dart';
+import '../repositories/local_profile_repository.dart';
 import '../repositories/vet_plus_repository.dart';
-import 'api_client.dart';
 
 class AppDependencies {
   const AppDependencies({
@@ -8,15 +10,19 @@ class AppDependencies {
     required this.animals,
     required this.breeds,
     required this.events,
+    this.localProfiles,
+    this.animalStatuses,
   });
 
-  factory AppDependencies.fromEnvironment() {
-    final repository = HttpVetPlusRepository(ApiClient.fromEnvironment());
+  factory AppDependencies.fromFirestore(FirebaseFirestore firestore) {
+    final repository = FirestoreVetPlusRepository(firestore);
     return AppDependencies(
       users: repository,
       animals: repository,
       breeds: repository,
       events: repository,
+      localProfiles: repository,
+      animalStatuses: repository,
     );
   }
 
@@ -24,4 +30,6 @@ class AppDependencies {
   final AnimalRepository animals;
   final BreedRepository breeds;
   final EventRepository events;
+  final LocalProfileRepository? localProfiles;
+  final AnimalStatusRepository? animalStatuses;
 }

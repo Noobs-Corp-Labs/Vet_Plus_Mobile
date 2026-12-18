@@ -151,6 +151,7 @@ void main() {
       find.byKey(const Key('registration-confirm-password')),
       'OtherPass1',
     );
+    await tester.ensureVisible(find.text('CRIAR CONTA'));
     await tester.tap(find.text('CRIAR CONTA'));
     await tester.pump();
 

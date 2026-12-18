@@ -26,3 +26,7 @@ abstract interface class EventRepository {
 
   Future<Event> createEvent(EventCreate event);
 }
+
+abstract interface class AnimalStatusRepository {
+  Future<List<String>> listAnimalStatuses();
+}

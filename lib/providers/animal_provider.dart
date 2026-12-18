@@ -5,6 +5,7 @@ import 'package:vet_plus/models/animal.dart';
 import 'package:vet_plus/models/breed.dart';
 import 'package:vet_plus/repositories/vet_plus_repository.dart';
 import 'package:vet_plus/services/api_client.dart';
+import 'package:vet_plus/services/local_store_exception.dart';
 
 class AnimalProvider extends ChangeNotifier {
   AnimalProvider({
@@ -35,6 +36,9 @@ class AnimalProvider extends ChangeNotifier {
     notifyListeners();
     try {
       _animals = await _animalsRepository.listAnimals();
+    } on LocalStoreException catch (error) {
+      _animals = [];
+      animalError = error.message;
     } on ApiClientException catch (error) {
       _animals = [];
       animalError = error.message;
@@ -59,6 +63,9 @@ class AnimalProvider extends ChangeNotifier {
     notifyListeners();
     try {
       _breeds = await _breedsRepository.listBreeds();
+    } on LocalStoreException catch (error) {
+      _breeds = [];
+      breedError = error.message;
     } on ApiClientException catch (error) {
       _breeds = [];
       breedError = error.message;
@@ -91,6 +98,8 @@ class AnimalProvider extends ChangeNotifier {
       final created = await _animalsRepository.createAnimal(animal);
       await loadAnimals();
       return created;
+    } on LocalStoreException catch (error) {
+      createError = error.message;
     } on ApiClientException catch (error) {
       createError = error.message;
     } on SocketException {
