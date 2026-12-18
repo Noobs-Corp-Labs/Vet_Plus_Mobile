@@ -10,6 +10,7 @@ import '../models/event.dart';
 import '../models/user.dart';
 import '../services/local_store_exception.dart';
 import 'firestore_record_codec.dart';
+import 'firestore_local_document_verifier.dart';
 import 'local_profile_repository.dart';
 import 'vet_plus_repository.dart';
 
@@ -242,10 +243,10 @@ class FirestoreVetPlusRepository
     String description,
   ) async {
     _observeWrite(reference.set(data), description);
-    final snapshot = await _readDocument(reference, description);
-    if (!snapshot.exists) {
-      throw LocalStoreException('Could not verify local $description.');
-    }
+    await verifyLocalDocumentExists(
+      reference.snapshots().map((snapshot) => snapshot.exists),
+      description,
+    );
   }
 
   void _observeWrite(Future<void> write, String description) {

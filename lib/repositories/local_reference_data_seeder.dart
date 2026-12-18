@@ -7,8 +7,8 @@ import 'package:flutter/services.dart';
 
 import '../models/animal_status.dart';
 import '../models/breed.dart';
-import '../services/local_store_exception.dart';
 import 'firestore_record_codec.dart';
+import 'firestore_local_document_verifier.dart';
 
 class LocalReferenceDataSeeder {
   LocalReferenceDataSeeder(this._firestore);
@@ -168,9 +168,10 @@ class LocalReferenceDataSeeder {
     DocumentReference<Map<String, dynamic>> reference,
     String description,
   ) async {
-    if (!(await reference.get(const GetOptions(source: Source.cache))).exists) {
-      throw LocalStoreException('Could not verify local $description.');
-    }
+    await verifyLocalDocumentExists(
+      reference.snapshots().map((snapshot) => snapshot.exists),
+      description,
+    );
   }
 
   void _observeWrite(Future<void> write, String description) {
