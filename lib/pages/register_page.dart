@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/utils/alerts/alert_dialog.dart';
 import 'package:vet_plus/components/utils/checkbox/checkbox_tile.dart';
 import 'package:vet_plus/components/utils/textfields/password_field.dart';

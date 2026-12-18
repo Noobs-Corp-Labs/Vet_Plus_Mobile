@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CheckboxTile extends StatelessWidget {
   final bool value;
@@ -67,7 +67,6 @@ class CheckboxTile extends StatelessWidget {
         break;
       case ListTileControlAffinity.trailing:
       case ListTileControlAffinity.platform:
-      default:
         leading = secondary;
         trailing = control;
         break;
