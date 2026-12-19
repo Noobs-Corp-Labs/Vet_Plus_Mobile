@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- O app é 100% offline. O Firestore declara INTERNET; em produção ela é
+         removida para que nenhum dado possa sair do aparelho pelo app. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove"/>
+</manifest>
