@@ -18,6 +18,11 @@ abstract interface class AnimalRepository {
   Future<Animal> getAnimal(String identifier);
 
   Future<Animal> createAnimal(AnimalCreate animal);
+
+  /// Substitui os dados editáveis do animal [id].
+  ///
+  /// Brinco ausente em [animal] remove o brinco gravado.
+  Future<Animal> updateAnimal(String id, AnimalCreate animal);
 }
 
 abstract interface class BreedRepository {

@@ -87,7 +87,7 @@ void main() {
 
       expect(resolved, isNotNull);
       expect(resolved!.brandGreen, const Color(0xFF4FBF8B));
-      expect(resolved!.heroOverlay, const Color(0xFF3D7D4B));
+      expect(resolved!.heroOverlay, const Color(0xA612523A));
       expect(resolved!.onHero, const Color(0xFFFFFFFF));
       expect(resolved!.heroBorder, const Color(0xFFFFFFFF));
       expect(resolved!.statusVisuals.length, 5);

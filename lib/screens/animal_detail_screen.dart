@@ -5,9 +5,13 @@ import 'package:vet_plus/components/event_calendar.dart';
 import 'package:vet_plus/components/status_chip.dart';
 import 'package:vet_plus/components/vet_secondary_button.dart';
 import 'package:vet_plus/models/animal.dart';
+import 'package:vet_plus/providers/animal_provider.dart';
+import 'package:vet_plus/providers/animal_status_provider.dart';
 import 'package:vet_plus/providers/event_provider.dart';
+import 'package:vet_plus/repositories/vet_plus_repository.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
 import 'package:vet_plus/screens/animal_events_screen.dart';
+import 'package:vet_plus/screens/create_animal_screen.dart';
 import 'package:vet_plus/screens/event_register_sheet.dart';
 import 'package:vet_plus/services/app_dependencies.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
@@ -16,11 +20,15 @@ import 'package:vet_plus/utils/animal_age.dart';
 class AnimalDetailScreen extends StatefulWidget {
   const AnimalDetailScreen({
     required this.animal,
+    required this.provider,
     required this.dependencies,
     super.key,
   });
 
   final Animal animal;
+
+  /// O mesmo da lista, para a edição aparecer nela ao voltar.
+  final AnimalProvider provider;
   final AppDependencies dependencies;
 
   @override
@@ -38,7 +46,8 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
   /// Mês exibido no calendário (controlado — o widget não tem estado interno).
   late DateTime _displayedMonth;
 
-  Animal get _animal => widget.animal;
+  /// Estado da tela: a edição o substitui sem sair do detalhe.
+  late Animal _animal = widget.animal;
 
   @override
   void initState() {
@@ -51,9 +60,31 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
   }
 
   @override
+  void didUpdateWidget(AnimalDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.animal != oldWidget.animal) {
+      _animal = widget.animal;
+    }
+  }
+
+  @override
   void dispose() {
     _eventProvider.dispose();
     super.dispose();
+  }
+
+  Future<void> _edit(AnimalStatusRepository statuses) async {
+    final updated = await AppNavigation.push<Animal>(
+      context,
+      CreateAnimalScreen(
+        provider: widget.provider,
+        statusProvider: AnimalStatusProvider(statuses),
+        animal: _animal,
+      ),
+    );
+    if (mounted && updated != null) {
+      setState(() => _animal = updated);
+    }
   }
 
   void _changeMonth(int delta) {
@@ -86,6 +117,15 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
           context,
         ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
       ),
+      actions: [
+        if (widget.dependencies.animalStatuses case final statuses?)
+          IconButton(
+            key: const Key('detail-edit'),
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: 'Editar animal',
+            onPressed: () => unawaited(_edit(statuses)),
+          ),
+      ],
     ),
     body: ListView(
       padding: const EdgeInsets.all(24),

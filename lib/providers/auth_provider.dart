@@ -88,6 +88,18 @@ class SessionController extends ChangeNotifier {
   /// Última mensagem de erro apresentável, em pt-BR.
   String? get errorMessage => _errorMessage;
 
+  /// Descarta a última mensagem de erro.
+  ///
+  /// As telas de acesso compartilham [errorMessage]: sem isto, "Senha
+  /// incorreta." apareceria na tela de recuperação, e vice-versa.
+  void clearError() {
+    if (_errorMessage == null) {
+      return;
+    }
+    _errorMessage = null;
+    notifyListeners();
+  }
+
   /// Quantidade de tentativas de senha erradas seguidas no ciclo atual.
   int get failedAttempts => _failedAttempts;
 
@@ -120,6 +132,7 @@ class SessionController extends ChangeNotifier {
     required String password,
     required String recoveryPhrase,
   }) async {
+    clearError();
     try {
       final hashedPassword = await _hasher.hash(password);
       final hashedRecovery = await _hasher.hash(recoveryPhrase);
@@ -143,6 +156,7 @@ class SessionController extends ChangeNotifier {
   ///
   /// Retorna `false` quando não há perfil local para vincular a fazenda.
   Future<bool> completeFarm({required String name, String? description}) async {
+    clearError();
     final profileId = _authService.currentProfile?.id;
     if (profileId == null) {
       _errorMessage = 'Não foi possível concluir o cadastro.';
@@ -171,6 +185,7 @@ class SessionController extends ChangeNotifier {
   /// Após 5 tentativas erradas seguidas, aguarda 30 segundos; o tempo dobra a
   /// cada novo ciclo de 5 (FR-019).
   Future<bool> login(String password) async {
+    clearError();
     if (lockoutRemaining() > Duration.zero) {
       _errorMessage =
           'Muitas tentativas. Aguarde ${lockoutRemaining().inSeconds} segundos.';
@@ -231,6 +246,7 @@ class SessionController extends ChangeNotifier {
     required String recoveryPhrase,
     required String farmName,
   }) async {
+    clearError();
     final profile = _authService.currentProfile;
     if (profile == null) {
       _errorMessage = 'Não foi possível concluir a migração.';
@@ -264,6 +280,7 @@ class SessionController extends ChangeNotifier {
   /// A verificação acontece no AuthService; aqui só surface a mensagem em
   /// pt-BR quando a palavra não confere.
   Future<bool> beginPasswordRecovery(String word) async {
+    clearError();
     final ok = await _authService.beginPasswordRecovery(word);
     if (!ok) {
       _errorMessage = 'Palavra de recuperação incorreta.';
@@ -280,6 +297,7 @@ class SessionController extends ChangeNotifier {
     String word,
     String newPassword,
   ) async {
+    clearError();
     final bool ok;
     try {
       ok = await _authService.resetPasswordWithRecoveryWord(word, newPassword);

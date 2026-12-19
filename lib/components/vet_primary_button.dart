@@ -5,12 +5,14 @@ import '../theme/vet_plus_theme.dart';
 /// Botão de ação principal: fundo `colorScheme.primary`, texto `onHighlight`.
 ///
 /// Contrato: `specs/004-mobile-visual-foundation/contracts/ui-components.md` §1.
-/// `onPressed == null` mantém o botão desabilitado (comportamento do [FilledButton]).
+/// [loading] troca o ícone por um indicador e bloqueia o toque, sem apagar o
+/// rótulo. `onPressed == null` mantém o botão desabilitado (comportamento do [FilledButton]).
 class VetPrimaryButton extends StatelessWidget {
   const VetPrimaryButton({
     required this.label,
     required this.onPressed,
     this.icon,
+    this.loading = false,
     // Key padrão no widget EXTERNO: o botão interno NÃO repete a Key, senão
     // `find.byKey` fica ambíguo (mesma Key em dois elementos da árvore).
     super.key = const Key('vet-primary-button'),
@@ -19,6 +21,7 @@ class VetPrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
@@ -26,14 +29,16 @@ class VetPrimaryButton extends StatelessWidget {
     final tokens = theme.extension<VetPlusTokens>()!;
 
     return FilledButton(
-      onPressed: onPressed,
+      onPressed: loading ? null : onPressed,
       style: FilledButton.styleFrom(
         backgroundColor: theme.colorScheme.primary,
         foregroundColor: tokens.onHighlight,
         disabledBackgroundColor: theme.colorScheme.primary.withValues(
-          alpha: 0.38,
+          alpha: loading ? 1 : 0.38,
         ),
-        disabledForegroundColor: tokens.onHighlight.withValues(alpha: 0.38),
+        disabledForegroundColor: tokens.onHighlight.withValues(
+          alpha: loading ? 1 : 0.38,
+        ),
         minimumSize: const Size(0, 48),
         padding: EdgeInsets.symmetric(horizontal: tokens.spacingLg),
         shape: RoundedRectangleBorder(
@@ -44,7 +49,18 @@ class VetPrimaryButton extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          if (icon != null) ...<Widget>[
+          if (loading) ...<Widget>[
+            SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: tokens.onHighlight,
+                semanticsLabel: 'Aguarde',
+              ),
+            ),
+            SizedBox(width: tokens.spacingSm),
+          ] else if (icon != null) ...<Widget>[
             Icon(icon, size: 20, color: tokens.onHighlight),
             SizedBox(width: tokens.spacingSm),
           ],

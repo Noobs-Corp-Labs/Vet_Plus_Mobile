@@ -125,4 +125,45 @@ void main() {
     expect(harness.fakeSession.active, isTrue);
     expect(harness.controller.status, SessionStatus.autenticado);
   });
+
+  testWidgets('mostra progresso e não leva o erro para a recuperação', (
+    tester,
+  ) async {
+    late final StoredCredentials correct;
+    final harness = AuthTestHarness(credentials: (_) async => correct);
+    // Iterações suficientes para o cálculo ceder a vez à interface.
+    // O hash espera tempo real, então roda fora do relógio do teste.
+    correct = StoredCredentials(
+      password: await tester.runAsync(
+        () => hasher.hash('Correta123', iterations: 5000),
+      ),
+    );
+    await harness.loadInitial();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: VetPlusTheme.light,
+        home: LoginScreen(dependencies: harness.dependencies),
+      ),
+    );
+    await tester.enterText(find.byKey(const Key('login-password')), 'Errada1');
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('Senha incorreta.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('login-forgot')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('recovery-word')), findsOneWidget);
+    expect(find.byKey(const Key('recovery-error')), findsNothing);
+
+    await tester.enterText(find.byKey(const Key('recovery-word')), 'errada');
+    await tester.tap(find.byKey(const Key('recovery-submit')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('recovery-error')), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('login-error')), findsNothing);
+  });
 }

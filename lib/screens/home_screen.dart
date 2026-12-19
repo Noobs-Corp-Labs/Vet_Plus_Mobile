@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/vet_primary_button.dart';
 import 'package:vet_plus/models/auth_state.dart';
@@ -65,39 +67,38 @@ class _StatusScaffold extends StatelessWidget {
                   constraints: const BoxConstraints(maxWidth: 480),
                   child: FractionallySizedBox(
                     widthFactor: 0.88,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: tokens.heroOverlay,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Padding(
-                        padding: EdgeInsets.all(tokens.spacingXl),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Image.asset(
-                              'assets/logo_interno.png',
-                              height: 96,
-                              fit: BoxFit.contain,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                        child: ColoredBox(
+                          color: tokens.heroOverlay,
+                          child: Padding(
+                            padding: EdgeInsets.all(tokens.spacingXl),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Image.asset(
+                                  'assets/vetplusicon_white.png',
+                                  height: 96,
+                                  fit: BoxFit.contain,
+                                  semanticLabel: 'Vet Plus',
+                                ),
+                                SizedBox(height: tokens.spacingLg),
+                                Text(
+                                  'Gestão e acompanhamento do seu rebanho.',
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyMedium
+                                      ?.copyWith(color: tokens.onHero),
+                                ),
+                                SizedBox(height: tokens.spacingXl),
+                                child,
+                              ],
                             ),
-                            SizedBox(height: tokens.spacingLg),
-                            Text(
-                              'Vet Plus',
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.headlineLarge
-                                  ?.copyWith(color: tokens.onHero),
-                            ),
-                            SizedBox(height: tokens.spacingSm),
-                            Text(
-                              'Gestão e acompanhamento do seu rebanho.',
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.bodyMedium
-                                  ?.copyWith(color: tokens.onHero),
-                            ),
-                            SizedBox(height: tokens.spacingXl),
-                            child,
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -181,10 +182,13 @@ class _BlockedContent extends StatelessWidget {
         VetPrimaryButton(
           label: 'ENTRAR',
           key: const Key('home-enter'),
-          onPressed: () => AppNavigation.push(
-            context,
-            LoginScreen(dependencies: dependencies),
-          ),
+          onPressed: () {
+            dependencies.auth.clearError();
+            AppNavigation.push(
+              context,
+              LoginScreen(dependencies: dependencies),
+            );
+          },
         ),
         SizedBox(height: tokens.spacingLg),
         const _LocalDataCaption(),

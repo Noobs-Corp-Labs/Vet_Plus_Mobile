@@ -156,7 +156,8 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
     VetPrimaryButton(
       label: 'CONFIRMAR',
       key: const Key('recovery-submit'),
-      onPressed: _submitting ? null : _confirmWord,
+      loading: _submitting,
+      onPressed: _confirmWord,
     ),
   ];
 
@@ -183,7 +184,8 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
     VetPrimaryButton(
       label: 'SALVAR NOVA SENHA',
       key: const Key('recovery-save'),
-      onPressed: _submitting ? null : _saveNewPassword,
+      loading: _submitting,
+      onPressed: _saveNewPassword,
     ),
   ];
 }

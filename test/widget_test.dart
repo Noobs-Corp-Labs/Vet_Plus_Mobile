@@ -25,6 +25,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('CADASTRAR'), findsOneWidget);
+    // O nome vem do logo, não de um texto repetido.
+    expect(find.bySemanticsLabel('Vet Plus'), findsOneWidget);
+    expect(find.text('Vet Plus'), findsNothing);
     expect(find.text('ENTRAR'), findsNothing);
   });
 

@@ -84,6 +84,20 @@ class _FakeRepositories implements AnimalRepository, BreedRepository {
   }
 
   @override
+  Future<Animal> updateAnimal(String id, AnimalCreate animal) async {
+    final updated = _named(
+      id: id,
+      name: animal.name,
+      earTag: animal.earTag,
+      status: animal.status!,
+    );
+    animals = [
+      for (final current in animals) current.id == id ? updated : current,
+    ];
+    return updated;
+  }
+
+  @override
   Future<List<Breed>> listBreeds() async => breeds;
 
   @override
@@ -148,6 +162,28 @@ void main() {
     expect(provider.animals.single.id, 'created-animal');
   });
 
+  test('updates an animal, refreshes the list and keeps the filters', () async {
+    final repositories = _FakeRepositories()
+      ..animals = [_named(id: 'a1', name: 'Mimosa', status: 'Inseminada')];
+    final provider =
+        AnimalProvider(animals: repositories, breeds: repositories)
+          ..query = 'mim';
+
+    await provider.updateAnimal(
+      'a1',
+      AnimalCreate(
+        breedId: 'breed-1',
+        name: 'Mimosa',
+        birthDate: DateTime(2023, 2, 3),
+        status: 'Gravida',
+      ),
+    );
+
+    expect(provider.animals.single.status, 'Gravida');
+    expect(provider.query, 'mim');
+    expect(provider.isSaving, isFalse);
+  });
+
   test('returns an explicit create error instead of false success', () async {
     final repositories = _FakeRepositories()
       ..createFailure = const ApiClientException(
@@ -168,7 +204,7 @@ void main() {
     );
 
     expect(created, isNull);
-    expect(provider.createError, 'Invalid breed');
+    expect(provider.saveError, 'Invalid breed');
   });
 
   test('searches by name substring ignoring case and accents', () async {

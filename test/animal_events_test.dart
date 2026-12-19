@@ -535,7 +535,7 @@ void main() {
 
   group('event register sheet (mock 11)', () {
     testWidgets(
-      'opens with Nutricional selected, today and an empty description',
+      'opens without a type, with today and an empty description',
       (WidgetTester tester) async {
         final repository = _FakeEventRepository()
           ..eventsByAnimal['animal-1'] = [_event('event-1', 'animal-1')];
@@ -545,15 +545,12 @@ void main() {
         expect(_inSheet(find.text('Registrar evento')), findsOneWidget);
         expect(find.byKey(const Key('event-type')), findsOneWidget);
 
-        // Primeiro tipo da lista, pré-selecionado.
-        final nutricional = tester.widget<ChoiceChip>(
-          find.byKey(const Key('event-type-chip-nutricional')),
+        // Nenhum tipo marcado: a escolha é da pessoa (spec 007, FR-007).
+        final chips = tester.widgetList<ChoiceChip>(
+          _inSheet(find.byType(ChoiceChip)),
         );
-        expect(nutricional.selected, isTrue);
-        final saude = tester.widget<ChoiceChip>(
-          find.byKey(const Key('event-type-chip-saude')),
-        );
-        expect(saude.selected, isFalse);
+        expect(chips, hasLength(5));
+        expect(chips.where((chip) => chip.selected), isEmpty);
 
         // Data padrão: hoje, exibida em dd/MM/yyyy.
         expect(find.byKey(const Key('event-date')), findsOneWidget);
@@ -629,6 +626,53 @@ void main() {
       expect(find.byType(EventRegisterSheet), findsOneWidget);
     });
 
+    testWidgets('exige o tipo e limpa o erro ao escolher', (tester) async {
+      final repository = _FakeEventRepository();
+      await _pumpSheet(tester, provider: EventProvider(repository));
+      await tester.enterText(
+        find.byKey(const Key('event-description')),
+        'Casco aparado',
+      );
+      await tester.tap(find.byKey(const Key('event-submit')));
+      await tester.pumpAndSettle();
+      expect(find.text('Escolha o tipo do evento.'), findsOneWidget);
+      expect(repository.submittedEvent, isNull);
+
+      await tester.tap(find.byKey(const Key('event-type-chip-geral')));
+      await tester.pumpAndSettle();
+      expect(find.text('Escolha o tipo do evento.'), findsNothing);
+      await tester.tap(find.byKey(const Key('event-submit')));
+      await tester.pumpAndSettle();
+      expect(repository.submittedEvent!.type, 'Geral');
+    });
+
+    testWidgets('tocar fora com texto pergunta; sem texto fecha', (
+      tester,
+    ) async {
+      await _pumpSheet(tester, provider: EventProvider(_FakeEventRepository()));
+      await tester.enterText(
+        find.byKey(const Key('event-description')),
+        'Rascunho',
+      );
+      await tester.tapAt(const Offset(400, 20));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('discard-cancel')));
+      await tester.pumpAndSettle();
+      expect(find.text('Rascunho'), findsOneWidget);
+
+      await tester.tapAt(const Offset(400, 20));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('discard-confirm')));
+      await tester.pumpAndSettle();
+      expect(find.byType(EventRegisterSheet), findsNothing);
+
+      await tester.tap(find.byKey(const Key('fab-new-event')));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(400, 20));
+      await tester.pumpAndSettle();
+      expect(find.byType(EventRegisterSheet), findsNothing);
+    });
+
     testWidgets('CANCELAR closes the sheet without saving', (
       WidgetTester tester,
     ) async {
@@ -662,6 +706,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('fab-new-event')));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('event-type-chip-geral')));
       await tester.enterText(
         find.byKey(const Key('event-description')),
         'Evento novo',

@@ -81,6 +81,9 @@ const List<_StatusChipOption> _statusChips = [
 ];
 
 class _AnimalListScreenState extends State<AnimalListScreen> {
+ /// Altura do botão flutuante estendido (56) mais as margens.
+ static const double _fabClearance = 88;
+
  /// Visibilidade da linha de chips (mock 06): visível por padrão e alternada
  /// pelo botão de filtros do cabeçalho (FR-001). Estado de sessão de tela —
  /// não persiste entre aberturas.
@@ -141,24 +144,34 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
 
     return Scaffold(
       // Com o teclado aberto o botão cobriria os resultados da busca.
+      // Sem animais na tela (vazio, erro), ele cobriria a ação do painel.
       floatingActionButton: MediaQuery.viewInsetsOf(context).bottom > 0
           ? null
-          : FloatingActionButton.extended(
-              onPressed: _openCreateAnimal,
-              key: const Key('fab-new-animal'),
-              icon: const Icon(Icons.add),
-              label: const Text('Novo animal'),
+          : ListenableBuilder(
+              listenable: widget.provider,
+              builder: (context, _) => widget.provider.animals.isEmpty
+                  ? const SizedBox.shrink()
+                  : FloatingActionButton.extended(
+                      onPressed: _openCreateAnimal,
+                      key: const Key('fab-new-animal'),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Novo animal'),
+                    ),
             ),
       // O cabeçalho fica no corpo, não em `appBar`, para ter a altura do
       // próprio conteúdo: uma altura fixa estoura com fonte grande.
       body: Column(
         children: [
-          _ListHeader(
-            tokens: tokens,
-            initials: farmInitials(farmName),
-            farmName: farmName,
-            onProfilePressed: _openProfile,
-            onToggleFilters: _toggleFilters,
+          ListenableBuilder(
+            listenable: widget.provider,
+            builder: (context, _) => _ListHeader(
+              tokens: tokens,
+              initials: farmInitials(farmName),
+              farmName: farmName,
+              hasActiveFilter: widget.provider.statusFilter != null,
+              onProfilePressed: _openProfile,
+              onToggleFilters: _toggleFilters,
+            ),
           ),
           Expanded(
             child: AnimatedBuilder(
@@ -274,8 +287,12 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
     );
   }
 
-  Widget _buildCount(BuildContext context, VetPlusTokens tokens, int total) {
-    final label = total == 1 ? '1 animal' : '$total animais';
+  Widget _buildCount(BuildContext context, VetPlusTokens tokens, int visible) {
+    // Com busca ou filtro escondendo animais, o total evita que a lista
+    // parcial pareça o rebanho inteiro.
+    final total = widget.provider.animals.length;
+    final noun = total == 1 ? 'animal' : 'animais';
+    final label = visible < total ? '$visible de $total $noun' : '$total $noun';
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -326,7 +343,13 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
     }
 
     return ListView.separated(
-      padding: EdgeInsets.all(tokens.spacingMd),
+      // Embaixo, espaço para o último card subir acima de "Novo animal".
+      padding: EdgeInsets.fromLTRB(
+        tokens.spacingMd,
+        tokens.spacingMd,
+        tokens.spacingMd,
+        MediaQuery.paddingOf(context).bottom + _fabClearance,
+      ),
       itemCount: visible.length,
       separatorBuilder: (_, __) => SizedBox(height: tokens.spacingSm),
       itemBuilder: (context, index) {
@@ -337,6 +360,7 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
             context,
             AnimalDetailScreen(
               animal: animal,
+              provider: widget.provider,
               dependencies: widget.dependencies,
             ),
           ),
@@ -354,6 +378,7 @@ class _ListHeader extends StatelessWidget {
     required this.tokens,
     required this.initials,
     required this.farmName,
+    required this.hasActiveFilter,
     required this.onProfilePressed,
     required this.onToggleFilters,
   });
@@ -361,6 +386,9 @@ class _ListHeader extends StatelessWidget {
   final VetPlusTokens tokens;
   final String initials;
   final String farmName;
+
+  /// Marca o botão de filtros: a linha de chips pode estar escondida.
+  final bool hasActiveFilter;
   final VoidCallback onProfilePressed;
   final VoidCallback onToggleFilters;
 
@@ -438,8 +466,13 @@ class _ListHeader extends StatelessWidget {
             ),
             IconButton(
               key: const Key('list-filters-toggle'),
-              icon: const Icon(Icons.filter_list),
-              tooltip: 'Filtros',
+              icon: Badge(
+                isLabelVisible: hasActiveFilter,
+                backgroundColor: tokens.brandDark,
+                smallSize: 10,
+                child: const Icon(Icons.filter_list),
+              ),
+              tooltip: hasActiveFilter ? 'Filtros (1 ativo)' : 'Filtros',
               color: onHeader,
               onPressed: onToggleFilters,
             ),
