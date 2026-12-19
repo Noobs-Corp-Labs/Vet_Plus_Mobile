@@ -25,11 +25,11 @@ Future<void> showEventRegisterSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    // Com o teclado aberto a folha sobe; não pode ficar sob a barra de status.
+    useSafeArea: true,
     backgroundColor: Theme.of(context).colorScheme.surface,
-    builder: (sheetContext) => EventRegisterSheet(
-      animal: animal,
-      provider: provider,
-    ),
+    builder: (sheetContext) =>
+        EventRegisterSheet(animal: animal, provider: provider),
   );
 }
 
@@ -48,21 +48,13 @@ const List<({String value, String label, Key chipKey})> _eventTypes = [
     label: 'Reprodutivo',
     chipKey: Key('event-type-chip-reprodutivo'),
   ),
-  (
-    value: 'Saúde',
-    label: 'Saúde',
-    chipKey: Key('event-type-chip-saude'),
-  ),
+  (value: 'Saúde', label: 'Saúde', chipKey: Key('event-type-chip-saude')),
   (
     value: 'Performance',
     label: 'Performance',
     chipKey: Key('event-type-chip-performance'),
   ),
-  (
-    value: 'Geral',
-    label: 'Geral',
-    chipKey: Key('event-type-chip-geral'),
-  ),
+  (value: 'Geral', label: 'Geral', chipKey: Key('event-type-chip-geral')),
 ];
 
 /// Folha de registro de evento (mock 11).
@@ -165,92 +157,104 @@ class _EventRegisterSheetState extends State<EventRegisterSheet> {
         top: 24,
         bottom: media.viewInsets.bottom + 24,
       ),
-      child: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Registrar evento',
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: theme.colorScheme.onSurface,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            SizedBox(height: tokens.spacingSm),
+            // Só os campos rolam: título e botões ficam sempre visíveis.
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Wrap(
+                      key: const Key('event-type'),
+                      spacing: tokens.spacingSm,
+                      runSpacing: tokens.spacingSm,
+                      children: [
+                        for (final type in _eventTypes)
+                          ChoiceChip(
+                            key: type.chipKey,
+                            label: Text(type.label),
+                            selected: _selectedType == type.value,
+                            // Alvo de toque >= 48dp (constituicao VIII).
+                            materialTapTargetSize: MaterialTapTargetSize.padded,
+                            onSelected: (_) =>
+                                setState(() => _selectedType = type.value),
+                          ),
+                      ],
+                    ),
+                    SizedBox(height: tokens.spacingMd),
+                    VetDateField(
+                      fieldKey: const Key('event-date'),
+                      label: 'Data do evento',
+                      initialDate: _eventDate,
+                      firstDate: DateTime(now.year - 30, now.month, now.day),
+                      // Agendamento: eventos futuros são permitidos (FR-007).
+                      lastDate: DateTime(now.year + 5, now.month, now.day),
+                      onDateSelected: (date) {
+                        if (date != null) {
+                          setState(() => _eventDate = DateUtils.dateOnly(date));
+                        }
+                      },
+                    ),
+                    SizedBox(height: tokens.spacingMd),
+                    VetTextField(
+                      key: const Key('event-description'),
+                      controller: _descriptionController,
+                      label: 'Descrição',
+                      hintText: 'Descreva o evento',
+                      maxLines: 3,
+                      maxLength: 500,
+                      validator: _validateDescription,
+                    ),
+                    SizedBox(height: tokens.spacingSm),
+                    ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _descriptionController,
+                      builder: (context, value, _) => Align(
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          '${value.text.length}/500',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: tokens.hintColor,
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: tokens.spacingSm),
+                    const LocalDataNotice(compact: true),
+                  ],
+                ),
+              ),
+            ),
+            if (_submitError != null) ...[
+              SizedBox(height: tokens.spacingSm),
               Text(
-                'Registrar evento',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  color: theme.colorScheme.onSurface,
-                  fontWeight: FontWeight.bold,
+                _submitError!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
                 ),
               ),
-              SizedBox(height: tokens.spacingSm),
-              const LocalDataNotice(compact: true),
-              SizedBox(height: tokens.spacingMd),
-              Wrap(
-                key: const Key('event-type'),
-                spacing: tokens.spacingSm,
-                runSpacing: tokens.spacingSm,
-                children: [
-                  for (final type in _eventTypes)
-                    ChoiceChip(
-                      key: type.chipKey,
-                      label: Text(type.label),
-                      selected: _selectedType == type.value,
-                      // Alvo de toque >= 48dp (constituicao VIII).
-                      materialTapTargetSize: MaterialTapTargetSize.padded,
-                      onSelected: (_) =>
-                          setState(() => _selectedType = type.value),
-                    ),
-                ],
-              ),
-              SizedBox(height: tokens.spacingMd),
-              VetDateField(
-                fieldKey: const Key('event-date'),
-                label: 'Data do evento',
-                initialDate: _eventDate,
-                firstDate: DateTime(now.year - 30, now.month, now.day),
-                // Agendamento: eventos futuros são permitidos (FR-007).
-                lastDate: DateTime(now.year + 5, now.month, now.day),
-                onDateSelected: (date) {
-                  if (date != null) {
-                    setState(() => _eventDate = DateUtils.dateOnly(date));
-                  }
-                },
-              ),
-              SizedBox(height: tokens.spacingMd),
-              VetTextField(
-                key: const Key('event-description'),
-                controller: _descriptionController,
-                label: 'Descrição',
-                hintText: 'Descreva o evento',
-                maxLines: 3,
-                maxLength: 500,
-                validator: _validateDescription,
-              ),
-              SizedBox(height: tokens.spacingSm),
-              ValueListenableBuilder<TextEditingValue>(
-                valueListenable: _descriptionController,
-                builder: (context, value, _) => Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    '${value.text.length}/500',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: tokens.hintColor,
-                    ),
-                  ),
-                ),
-              ),
-              if (_submitError != null) ...[
-                SizedBox(height: tokens.spacingSm),
-                Text(
-                  _submitError!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.error,
-                  ),
-                ),
-              ],
-              SizedBox(height: tokens.spacingMd),
-              VetPrimaryButton(
-                label: 'REGISTRAR EVENTO',
-                onPressed: _submit,
-                key: const Key('event-submit'),
-              ),
+            ],
+            SizedBox(height: tokens.spacingMd),
+            VetPrimaryButton(
+              label: 'REGISTRAR EVENTO',
+              onPressed: _submit,
+              key: const Key('event-submit'),
+            ),
+            // Com o teclado aberto, o espaço fica para os campos.
+            if (media.viewInsets.bottom == 0) ...[
               SizedBox(height: tokens.spacingSm),
               VetSecondaryButton(
                 label: 'CANCELAR',
@@ -258,7 +262,7 @@ class _EventRegisterSheetState extends State<EventRegisterSheet> {
                 key: const Key('event-cancel'),
               ),
             ],
-          ),
+          ],
         ),
       ),
     );

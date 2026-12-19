@@ -57,8 +57,10 @@ class VetTextField extends StatelessWidget {
         hintText: hintText,
         hintStyle: TextStyle(color: tokens.hintColor),
         helperText: helperText,
+        helperMaxLines: 2,
         helperStyle: TextStyle(color: tokens.hintColor),
         errorText: errorText,
+        errorMaxLines: 2,
         errorStyle: TextStyle(color: theme.colorScheme.error),
         suffixIcon: suffixIcon,
         // Limite de caracteres do Material exibe contador por padrão; some com

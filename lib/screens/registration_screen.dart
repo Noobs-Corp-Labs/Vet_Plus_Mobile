@@ -103,6 +103,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
               key: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 16,
                 children: [
                   const LocalDataNotice(),
                   const VetFormStageIndicator(
@@ -123,18 +124,17 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     keyboardType: TextInputType.emailAddress,
                     validator: FormValidators.validateEmail,
                   ),
-                  VetTextField(
-                    key: const Key('registration-password'),
+                  VetPasswordField(
+                    fieldKey: const Key('registration-password'),
                     label: 'Senha',
+                    helperText: FormValidators.passwordHelp,
                     controller: _passwordController,
-                    obscureText: true,
                     validator: FormValidators.validatePassword,
                   ),
-                  VetTextField(
-                    key: const Key('registration-confirm-password'),
+                  VetPasswordField(
+                    fieldKey: const Key('registration-confirm-password'),
                     label: 'Confirmar senha',
                     controller: _confirmationController,
-                    obscureText: true,
                     validator: (value) =>
                         FormValidators.validatePasswordConfirmation(
                           value,
@@ -144,10 +144,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   VetPasswordField(
                     fieldKey: const Key('registration-recovery-word'),
                     label: 'Palavra de recuperação',
+                    helperText: FormValidators.recoveryWordHelp,
                     controller: _recoveryController,
-                    validator: FormValidators.validatePassword,
+                    validator: FormValidators.validateRecoveryWord,
                   ),
-                  const SizedBox(height: 20),
                   AnimatedBuilder(
                     animation: widget.dependencies.auth,
                     builder: (context, _) => Column(

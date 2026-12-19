@@ -14,12 +14,14 @@ class BreedSelector extends StatelessWidget {
     required this.breeds,
     required this.value,
     required this.onChanged,
+    this.validator,
     super.key,
   });
 
   final List<Breed> breeds;
   final String? value;
   final ValueChanged<String?> onChanged;
+  final String? Function(String?)? validator;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +38,7 @@ class BreedSelector extends StatelessWidget {
           )
           .toList(),
       onChanged: onChanged,
+      validator: validator,
     );
 
     // `VetDropdownField` exige `VetPlusTokens` do tema corrente (`!`). Quando o

@@ -54,7 +54,11 @@ class AsyncStatePanel extends StatelessWidget {
     return _withTokens(
       context,
       Center(
-        child: Padding(padding: const EdgeInsets.all(24), child: content),
+        // Rola quando a área fica baixa (ex.: teclado aberto).
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: content,
+        ),
       ),
     );
   }

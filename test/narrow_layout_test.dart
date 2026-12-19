@@ -1,0 +1,120 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vet_plus/components/animal_summary_card.dart';
+import 'package:vet_plus/components/async_state_panel.dart';
+import 'package:vet_plus/models/animal.dart';
+import 'package:vet_plus/models/breed.dart';
+import 'package:vet_plus/providers/animal_provider.dart';
+import 'package:vet_plus/screens/animal_list_screen.dart';
+import 'package:vet_plus/screens/login_screen.dart';
+import 'package:vet_plus/theme/vet_plus_theme.dart';
+
+import 'support/auth_test_doubles.dart';
+
+/// Telas em 360 dp com fonte a 130%. Um overflow lança exceção no teste.
+void main() {
+  Future<void> pumpNarrow(
+    WidgetTester tester,
+    Widget home, {
+    double keyboard = 0,
+  }) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await tester.pumpWidget(
+      MaterialApp(theme: VetPlusTheme.light, home: home),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('card com brinco longo e cada status', (tester) async {
+    for (final status in ['Disponivel', 'Inseminada', 'Fim da Vida']) {
+      await pumpNarrow(
+        tester,
+        Scaffold(body: AnimalSummaryCard(animal: _animal(status))),
+      );
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('cabeçalho da lista e teclado aberto', (tester) async {
+    final harness = AuthTestHarness();
+    await harness.loadInitial();
+    await pumpNarrow(
+      tester,
+      AnimalListScreen(
+        provider: AnimalProvider(
+          animals: harness.fakeAnimals,
+          breeds: harness.fakeBreeds,
+        ),
+        dependencies: harness.dependencies,
+      ),
+      keyboard: 280,
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('fab-new-animal')), findsNothing);
+  });
+
+  testWidgets('login com teclado deixa alcançar o botão ENTRAR', (
+    tester,
+  ) async {
+    final harness = AuthTestHarness();
+    await harness.loadInitial();
+    await pumpNarrow(
+      tester,
+      LoginScreen(dependencies: harness.dependencies),
+      keyboard: 400,
+    );
+
+    expect(tester.takeException(), isNull);
+    final submit = find.byKey(const Key('login-submit'));
+    await tester.ensureVisible(submit);
+    await tester.pumpAndSettle();
+    expect(tester.getBottomLeft(submit).dy, lessThanOrEqualTo(240));
+  });
+
+  testWidgets('estado vazio rola em área baixa', (tester) async {
+    await pumpNarrow(
+      tester,
+      const Scaffold(
+        body: SizedBox(
+          height: 120,
+          child: AsyncStatePanel(
+            state: AsyncStatePanelState.empty,
+            emptyTitle: 'Nenhum animal encontrado.',
+            message: 'Ajuste a busca ou o filtro de status.',
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  });
+}
+
+Animal _animal(String status) => Animal(
+  id: 'a1',
+  earTag: 'BR636472638463',
+  breed: _breed,
+  name: 'Mimosa do Vale',
+  description: '',
+  birthDate: DateTime(2018, 7, 18),
+  status: status,
+);
+
+final _breed = Breed(
+  id: 'breed-1',
+  name: 'Holandesa',
+  type: 'Leite',
+  predominantColors: const <String>[],
+  temperament: 'Dócil',
+  morphology: const <String, Object?>{},
+  production: const <String, Object?>{},
+  reproduction: const <String, Object?>{},
+  adaptation: const <String, Object?>{},
+  health: const <String, Object?>{},
+  efficiency: const <String, Object?>{},
+);

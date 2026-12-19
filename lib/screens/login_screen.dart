@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:vet_plus/components/local_data_notice.dart';
 import 'package:vet_plus/components/vet_password_field.dart';
 import 'package:vet_plus/components/vet_primary_button.dart';
 import 'package:vet_plus/providers/animal_provider.dart';
@@ -77,14 +76,12 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 480),
-                child: Padding(
+                child: SingleChildScrollView(
                   padding: const EdgeInsets.all(24),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const LocalDataNotice(),
-                      const SizedBox(height: 24),
                       VetPasswordField(
                         fieldKey: const Key('login-password'),
                         label: 'Senha',

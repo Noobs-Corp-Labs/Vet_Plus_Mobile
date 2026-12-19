@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/async_state_panel.dart';
 import 'package:vet_plus/components/animal_summary_card.dart';
-import 'package:vet_plus/components/local_data_notice.dart';
 import 'package:vet_plus/components/vet_text_field.dart';
 import 'package:vet_plus/models/animal.dart';
 import 'package:vet_plus/providers/animal_provider.dart';
@@ -65,7 +64,7 @@ const List<_StatusChipOption> _statusChips = [
     value: 'Lactante',
   ),
   _StatusChipOption(
-    label: 'Gestante',
+    label: 'Grávida',
     keyName: 'gravida',
     value: 'Gravida',
   ),
@@ -141,35 +140,42 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
     final farmName = widget.dependencies.auth.farmName ?? '';
 
     return Scaffold(
-      appBar: PreferredSize(
-        // O cabeçalho empilha título, nome da fazenda e o aviso de dados
-        // locais (mock 06); ele não cabe na altura padrão de toolbar.
-        preferredSize: const Size.fromHeight(136),
-        child: _ListHeader(
-          tokens: tokens,
-          initials: farmInitials(farmName),
-          farmName: farmName,
-          onProfilePressed: _openProfile,
-          onToggleFilters: _toggleFilters,
-        ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openCreateAnimal,
-        key: const Key('fab-new-animal'),
-        icon: const Icon(Icons.add),
-        label: const Text('Novo animal'),
-      ),
-      body: AnimatedBuilder(
-        animation: widget.provider,
-        builder: (context, _) {
-          // O provider é a fonte da verdade da busca: quando ele limpa `query`
-          // (pós-cadastro, FR-009), o texto digitado acompanha. Só atribui
-          // quando difere, para não reposicionar o cursor a cada rebuild.
-          if (_searchController.text != widget.provider.query) {
-            _searchController.text = widget.provider.query;
-          }
-          return _buildBody(context, tokens);
-        },
+      // Com o teclado aberto o botão cobriria os resultados da busca.
+      floatingActionButton: MediaQuery.viewInsetsOf(context).bottom > 0
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: _openCreateAnimal,
+              key: const Key('fab-new-animal'),
+              icon: const Icon(Icons.add),
+              label: const Text('Novo animal'),
+            ),
+      // O cabeçalho fica no corpo, não em `appBar`, para ter a altura do
+      // próprio conteúdo: uma altura fixa estoura com fonte grande.
+      body: Column(
+        children: [
+          _ListHeader(
+            tokens: tokens,
+            initials: farmInitials(farmName),
+            farmName: farmName,
+            onProfilePressed: _openProfile,
+            onToggleFilters: _toggleFilters,
+          ),
+          Expanded(
+            child: AnimatedBuilder(
+              animation: widget.provider,
+              builder: (context, _) {
+                // O provider é a fonte da verdade da busca: quando ele limpa
+                // `query` (pós-cadastro, FR-009), o texto digitado acompanha.
+                // Só atribui quando difere, para não reposicionar o cursor a
+                // cada rebuild.
+                if (_searchController.text != widget.provider.query) {
+                  _searchController.text = widget.provider.query;
+                }
+                return _buildBody(context, tokens);
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -342,7 +348,7 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
 }
 
 /// Cabeçalho verde da lista (mock 06): iniciais da fazenda (abre o perfil),
-/// título e nome da fazenda, botão de filtros e aviso de dados locais.
+/// título e nome da fazenda e botão de filtros.
 class _ListHeader extends StatelessWidget {
   const _ListHeader({
     required this.tokens,
@@ -367,9 +373,9 @@ class _ListHeader extends StatelessWidget {
       color: theme.colorScheme.primary,
       padding: EdgeInsets.fromLTRB(
         tokens.spacingMd,
-        0,
         tokens.spacingSm,
         tokens.spacingSm,
+        tokens.spacingMd,
       ),
       child: SafeArea(
         bottom: false,
@@ -427,8 +433,6 @@ class _ListHeader extends StatelessWidget {
                         color: onHeader.withValues(alpha: 0.85),
                       ),
                     ),
-                  const SizedBox(height: 2),
-                  const LocalDataNotice(compact: true),
                 ],
               ),
             ),

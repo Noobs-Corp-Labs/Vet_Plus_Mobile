@@ -13,6 +13,7 @@ import 'package:vet_plus/providers/animal_provider.dart';
 import 'package:vet_plus/providers/animal_status_provider.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
+import 'package:vet_plus/utils/animal_status_display.dart';
 import 'package:vet_plus/utils/form_validators.dart';
 
 class CreateAnimalScreen extends StatefulWidget {
@@ -36,7 +37,6 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
   final _descriptionController = TextEditingController();
   DateTime? _birthDate;
   String? _selectedBreedId;
-  String? _breedError;
   String _status = 'Disponivel';
 
   @override
@@ -61,9 +61,6 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
 
   Future<void> _submit() async {
     final formIsValid = _formKey.currentState?.validate() ?? false;
-    setState(() {
-      _breedError = _selectedBreedId == null ? 'Selecione uma raça.' : null;
-    });
     if (!formIsValid || _selectedBreedId == null || _birthDate == null) {
       return;
     }
@@ -135,8 +132,6 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const LocalDataNotice(),
-                      const SizedBox(height: 12),
                       VetTextField(
                         key: const Key('animal-name'),
                         label: 'Nome',
@@ -182,17 +177,10 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
                         value: _selectedBreedId,
                         onChanged: (value) =>
                             setState(() => _selectedBreedId = value),
+                        validator: (value) =>
+                            value == null ? 'Selecione uma raça.' : null,
                       ),
-                      if (_breedError != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Text(
-                            _breedError!,
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
-                            ),
-                          ),
-                        ),
+                      const SizedBox(height: 16),
                       VetDropdownField<String>(
                         label: 'Status',
                         value: _status,
@@ -200,7 +188,7 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
                             .map(
                               (status) => DropdownMenuItem<String>(
                                 value: status,
-                                child: Text(status),
+                                child: Text(displayAnimalStatus(status)),
                               ),
                             )
                             .toList(),
@@ -210,7 +198,9 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
                           }
                         },
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 16),
+                      const LocalDataNotice(compact: true),
+                      const SizedBox(height: 16),
                       Center(
                         child: VetPrimaryButton(
                           label: 'CADASTRAR ANIMAL',

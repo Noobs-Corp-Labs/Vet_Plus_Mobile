@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:vet_plus/components/local_data_notice.dart';
 import 'package:vet_plus/components/vet_password_field.dart';
 import 'package:vet_plus/components/vet_primary_button.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
@@ -122,8 +121,6 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const LocalDataNotice(),
-                        const SizedBox(height: 24),
                         if (!_wordAccepted) ..._wordPhase() else ..._passwordPhase(),
                         if (errorMessage != null) ...[
                           const SizedBox(height: 12),

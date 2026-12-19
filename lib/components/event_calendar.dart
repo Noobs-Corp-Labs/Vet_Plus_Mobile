@@ -27,6 +27,9 @@ class EventCalendar extends StatelessWidget {
   final VoidCallback? onPreviousMonth;
   final VoidCallback? onNextMonth;
 
+  /// Altura da célula, toda tocável (alvo de toque >= 48dp).
+  static const double _cellHeight = 48;
+
   static const _weekdayLabels = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
   /// Data normalizada (ano, mês, dia) — ignora hora para agrupar por dia.
@@ -163,10 +166,11 @@ class EventCalendar extends StatelessWidget {
               0,
             ).day + dayNumber
           : dayNumber - daysInMonth;
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: SizedBox(
-          height: 40,
+      return SizedBox(
+        height: _cellHeight,
+        child: Padding(
+          // Reserva a faixa do ponto para alinhar com os dias do mês.
+          padding: const EdgeInsets.only(bottom: 8),
           child: Center(
             child: Text(
               '$previewDay',
@@ -188,8 +192,8 @@ class EventCalendar extends StatelessWidget {
     final event = eventsByDay[dayNumber];
     final hasEvent = event != null;
     final dotColor = hasEvent
-        ? (tokens.eventTypeVisuals[event.type]?.background ??
-              tokens.eventTypeVisuals['Geral']!.background)
+        ? (tokens.eventTypeVisuals[event.type]?.foreground ??
+              tokens.eventTypeVisuals['Geral']!.foreground)
         : null;
     final tappable = hasEvent && onDayTap != null;
 
@@ -235,21 +239,15 @@ class EventCalendar extends StatelessWidget {
     );
 
     if (!tappable) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: SizedBox(height: 40, child: content),
-      );
+      return SizedBox(height: _cellHeight, child: content);
     }
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: SizedBox(
-        height: 40,
-        child: InkWell(
-          onTap: () => onDayTap!(day),
-          borderRadius: BorderRadius.circular(8),
-          child: content,
-        ),
+    return SizedBox(
+      height: _cellHeight,
+      child: InkWell(
+        onTap: () => onDayTap!(day),
+        borderRadius: BorderRadius.circular(8),
+        child: content,
       ),
     );
   }

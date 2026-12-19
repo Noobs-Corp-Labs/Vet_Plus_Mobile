@@ -7,19 +7,34 @@ import '../theme/vet_plus_theme.dart';
 /// Contrato: `specs/004-mobile-visual-foundation/contracts/ui-components.md` §7.
 /// As duas redações são texto normativo (constituição § II) — não altere.
 ///
-/// Aparece sobre fundo verde (compact, dentro do AppBar da lista) e sobre
-/// `#F6F8F5` (formulários). Por isso o card usa [Colors.white] sólido: branco
-/// contrasta com os dois contextos, o que `brandBackground` (#F6F8F5) não faz
-/// sobre o fundo de formulário.
+/// Obrigatório nas telas que criam dados importantes e no perfil; telas só de
+/// consulta não o exibem. A versão completa é um card; a [compact] é uma linha
+/// discreta, para os formulários de uso frequente (animal e evento).
 class LocalDataNotice extends StatelessWidget {
   const LocalDataNotice({this.compact = false, super.key});
 
-  /// Versão de uma linha para espaços apertados (AppBar da lista).
+  /// Versão curta, sem card.
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final tokens = _tokensOf(context);
+
+    if (compact) {
+      return Row(
+        key: key ?? const Key('local-data-notice'),
+        children: [
+          Icon(Icons.info_outline, size: 16, color: tokens.sectionLabel),
+          SizedBox(width: tokens.spacingSm),
+          Expanded(
+            child: Text(
+              'Dados somente neste dispositivo; sem sincronização.',
+              style: TextStyle(fontSize: 13, color: tokens.sectionLabel),
+            ),
+          ),
+        ],
+      );
+    }
 
     return Card(
       key: key ?? const Key('local-data-notice'),
@@ -31,13 +46,10 @@ class LocalDataNotice extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.all(tokens.spacingMd),
         child: Text(
-          compact
-              ? 'Dados somente neste dispositivo; '
-                    'sem sincronização.'
-              : 'Dados armazenados somente neste dispositivo. '
-                    'Não há sincronização nem backup; ao limpar os dados do '
-                    'aplicativo ou desinstalá-lo, eles podem ser perdidos '
-                    'permanentemente.',
+          'Dados armazenados somente neste dispositivo. '
+          'Não há sincronização nem backup; ao limpar os dados do '
+          'aplicativo ou desinstalá-lo, eles podem ser perdidos '
+          'permanentemente.',
           style: TextStyle(
             fontSize: 14,
             color: tokens.labelText,
