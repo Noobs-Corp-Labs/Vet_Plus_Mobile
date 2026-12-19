@@ -34,8 +34,27 @@
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
-                <data android:scheme="content" android:host="*" android:mimeType="*/*"
-                    android:pathPattern=".*\\.vtp"/>
+                <data android:scheme="content" android:host="*" android:mimeType="*/*"/>
+                <!-- O pathPattern para no primeiro ponto do caminho; o pathSuffix
+                     não, mas só vale a partir do Android 12. -->
+                <data android:pathPattern=".*\\.vtp" android:pathSuffix=".vtp"/>
+            </intent-filter>
+            <!-- Igual ao anterior, para quem não informa o tipo. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content" android:host="*"/>
+                <data android:pathPattern=".*\\.vtp" android:pathSuffix=".vtp"/>
+            </intent-filter>
+            <!-- O Meus Arquivos, da Samsung, entrega o .vtp com tipo vazio e sem o
+                 nome (content://media/external/file/123). Só um filtro de qualquer
+                 tipo o recebe, então o app também aparece para outros arquivos
+                 desse endereço; a assinatura VETPLUS recusa os que não são dele. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content" android:host="media" android:mimeType="*/*"
+                    android:pathPattern="/.*/file/.*"/>
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
