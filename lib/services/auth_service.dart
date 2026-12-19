@@ -229,21 +229,20 @@ class AuthService {
     final farmId = existing?.id ??
         (await _farms.createFarm(FarmCreate(name: farmName), profileId)).id;
 
-    final saveCredentials = _saveCredentials;
-    if (saveCredentials == null) {
-      throw UnimplementedError(
-        'AuthService sem saveCredentials ligado (AppDependencies.fromFirestore).',
-      );
-  }
-    await saveCredentials(profileId, password, recovery);
-
     final linkRecords = _linkRecords;
-    if (linkRecords == null) {
+    final saveCredentials = _saveCredentials;
+    if (linkRecords == null || saveCredentials == null) {
       throw UnimplementedError(
-        'AuthService sem linkRecords ligado (AppDependencies.fromFirestore).',
+        'AuthService sem linkRecords/saveCredentials ligados '
+        '(AppDependencies.fromFirestore).',
       );
-  }
+    }
+
+    // A senha vai por último: é ela que marca o perfil como migrado. Se o app
+    // fechar antes, a próxima abertura refaz a migração, que reusa a fazenda
+    // e só vincula o que ainda falta.
     await linkRecords(farmId);
+    await saveCredentials(profileId, password, recovery);
   }
 
   /// Vincula animais e eventos ainda sem fazenda à fazenda [farmId].
