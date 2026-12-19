@@ -31,3 +31,20 @@ O login por senha é uma **trava de uso do app**, não criptografia dos dados.
   internet.
 - Sem a senha, o arquivo não pode ser aberto por ninguém. Quem tem o arquivo e a senha vê todo o
   conteúdo dele.
+
+## Testes no emulador
+
+Fluxo completo (cadastro, animal, bloqueio e login) pelo app real:
+
+```
+flutter test integration_test -d emulator-5554
+```
+
+O teste **apaga os dados** do "Vet Plus Dev" e remove esse app ao terminar. Ele recusa o pacote de
+produção. Use sempre `-d` com um emulador.
+
+Para controlar o app pelo Flutter Driver, com hot reload (o teclado do aparelho não funciona):
+
+```
+flutter run -d emulator-5554 -t test_driver/main_driver.dart --print-dtd
+```
