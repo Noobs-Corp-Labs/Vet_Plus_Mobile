@@ -11,7 +11,7 @@ import 'package:vet_plus/providers/animal_status_provider.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
 import 'package:vet_plus/screens/animal_detail_screen.dart';
 import 'package:vet_plus/screens/create_animal_screen.dart';
-import 'package:vet_plus/screens/local_profile_screen.dart';
+import 'package:vet_plus/screens/profile_screen.dart';
 import 'package:vet_plus/services/app_dependencies.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
 import 'package:vet_plus/utils/farm_initials.dart';
@@ -113,7 +113,7 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
 
   void _openProfile() => AppNavigation.push(
     context,
-    LocalProfileScreen(dependencies: widget.dependencies),
+    ProfileScreen(dependencies: widget.dependencies),
   );
 
   void _toggleFilters() => setState(() => _filtersVisible = !_filtersVisible);

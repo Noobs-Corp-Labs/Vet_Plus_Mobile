@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:vet_plus/components/event_calendar.dart';
 import 'package:vet_plus/components/local_data_notice.dart';
 import 'package:vet_plus/components/status_chip.dart';
 import 'package:vet_plus/components/vet_secondary_button.dart';
@@ -6,11 +9,12 @@ import 'package:vet_plus/models/animal.dart';
 import 'package:vet_plus/providers/event_provider.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
 import 'package:vet_plus/screens/animal_events_screen.dart';
+import 'package:vet_plus/screens/event_register_sheet.dart';
 import 'package:vet_plus/services/app_dependencies.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
 import 'package:vet_plus/utils/animal_age.dart';
 
-class AnimalDetailScreen extends StatelessWidget {
+class AnimalDetailScreen extends StatefulWidget {
   const AnimalDetailScreen({
     required this.animal,
     required this.dependencies,
@@ -19,6 +23,48 @@ class AnimalDetailScreen extends StatelessWidget {
 
   final Animal animal;
   final AppDependencies dependencies;
+
+  @override
+  State<AnimalDetailScreen> createState() => _AnimalDetailScreenState();
+}
+
+class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
+  /// Provider próprio da tela (contrato §6): o calendário e a lista de eventos
+  /// compartilham a MESMA instância, então o que é criado na folha aparece nos
+  /// dois lugares sem releitura.
+  late final EventProvider _eventProvider = EventProvider(
+    widget.dependencies.events,
+  );
+
+  /// Mês exibido no calendário (controlado — o widget não tem estado interno).
+  late DateTime _displayedMonth;
+
+  Animal get _animal => widget.animal;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _displayedMonth = DateTime(now.year, now.month);
+    // `_notifyAfterBuild` dentro do provider adia a notificação para depois do
+    // frame, então disparar aqui não gera "setState during build".
+    unawaited(_eventProvider.loadForAnimal(_animal.id));
+  }
+
+  @override
+  void dispose() {
+    _eventProvider.dispose();
+    super.dispose();
+  }
+
+  void _changeMonth(int delta) {
+    setState(() {
+      _displayedMonth = DateTime(
+        _displayedMonth.year,
+        _displayedMonth.month + delta,
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +82,7 @@ class AnimalDetailScreen extends StatelessWidget {
   Widget _buildScaffold(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(
-        animal.name,
+        _animal.name,
         style: Theme.of(
           context,
         ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
@@ -50,21 +96,22 @@ class AnimalDetailScreen extends StatelessWidget {
         // não muda (FR-013).
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: StatusChip(statusId: animal.status),
+          child: StatusChip(statusId: _animal.status),
         ),
         const SizedBox(height: 20),
         // Brinco: código COMPLETO; a linha inteira some quando ausente
         // (FR-005 — nada de "—").
-        if (_hasText(animal.earTag))
-          _DetailRow(label: 'Código de orelha', value: animal.earTag!),
-        _DetailRow(label: 'Raça', value: animal.breed.name),
-        _DetailRow(label: 'Nascimento', value: _formatDate(animal.birthDate)),
+        if (_hasText(_animal.earTag))
+          _DetailRow(label: 'Código de orelha', value: _animal.earTag!),
+        _DetailRow(label: 'Raça', value: _animal.breed.name),
+        _DetailRow(label: 'Nascimento', value: _formatDate(_animal.birthDate)),
         _DetailRow(
           label: 'Idade',
-          value: animalAge(animal.birthDate, DateTime.now()),
+          value: animalAge(_animal.birthDate, DateTime.now()),
         ),
-        if (_hasText(animal.description))
-          _DetailRow(label: 'Descrição', value: animal.description),
+        if (_hasText(_animal.description))
+          _DetailRow(label: 'Descrição', value: _animal.description),
+        _buildCalendarSection(context),
         const SizedBox(height: 12),
         VetSecondaryButton(
           label: 'VER EVENTOS',
@@ -72,14 +119,85 @@ class AnimalDetailScreen extends StatelessWidget {
           onPressed: () => AppNavigation.push(
             context,
             AnimalEventsScreen(
-              animal: animal,
-              provider: EventProvider(dependencies.events),
+              animal: _animal,
+              provider: _eventProvider,
+              onRegisterRequested: () => showEventRegisterSheet(
+                context,
+                animal: _animal,
+                provider: _eventProvider,
+              ),
             ),
           ),
         ),
       ],
     ),
   );
+
+  /// Seção do calendário (contrato §6): entre Idade/Descrição e "VER EVENTOS".
+  /// Numa falha de leitura (FR-002) o calendário fica sem pontos e a seção
+  /// oferece repetir a leitura, em vez de escondê-lo.
+  Widget _buildCalendarSection(BuildContext context) => AnimatedBuilder(
+    animation: _eventProvider,
+    builder: (context, _) {
+      final error = _eventProvider.error;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Calendário',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            const SizedBox(height: 4),
+            EventCalendar(
+              events: _eventProvider.events,
+              displayedMonth: _displayedMonth,
+              onDayTap: _openEventsForDay,
+              onPreviousMonth: () => _changeMonth(-1),
+              onNextMonth: () => _changeMonth(1),
+            ),
+            if (error != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                error,
+                key: const Key('calendar-error'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  key: const Key('calendar-retry'),
+                  onPressed: () => unawaited(
+                    _eventProvider.loadForAnimal(_animal.id),
+                  ),
+                  child: const Text('TENTAR NOVAMENTE'),
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    },
+  );
+
+  /// Toque em dia com ponto: abre a lista já filtrada por aquele dia, com o
+  /// MESMO provider (o calendário continua atualizado sem releitura).
+  void _openEventsForDay(DateTime day) {
+    AppNavigation.push(
+      context,
+      AnimalEventsScreen(
+        animal: _animal,
+        provider: _eventProvider,
+        initialDayFilter: day,
+        onRegisterRequested: () => showEventRegisterSheet(
+          context,
+          animal: _animal,
+          provider: _eventProvider,
+        ),
+      ),
+    );
+  }
 
   static bool _hasText(String? value) => value != null && value.trim().isNotEmpty;
 

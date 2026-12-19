@@ -574,13 +574,19 @@ void main() {
     expect(find.text('Idade'), findsOneWidget);
     expect(find.text('Código de orelha'), findsOneWidget);
 
-    // O botão fica abaixo da dobra da viewport de teste (800x600): o
-    // VetSecondaryButton é mais alto que o OutlinedButton anterior.
-    await tester.ensureVisible(find.text('VER EVENTOS'));
+    // O botão fica abaixo da dobra da viewport de teste (800x600) e o
+    // ListView é lazy: o widget ainda não foi construído, então só o
+    // scrollUntilVisible o constrói.
+    await tester.scrollUntilVisible(
+      find.text('VER EVENTOS'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('VER EVENTOS'));
     await tester.pumpAndSettle();
-    expect(find.text('Eventos de Mimosa'), findsOneWidget);
+    expect(find.text('Eventos'), findsOneWidget);
+    expect(find.textContaining('Mimosa'), findsOneWidget);
     expect(repositories.requestedEventAnimalId, 'animal-1');
   });
 
@@ -661,8 +667,13 @@ void main() {
       ),
     );
 
-    // O botão fica abaixo da dobra da viewport de teste.
-    await tester.ensureVisible(find.byKey(const Key('detail-ver-eventos')));
+    // O botão fica abaixo da dobra da viewport de teste e o ListView é
+    // lazy: só o scrollUntilVisible constrói o widget antes do tap.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('detail-ver-eventos')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('detail-ver-eventos')));
     await tester.pumpAndSettle();

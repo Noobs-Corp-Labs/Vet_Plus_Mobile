@@ -125,6 +125,7 @@ class FirestoreRecordCodec {
     'type': event.type,
     'description': event.description,
     'event_date': Timestamp.fromDate(event.eventDate ?? now),
+    'created_at': event.createdAt.toIso8601String(),
   };
 
   static Event eventFromDocument(String id, Map<String, dynamic> data) => Event(
@@ -133,7 +134,21 @@ class FirestoreRecordCodec {
     type: data['type'] as String,
     description: data['description'] as String,
     eventDate: _timestamp(data['event_date']),
+    createdAt: _optionalDateString(data['created_at']),
   );
+
+  static DateTime? _optionalDateString(Object? value) {
+    if (value == null) {
+      return null;
+    }
+    if (value is String) {
+      return DateTime.tryParse(value);
+    }
+    if (value is Timestamp) {
+      return value.toDate();
+    }
+    return null;
+  }
 
   static String? _dateString(Object? value) {
     if (value == null) {

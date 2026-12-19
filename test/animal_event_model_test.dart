@@ -90,6 +90,7 @@ void main() {
         type: 'Nutricional',
         description: 'Suplementação',
         eventDate: DateTime(2026, 12, 16, 10, 30),
+        createdAt: DateTime(2026, 12, 16, 11, 0),
       );
 
       expect(event.id, 'event-1');
@@ -101,7 +102,51 @@ void main() {
         'type': 'Nutricional',
         'description': 'Suplementação',
         'event_date': '2026-12-16T10:30:00.000',
+        'created_at': '2026-12-16T11:00:00.000',
       });
+    });
+
+    test('serializes created_at when the create payload carries it', () {
+      final create = EventCreate(
+        animalId: 'animal-1',
+        type: 'Nutricional',
+        description: 'Suplementação',
+        eventDate: DateTime(2026, 12, 16, 10, 30),
+        createdAt: DateTime(2026, 12, 16, 11, 0),
+      );
+
+      expect(create.toJson(), {
+        'animal_id': 'animal-1',
+        'type': 'Nutricional',
+        'description': 'Suplementação',
+        'event_date': '2026-12-16T10:30:00.000',
+        'created_at': '2026-12-16T11:00:00.000',
+      });
+    });
+
+    test('parses created_at from a document that has it', () {
+      final event = Event.fromJson({
+        '_id': 'event-1',
+        'animal_id': 'animal-1',
+        'type': 'Saúde',
+        'description': 'Vacinação',
+        'event_date': '2026-12-16T10:30:00',
+        'created_at': '2026-12-16T11:00:00',
+      });
+
+      expect(event.createdAt, DateTime(2026, 12, 16, 11, 0));
+    });
+
+    test('leaves created_at null for a document without it', () {
+      final event = Event.fromJson({
+        '_id': 'event-2',
+        'animal_id': 'animal-1',
+        'type': 'Geral',
+        'description': 'Evento antigo',
+        'event_date': '2026-12-15T08:00:00',
+      });
+
+      expect(event.createdAt, isNull);
     });
   });
 }

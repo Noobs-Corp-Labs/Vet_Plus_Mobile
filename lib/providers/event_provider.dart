@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +15,50 @@ class EventProvider extends ChangeNotifier {
   List<Event> _events = [];
   List<Event> get events => List.unmodifiable(_events);
 
+  String? _typeFilter;
+  DateTime? _dayFilter;
+
+  /// Raw event type value; `null` means the "Todos" chip.
+  String? get typeFilter => _typeFilter;
+  set typeFilter(String? value) {
+    if (_typeFilter == value) {
+      return;
+    }
+    _typeFilter = value;
+    notifyListeners();
+  }
+
+  /// Day picked on the calendar; `null` means every day.
+  DateTime? get dayFilter => _dayFilter;
+  set dayFilter(DateTime? value) {
+    if (_dayFilter == value) {
+      return;
+    }
+    _dayFilter = value;
+    notifyListeners();
+  }
+
+  /// Derivation over [_events]: type filter (raw value, `null` = all) →
+  /// day filter (same date, time ignored) → `eventDate` DESC.
+  List<Event> get visibleEvents {
+    final type = _typeFilter;
+    final day = _dayFilter;
+    final visible = _events.where((event) {
+      if (type != null && event.type != type) {
+        return false;
+      }
+      if (day != null && !_isSameDay(event.eventDate, day)) {
+        return false;
+      }
+      return true;
+    }).toList();
+    visible.sort((a, b) => b.eventDate.compareTo(a.eventDate));
+    return List.unmodifiable(visible);
+  }
+
+  static bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
   bool isLoading = false;
   bool isCreating = false;
   String? error;
@@ -22,7 +67,7 @@ class EventProvider extends ChangeNotifier {
   Future<void> loadForAnimal(String animalId) async {
     isLoading = true;
     error = null;
-    notifyListeners();
+    await _notifyAfterBuild();
     try {
       _events = await _repository.listForAnimal(animalId);
     } on LocalStoreException catch (exception) {
@@ -55,6 +100,11 @@ class EventProvider extends ChangeNotifier {
     notifyListeners();
     try {
       final created = await _repository.createEvent(event);
+      // Success must show everything, so the previously selected filters are
+      // cleared. Fields are assigned directly to avoid a double notification;
+      // the final notifyListeners in `finally` already covers this change.
+      _typeFilter = null;
+      _dayFilter = null;
       await loadForAnimal(event.animalId);
       return created;
     } on LocalStoreException catch (exception) {
@@ -72,5 +122,46 @@ class EventProvider extends ChangeNotifier {
       notifyListeners();
     }
     return null;
+  }
+
+  /// Notifies listeners without ever doing so *during* a build.
+  ///
+  /// `loadForAnimal()` is commonly kicked off from `initState`. A plain
+  /// `notifyListeners()` there runs synchronously while the widget tree is
+  /// still building, so any ancestor `AnimatedBuilder`/`ListenableBuilder`
+  /// observing the same provider calls `setState()` during build and throws
+  /// "setState() or markNeedsBuild() called during build".
+  ///
+  /// Yielding with `await null` is NOT enough: `unawaited()` resolves the
+  /// microtask before the build phase ends, so the notification would still
+  /// land mid-build. The notification is therefore re-queued onto the frame
+  /// pipeline via `addPostFrameCallback`, which runs after the build/layout/
+  /// paint phase completes.
+  ///
+  /// The loading flags are still assigned synchronously by the callers, so
+  /// anything reading them right after the call sees the pending state; only
+  /// the rebuild is deferred by one frame.
+  Future<void> _notifyAfterBuild() {
+    // Pure-Dart unit tests have no `WidgetsFlutterBinding`, so the frame
+    // pipeline is unavailable and `WidgetsBinding.instance` throws a
+    // `FlutterError` ("Binding has not yet been initialized"). Deferring is
+    // only meaningful when a widget tree is actually building; fall back to an
+    // immediate notification otherwise.
+    final WidgetsBinding binding;
+    try {
+      binding = WidgetsBinding.instance;
+    } on FlutterError {
+      notifyListeners();
+      return Future<void>.value();
+    }
+    final completer = Completer<void>();
+    binding.addPostFrameCallback((_) {
+      notifyListeners();
+      if (!completer.isCompleted) {
+        completer.complete();
+      }
+    });
+    binding.scheduleFrame();
+    return completer.future;
   }
 }

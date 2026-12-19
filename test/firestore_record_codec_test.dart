@@ -98,14 +98,37 @@ void main() {
     );
 
     final eventData = FirestoreRecordCodec.eventData(
-      const EventCreate(animalId: 'animal-1', description: 'Vacinação'),
+      EventCreate(
+        animalId: 'animal-1',
+        description: 'Vacinação',
+        createdAt: DateTime.utc(2026, 12, 15, 9, 30),
+      ),
       date,
     );
     expect(eventData['animal_id'], 'animal-1');
     expect(eventData['event_date'], Timestamp.fromDate(date));
     expect(
+      eventData['created_at'],
+      DateTime.utc(2026, 12, 15, 9, 30).toIso8601String(),
+    );
+    expect(
       FirestoreRecordCodec.eventFromDocument('event-1', eventData).animalId,
       'animal-1',
+    );
+    expect(
+      FirestoreRecordCodec.eventFromDocument(
+        'event-1',
+        eventData,
+      ).createdAt,
+      DateTime.utc(2026, 12, 15, 9, 30),
+    );
+    // Eventos gravados pela versão anterior não têm `created_at`: a leitura
+    // é tolerante e devolve `null` em vez de quebrar.
+    final legacyData = Map<String, Object?>.from(eventData)
+      ..remove('created_at');
+    expect(
+      FirestoreRecordCodec.eventFromDocument('event-1', legacyData).createdAt,
+      isNull,
     );
   });
 }

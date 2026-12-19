@@ -63,6 +63,20 @@ class SessionController extends ChangeNotifier {
   /// documento de onde saem `profileName` e `farmName` do snapshot.
   String? get email => _authService.currentProfile?.email;
 
+  /// Data de criação da conta do perfil local, quando houver.
+  ///
+  /// Vem do mesmo documento de onde saem [profileName], [farmName] e [email].
+  /// O perfil guarda `created_at` como texto ISO-8601; aqui ele é convertido
+  /// para [DateTime]. Retorna `null` quando o campo está ausente ou ilegível —
+  /// perfis legados e fakes não trazem `created_at`.
+  DateTime? get accountCreatedAt {
+    final raw = _authService.currentProfile?.createdAt;
+    if (raw == null || raw.isEmpty) {
+      return null;
+    }
+    return DateTime.tryParse(raw);
+  }
+
   /// Descrição da fazenda do perfil local, quando houver.
   String? get farmDescription => _snapshot?.farmDescription;
 
