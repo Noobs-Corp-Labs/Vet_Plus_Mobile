@@ -50,12 +50,18 @@ class HerdImportProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> pick() => _run(() async {
-    final path = await _services.files.pick();
-    if (path != null) {
-      await _load(path);
-    }
-  });
+  /// `false` quando a pessoa desiste da escolha e o arquivo continua o mesmo.
+  Future<bool> pick() async {
+    var chosen = false;
+    await _run(() async {
+      final path = await _services.files.pick();
+      if (path != null) {
+        chosen = true;
+        await _load(path);
+      }
+    });
+    return chosen;
+  }
 
   /// Arquivo que veio de outro app.
   Future<void> receive(String path) => _run(() => _load(path));

@@ -69,6 +69,19 @@ void main() {
     expect(find.byKey(const Key('import-summary')), findsOneWidget);
   });
 
+  testWidgets('outro arquivo limpa a senha; desistir da escolha mantém', (
+    tester,
+  ) async {
+    await pumpApp(tester, screen('recebido.vtp'));
+    await tester.typeIn('import-password', 'do-arquivo-1');
+    harness.files.pickedPath = null;
+    await tester.tapKey('import-pick');
+    expect(find.text('do-arquivo-1'), findsOneWidget);
+    harness.files.pickedPath = 'outro.vtp';
+    await tester.tapKey('import-pick');
+    expect(find.text('do-arquivo-1'), findsNothing);
+  });
+
   testWidgets('conflito: mostra os dois lados e grava a troca', (tester) async {
     a.edit('estrela', AnimalField.status, 'Gravida', day(5));
     b

@@ -60,6 +60,13 @@ class _HerdImportScreenState extends State<HerdImportScreen> {
     super.dispose();
   }
 
+  Future<void> _pick() async {
+    // A senha digitada era a do arquivo anterior.
+    if (await _provider.pick() && mounted) {
+      _password.clear();
+    }
+  }
+
   Future<void> _open() async {
     FocusScope.of(context).unfocus();
     await _provider.open(_password.text);
@@ -161,14 +168,14 @@ class _HerdImportScreenState extends State<HerdImportScreen> {
             VetSecondaryButton(
               key: const Key('import-pick'),
               label: 'ESCOLHER OUTRO ARQUIVO',
-              onPressed: busy ? null : _provider.pick,
+              onPressed: busy ? null : _pick,
             ),
           ] else
             VetPrimaryButton(
               key: const Key('import-pick'),
               label: 'ESCOLHER ARQUIVO',
               loading: busy,
-              onPressed: _provider.pick,
+              onPressed: _pick,
             ),
         ],
       ),
