@@ -128,13 +128,21 @@ class FirestoreRecordCodec {
     'created_at': event.createdAt.toIso8601String(),
   };
 
-  static Event eventFromDocument(String id, Map<String, dynamic> data) => Event(
+  /// [ownerName] responde pelos eventos sem autoria, anteriores à 1.1.0.
+  static Event eventFromDocument(
+    String id,
+    Map<String, dynamic> data, {
+    String? ownerName,
+  }) => Event(
     id: id,
     animalId: data['animal_id'] as String,
     type: data['type'] as String,
     description: data['description'] as String,
     eventDate: _timestamp(data['event_date']),
     createdAt: _optionalDateString(data['created_at']),
+    authorName: data['author_name'] as String? ?? ownerName,
+    statusFrom: data['status_from'] as String?,
+    statusTo: data['status_to'] as String?,
   );
 
   static DateTime? _optionalDateString(Object? value) {

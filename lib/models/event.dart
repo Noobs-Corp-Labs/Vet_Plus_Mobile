@@ -1,3 +1,8 @@
+/// Tipo dos eventos que o app cria quando o status de um animal muda.
+///
+/// Não é oferecido no registro manual (FR-038 da spec 009).
+const statusEventType = 'Status';
+
 class Event {
   const Event({
     required this.id,
@@ -6,6 +11,9 @@ class Event {
     required this.description,
     required this.eventDate,
     this.createdAt,
+    this.authorName,
+    this.statusFrom,
+    this.statusTo,
   });
 
   final String id;
@@ -14,6 +22,13 @@ class Event {
   final String description;
   final DateTime eventDate;
   final DateTime? createdAt;
+
+  /// Quem registrou.
+  final String? authorName;
+
+  /// Status anterior e novo; só em eventos de tipo [statusEventType].
+  final String? statusFrom;
+  final String? statusTo;
 
   factory Event.fromJson(Map<String, dynamic> json) => Event(
     id: json['_id'] as String,

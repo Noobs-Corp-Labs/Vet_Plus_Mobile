@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 import 'package:cryptography/dart.dart';
 
+import '../models/event.dart';
 import '../models/herd.dart';
 
 /// Por que um arquivo foi recusado, com o texto mostrado à pessoa.
@@ -48,6 +49,20 @@ class HerdFileCodec {
 
   static const int maxFileBytes = 50 * 1024 * 1024;
 
+  /// Recusa, antes de pedir a senha, o que não é do Vet Plus ou é de uma versão
+  /// mais nova.
+  static void checkSignature(Uint8List bytes) {
+    if (bytes.length <= _signature.length ||
+        !Iterable<int>.generate(
+          _signature.length,
+        ).every((i) => bytes[i] == _signature[i])) {
+      throw const HerdFileException(HerdFileError.notVetPlus);
+    }
+    if (bytes[_signature.length] > _version) {
+      throw const HerdFileException(HerdFileError.newerVersion);
+    }
+  }
+
   Future<Uint8List> encode(
     HerdSnapshot herd,
     String password,
@@ -73,7 +88,6 @@ const _nonceOffset = _saltOffset + _saltLength;
 const _headerLength = _nonceOffset + _nonceLength;
 const _maxIterations = 5000000;
 const _maxContentBytes = 200 * 1024 * 1024;
-const _statusEventType = 'Status';
 final _idPattern = RegExp(r'^[A-Za-z0-9_-]{1,128}$');
 
 final _cipher = DartAesGcm(secretKeyLength: 32);
@@ -131,15 +145,7 @@ Future<HerdSnapshot> _decode(
   String password,
   int minIterations,
 ) async {
-  if (bytes.length <= _signature.length ||
-      !Iterable<int>.generate(
-        _signature.length,
-      ).every((i) => bytes[i] == _signature[i])) {
-    throw const HerdFileException(HerdFileError.notVetPlus);
-  }
-  if (bytes[_signature.length] > _version) {
-    throw const HerdFileException(HerdFileError.newerVersion);
-  }
+  HerdFileCodec.checkSignature(bytes);
   if (bytes.length < _headerLength + _tagLength ||
       bytes.length > HerdFileCodec.maxFileBytes) {
     throw const HerdFileException(HerdFileError.damaged);
@@ -381,7 +387,7 @@ HerdEvent _eventFromJson(_Json json) {
     statusTo: json['status_to'] as String?,
   );
   _check(
-    event.type != _statusEventType ||
+    event.type != statusEventType ||
         (event.statusFrom != null && event.statusTo != null),
     'mudança de status incompleta',
   );

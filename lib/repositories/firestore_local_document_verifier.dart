@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 
 import '../services/local_store_exception.dart';
 
+const _defaultTimeout = Duration(seconds: 5);
+
 /// Confirma [write] pelo snapshot local, sem esperar o futuro da escrita.
 ///
 /// Com a rede desabilitada, o futuro de `set`/`update` só completa quando o
@@ -16,6 +18,7 @@ Future<void> confirmLocalWrite({
   required DocumentReference<Map<String, dynamic>> reference,
   required String description,
   bool Function(Map<String, dynamic> data)? isApplied,
+  Duration timeout = _defaultTimeout,
 }) async {
   unawaited(
     write.then<void>(
@@ -33,13 +36,15 @@ Future<void> confirmLocalWrite({
       return data != null && (isApplied?.call(data) ?? true);
     }),
     description,
+    timeout,
   );
 }
 
 Future<void> verifyLocalDocumentExists(
   Stream<bool> existenceSnapshots,
-  String description,
-) async {
+  String description, [
+  Duration timeout = _defaultTimeout,
+]) async {
   final verified = Completer<void>();
   final subscription = existenceSnapshots.listen(
     (exists) {
@@ -55,7 +60,7 @@ Future<void> verifyLocalDocumentExists(
   );
 
   try {
-    await verified.future.timeout(const Duration(seconds: 5));
+    await verified.future.timeout(timeout);
   } on TimeoutException {
     throw LocalStoreException('Timed out verifying local $description.');
   } on FirebaseException catch (error) {
