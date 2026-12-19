@@ -23,4 +23,11 @@ O login por senha é uma **trava de uso do app**, não criptografia dos dados.
   os dados gravados (usuário, fazenda, animais e eventos).
 - A senha e a palavra de recuperação são protegidas por hash (PBKDF2-HMAC-SHA256 com salt
   aleatório) e nunca são gravadas em texto puro.
-- Não há sincronização nem backup: apagar os dados do app ou desinstalar apaga tudo.
+- Não há sincronização nem cópia automática: apagar os dados do app ou desinstalar apaga tudo o
+  que não foi exportado.
+- **Exportar rebanho**, no perfil, gera um arquivo `.vtp` protegido por uma senha escolhida na hora
+  (AES-256-GCM, com chave derivada por PBKDF2-HMAC-SHA256). Ele serve para recuperar o rebanho ou
+  juntá-lo ao de outra pessoa, por **Importar arquivo**. O app não envia nada sozinho e não usa
+  internet.
+- Sem a senha, o arquivo não pode ser aberto por ninguém. Quem tem o arquivo e a senha vê todo o
+  conteúdo dele.

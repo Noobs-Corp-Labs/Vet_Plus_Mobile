@@ -200,6 +200,15 @@ class AuthService {
     await _session.setActive(profileId);
   }
 
+  /// Inicia a sessão de quem acabou de importar um rebanho, sem passar pelo
+  /// cadastro da fazenda.
+  Future<void> startSession() async {
+    final profile = _currentProfile;
+    if (profile != null) {
+      await _session.setActive(profile.id);
+    }
+  }
+
   /// Encerra a sessão ativa (ação "BLOQUEAR APP").
   Future<void> block() async {
     await _session.setInactive();

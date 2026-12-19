@@ -492,6 +492,11 @@ const VetPlusTokens _defaultTokens = VetPlusTokens(
       foreground: Color(0xFF3F3F3D),
       icon: Icons.list,
     ),
+    'Status': EventVisual(
+      background: Color(0xFFD9F0EE),
+      foreground: Color(0xFF0F5650),
+      icon: Icons.swap_horiz,
+    ),
   },
   radiusButton: 12,
   radiusField: 12,

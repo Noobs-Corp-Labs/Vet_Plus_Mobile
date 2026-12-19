@@ -7,6 +7,7 @@ import 'package:vet_plus/models/animal.dart';
 import 'package:vet_plus/models/event.dart';
 import 'package:vet_plus/providers/event_provider.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
+import 'package:vet_plus/utils/animal_status_display.dart';
 import 'package:vet_plus/utils/event_grouping.dart';
 
 /// Lista de eventos do animal (mock 10).
@@ -46,6 +47,7 @@ class _AnimalEventsScreenState extends State<AnimalEventsScreen> {
     (value: 'Saúde', label: 'Saúde', keySuffix: 'saude'),
     (value: 'Performance', label: 'Performance', keySuffix: 'performance'),
     (value: 'Geral', label: 'Geral', keySuffix: 'geral'),
+    (value: statusEventType, label: 'Status', keySuffix: 'status'),
   ];
 
   @override
@@ -274,10 +276,18 @@ class _EventCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    event.description,
-                    style: theme.textTheme.titleMedium,
-                  ),
+                  if (event.type == statusEventType)
+                    Text(
+                      '${displayAnimalStatus(event.statusFrom ?? '')} → '
+                      '${displayAnimalStatus(event.statusTo ?? '')}',
+                      key: const Key('event-status-change'),
+                      style: theme.textTheme.titleMedium,
+                    )
+                  else
+                    Text(
+                      event.description,
+                      style: theme.textTheme.titleMedium,
+                    ),
                   const SizedBox(height: 2),
                   Text(
                     '${event.type} · '
@@ -289,6 +299,12 @@ class _EventCard extends StatelessWidget {
                       'registrado em '
                       '${_AnimalEventsScreenState._formatDate(createdAt)}',
                       key: const Key('event-registered-at'),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  if (event.authorName case final author?)
+                    Text(
+                      'por $author',
+                      key: const Key('event-author'),
                       style: theme.textTheme.bodySmall,
                     ),
                 ],

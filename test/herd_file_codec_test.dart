@@ -1,0 +1,215 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:cryptography/cryptography.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vet_plus/models/herd.dart';
+import 'package:vet_plus/services/herd_export_scope.dart';
+import 'package:vet_plus/services/herd_file_codec.dart';
+
+import 'support/herd_samples.dart';
+
+const _codec = HerdFileCodec(iterations: 10);
+const _password = 'senha-do-arquivo';
+
+Matcher _fails(HerdFileError error) => throwsA(
+  isA<HerdFileException>().having((e) => e.error, 'error', error),
+);
+
+/// Cifra um JSON qualquer como o app faria, para testar a validação.
+Future<Uint8List> _seal(Object? json) async {
+  final header = Uint8List(41)
+    ..setAll(0, ascii.encode('VETPLUS'))
+    ..[8] = 1
+    ..[12] = 10;
+  final key = await Pbkdf2(
+    macAlgorithm: Hmac.sha256(),
+    iterations: 10,
+    bits: 256,
+  ).deriveKey(
+    secretKey: SecretKey(utf8.encode(_password)),
+    nonce: header.sublist(13, 29),
+  );
+  final box = await AesGcm.with256bits().encrypt(
+    gzip.encode(utf8.encode(jsonEncode(json))),
+    secretKey: key,
+    nonce: header.sublist(29),
+    aad: header,
+  );
+  return Uint8List.fromList([...header, ...box.cipherText, ...box.mac.bytes]);
+}
+
+Map<String, dynamic> _json() {
+  Map<String, dynamic> stamp() => {
+    'r': 'ra',
+    'n': 0,
+    'at': null,
+    'by_id': 'ana',
+    'by_name': 'Ana',
+  };
+  return {
+    'exported_at': '2026-12-19T12:00:00.000Z',
+    'farm': {'id': 'f', 'name': 'Fazenda', 'description': null},
+    'scope': null,
+    'known': {
+      'ra': {'max': 0, 'extra': <int>[]},
+    },
+    'animals': [
+      {
+        'id': 'x',
+        'ear_tag': null,
+        'breed_id': 'holandesa',
+        'name': 'Estrela',
+        'description': '',
+        'birth_date': '2021-03-14',
+        'status': 'Gravida',
+        'stamps': {for (final field in AnimalField.values) field.key: stamp()},
+      },
+    ],
+    'events': [
+      {
+        'id': 'e',
+        'animal_id': 'x',
+        'type': 'Geral',
+        'description': 'ok',
+        'event_date': '2026-12-19T00:00:00.000',
+        'created_at': null,
+        'author_id': 'ana',
+        'author_name': 'Ana',
+        'status_from': null,
+        'status_to': null,
+      },
+    ],
+  };
+}
+
+void main() {
+  final device = FakeDevice('ra', ana)
+    ..create('estrela', DateTime(2026, 12, 1), earTag: 'BR-123')
+    ..edit('estrela', AnimalField.earTag, null, DateTime(2026, 12, 2))
+    ..addEvent('e1', 'estrela', DateTime(2026, 12, 3, 14, 5));
+  final exportedAt = DateTime.utc(2026, 12, 19, 19, 30);
+  late Uint8List bytes;
+
+  setUpAll(() async {
+    bytes = await _codec.encode(device.snapshot, _password, exportedAt);
+  });
+
+  test('ida e volta preserva tudo', () async {
+    final herd = await _codec.decode(bytes, _password);
+    expect(herd.farm.id, farm.id);
+    expect(herd.farm.name, farm.name);
+    expect(herd.exportedAt, exportedAt);
+    expect(herd.isPartial, isFalse);
+    expect(herd.known.maxOf('ra'), 6);
+    final animal = herd.animals.single;
+    expect(animal.values, device.valuesOf('estrela'));
+    final stamp = animal.stamps[AnimalField.earTag]!;
+    expect((stamp.number, stamp.by), (6, ana));
+    expect(stamp.writtenAt, DateTime(2026, 12, 2));
+    final event = herd.events.single;
+    expect(event.eventDate, DateTime(2026, 12, 3, 14, 5));
+    expect(event.eventDate.isUtc, isFalse);
+    expect(event.author, ana);
+  });
+
+  test('o recorte vai no arquivo parcial', () async {
+    final partial = selectScope(
+      device.snapshot,
+      ExportScope(
+        from: DateTime(2026, 12, 2),
+        to: DateTime(2026, 12, 3),
+        animalIds: const {'estrela'},
+      ),
+    );
+    final herd = await _codec.decode(
+      await _codec.encode(partial, _password, exportedAt),
+      _password,
+    );
+    expect(herd.scope!.from, DateTime(2026, 12, 2));
+    expect(herd.scope!.to, DateTime(2026, 12, 3));
+    expect(herd.scope!.animalIds, {'estrela'});
+  });
+
+  test('nada do rebanho é legível e cada arquivo é diferente', () async {
+    final text = latin1.decode(bytes);
+    for (final secret in ['estrela', 'BR-123', 'Boa Vista', 'Ana', 'Evento']) {
+      expect(text.contains(secret), isFalse, reason: secret);
+    }
+    final again = await _codec.encode(device.snapshot, _password, exportedAt);
+    expect(again.sublist(41), isNot(bytes.sublist(41)));
+  });
+
+  test('senha errada ou qualquer byte alterado', () async {
+    await expectLater(
+      _codec.decode(bytes, 'outra-senha'),
+      _fails(HerdFileError.wrongPassword),
+    );
+    for (final index in [14, 30, 45, bytes.length - 1]) {
+      final changed = Uint8List.fromList(bytes)..[index] ^= 1;
+      await expectLater(
+        _codec.decode(changed, _password),
+        _fails(HerdFileError.wrongPassword),
+      );
+    }
+  });
+
+  test('recusa antes de calcular a chave', () async {
+    Future<void> expectError(List<int> data, HerdFileError error) =>
+        expectLater(
+          _codec.decode(Uint8List.fromList(data), _password),
+          _fails(error),
+        );
+    await expectError(const [], HerdFileError.notVetPlus);
+    await expectError(ascii.encode('%PDF-1.7 conteudo'), HerdFileError.notVetPlus);
+    await expectError(bytes.sublist(0, 30), HerdFileError.damaged);
+    await expectError([...bytes]..[8] = 2, HerdFileError.newerVersion);
+    await expectError([...bytes]..[12] = 9, HerdFileError.damaged);
+    await expectError([...bytes]..[9] = 255, HerdFileError.damaged);
+  });
+
+  test('o padrão usa e exige 600.000 iterações', () async {
+    expect(const HerdFileCodec().iterations, 600000);
+    await expectLater(
+      const HerdFileCodec().decode(bytes, _password),
+      _fails(HerdFileError.damaged),
+    );
+  });
+
+  group('conteúdo inválido', () {
+    test('o modelo usado nestes testes é válido', () async {
+      final herd = await _codec.decode(await _seal(_json()), _password);
+      expect(herd.animals.single.name, 'Estrela');
+    });
+
+    final cases = <String, void Function(Map<String, dynamic> json)>{
+      'id com barra': (json) => json['animals'][0]['id'] = 'a/b',
+      'animal repetido': (json) =>
+          (json['animals'] as List).add(json['animals'][0]),
+      'evento repetido': (json) =>
+          (json['events'] as List).add(json['events'][0]),
+      'evento sem animal': (json) => json['events'][0]['animal_id'] = 'y',
+      'carimbo desconhecido': (json) =>
+          json['animals'][0]['stamps']['name']['n'] = 7,
+      'carimbo ausente': (json) =>
+          (json['animals'][0]['stamps'] as Map).remove('name'),
+      'nome vazio': (json) => json['animals'][0]['name'] = ' ',
+      'nascimento inválido': (json) =>
+          json['animals'][0]['birth_date'] = '2021-02-31',
+      'status incompleto': (json) => json['events'][0]['type'] = 'Status',
+      'sem fazenda': (json) => json.remove('farm'),
+      'tipo errado': (json) => json['animals'] = 'texto',
+    };
+    for (final MapEntry(key: name, value: breakIt) in cases.entries) {
+      test(name, () async {
+        final json = _json();
+        breakIt(json);
+        await expectLater(
+          _codec.decode(await _seal(json), _password),
+          _fails(HerdFileError.damaged),
+        );
+      });
+    }
+  });
+}

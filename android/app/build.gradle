@@ -54,6 +54,7 @@ android {
         targetSdkVersion flutter.targetSdkVersion
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
+        manifestPlaceholders.appLabel = "Vet Plus"
     }
 
     signingConfigs {
@@ -68,6 +69,16 @@ android {
     }
 
     buildTypes {
+        // Outro pacote: convive com o app de produção no mesmo aparelho, e
+        // `flutter run` não alcança os dados reais.
+        debug {
+            applicationIdSuffix ".dev"
+            manifestPlaceholders.appLabel = "Vet Plus Dev"
+        }
+        profile {
+            applicationIdSuffix ".dev"
+            manifestPlaceholders.appLabel = "Vet Plus Dev"
+        }
         release {
             signingConfig hasReleaseKey ? signingConfigs.release : null
         }

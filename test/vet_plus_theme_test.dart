@@ -91,7 +91,7 @@ void main() {
       expect(resolved!.onHero, const Color(0xFFFFFFFF));
       expect(resolved!.heroBorder, const Color(0xFFFFFFFF));
       expect(resolved!.statusVisuals.length, 5);
-      expect(resolved!.eventTypeVisuals.length, 5);
+      expect(resolved!.eventTypeVisuals.length, 6);
     });
 
     testWidgets('statusVisuals traz os hexes do data-model §3', (tester) async {

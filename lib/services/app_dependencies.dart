@@ -2,10 +2,13 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../providers/auth_provider.dart';
 import '../repositories/farm_repository.dart';
+import '../repositories/firestore_herd_repository.dart';
 import '../repositories/firestore_vet_plus_repository.dart';
 import '../repositories/local_profile_repository.dart';
 import '../repositories/vet_plus_repository.dart';
 import 'auth_service.dart';
+import 'herd_file_gateway.dart';
+import 'herd_services.dart';
 import 'password_hasher.dart';
 import 'session_storage.dart';
 
@@ -19,6 +22,7 @@ class AppDependencies {
     required this.auth,
     this.localProfiles,
     this.animalStatuses,
+    this.herd,
   });
 
   factory AppDependencies.fromFirestore(FirebaseFirestore firestore) {
@@ -50,6 +54,10 @@ class AppDependencies {
       farms: repository,
       localProfiles: repository,
       animalStatuses: repository,
+      herd: HerdServices(
+        repository: FirestoreHerdRepository(firestore),
+        files: AndroidHerdFileGateway(),
+      ),
       auth: auth,
     );
   }
@@ -61,5 +69,6 @@ class AppDependencies {
   final FarmRepository farms;
   final LocalProfileRepository? localProfiles;
   final AnimalStatusRepository? animalStatuses;
+  final HerdServices? herd;
   final SessionController auth;
 }

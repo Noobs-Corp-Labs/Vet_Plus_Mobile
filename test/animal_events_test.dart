@@ -729,4 +729,43 @@ void main() {
     ).format(DateTime(2026, 12, 16)).toUpperCase();
     expect(label, 'DEZEMBRO 2026');
   });
+
+  testWidgets('mudança de status: texto, autoria e filtro próprio', (
+    tester,
+  ) async {
+    final repository = _FakeEventRepository()
+      ..eventsByAnimal['animal-1'] = [
+        _event('geral', 'animal-1'),
+        Event(
+          id: 'status',
+          animalId: 'animal-1',
+          type: statusEventType,
+          description: '',
+          eventDate: DateTime(2026, 12, 17),
+          authorName: 'Bia',
+          statusFrom: 'Disponivel',
+          statusTo: 'Gravida',
+        ),
+      ];
+    await _pumpScreen(tester, provider: EventProvider(repository));
+    expect(find.text('Disponível → Grávida'), findsOneWidget);
+    expect(find.text('por Bia'), findsOneWidget);
+    expect(find.text('Suplementação'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('chip-type-status')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('event-status-change')), findsOneWidget);
+    expect(find.text('Suplementação'), findsNothing);
+  });
+
+  testWidgets('o registro manual não oferece o tipo Status', (tester) async {
+    await _pumpSheet(tester, provider: EventProvider(_FakeEventRepository()));
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Status'),
+      ),
+      findsNothing,
+    );
+  });
 }

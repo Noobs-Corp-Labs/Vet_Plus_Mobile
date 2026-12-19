@@ -68,9 +68,10 @@ Na primeira troca da versão de desenvolvimento pela de produção, é preciso
 desinstalar a anterior, porque a chave é outra. Os dados de desenvolvimento são
 apagados.
 
-Depois disso, não rode `flutter run` nesse mesmo aparelho: a chave de debug é
-diferente, e o Flutter pode desinstalar a versão de produção para instalar a de
-desenvolvimento, apagando os dados.
+Os builds `debug` e `profile` são outro app, "Vet Plus Dev" (`rau.otavio.vet_plus.dev`).
+Ele convive com o de produção, então `flutter run` não toca nos dados reais.
+Nunca instale um build anterior à 1.1.0 com `flutter run` no aparelho de produção:
+ele usa o mesmo pacote e pode apagar os dados.
 
 ## O que muda em produção
 

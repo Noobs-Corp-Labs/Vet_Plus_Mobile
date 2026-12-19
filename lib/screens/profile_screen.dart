@@ -1,23 +1,35 @@
+import 'dart:async';
+
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/local_data_notice.dart';
+import 'package:vet_plus/components/vet_primary_button.dart';
 import 'package:vet_plus/components/vet_secondary_button.dart';
 import 'package:vet_plus/models/auth_state.dart';
+import 'package:vet_plus/providers/animal_provider.dart';
+import 'package:vet_plus/repositories/herd_repository.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
+import 'package:vet_plus/screens/animal_list_screen.dart';
+import 'package:vet_plus/screens/farm_registration_screen.dart';
+import 'package:vet_plus/screens/herd_export_screen.dart';
+import 'package:vet_plus/screens/herd_import_screen.dart';
 import 'package:vet_plus/screens/home_screen.dart';
 import 'package:vet_plus/services/app_dependencies.dart';
+import 'package:vet_plus/services/herd_services.dart';
+import 'package:vet_plus/services/local_store_exception.dart';
 import 'package:vet_plus/utils/app_info.dart';
+import 'package:vet_plus/utils/date_text.dart';
 
 /// Perfil do usuário (mock 12).
 ///
 /// Mostra os dados do perfil gravado no aparelho — nome, email, data de
 /// criação da conta, fazenda (nome e descrição), aviso de dados locais e a
-/// versão do app — e oferece a ação "BLOQUEAR APP", que encerra a sessão e
-/// volta para a tela de retorno (mock 02).
+/// versão do app — e oferece exportar e importar o rebanho, desfazer a última
+/// importação (spec 009) e "BLOQUEAR APP", que encerra a sessão e volta para a
+/// tela de retorno (mock 02).
 ///
-/// O perfil vem do [SessionController] já carregado em [AppDependencies] e não
-/// há leitura assíncrona de dados. A única informação carregada de forma
-/// assíncrona é a versão do app ([appVersion]), exibida quando disponível.
+/// O perfil vem do [SessionController] já carregado em [AppDependencies]. A
+/// versão do app e a situação do rebanho aparecem quando terminam de carregar.
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({required this.dependencies, super.key});
 
@@ -30,11 +42,105 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   bool _submitting = false;
   String? _version;
+  HerdSyncStatus? _herdStatus;
+  String? _herdError;
 
   @override
   void initState() {
     super.initState();
     _loadVersion();
+    unawaited(_loadHerdStatus());
+  }
+
+  Future<void> _loadHerdStatus() async {
+    final herd = widget.dependencies.herd;
+    if (herd == null) return;
+    HerdSyncStatus? status;
+    String? error;
+    try {
+      status = await herd.repository.readStatus();
+    } on LocalStoreException catch (exception) {
+      error = exception.message;
+    }
+    if (!mounted) return;
+    setState(() {
+      _herdStatus = status;
+      _herdError = error;
+    });
+  }
+
+  Future<void> _export(HerdServices herd) async {
+    final exported = await AppNavigation.push<bool>(
+      context,
+      HerdExportScreen(services: herd),
+    );
+    if (exported ?? false) {
+      await _loadHerdStatus();
+    }
+  }
+
+  Future<void> _undoImport(HerdServices herd, DateTime importedAt) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Desfazer a última importação?'),
+        content: Text(
+          'O rebanho volta a ser como era antes da importação de '
+          '${dayTimeText(importedAt)}.',
+        ),
+        actions: [
+          TextButton(
+            key: const Key('undo-cancel'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('CANCELAR'),
+          ),
+          TextButton(
+            key: const Key('undo-confirm'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('DESFAZER'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _submitting = true;
+      _herdError = null;
+    });
+    final auth = widget.dependencies.auth;
+    try {
+      await herd.repository.undoLastImport();
+      await auth.loadInitial();
+    } on LocalStoreException catch (error) {
+      if (mounted) {
+        setState(() {
+          _submitting = false;
+          _herdError = error.message;
+        });
+      }
+      return;
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Importação desfeita.')),
+    );
+    // A importação pode ter trazido a própria fazenda: sem ela, a pessoa volta
+    // para a etapa 2 do cadastro.
+    AppNavigation.resetTo(
+      context,
+      auth.status == SessionStatus.etapa2Pendente
+          ? FarmRegistrationScreen(
+              dependencies: widget.dependencies,
+              userName: auth.profileName ?? '',
+            )
+          : AnimalListScreen(
+              provider: AnimalProvider(
+                animals: widget.dependencies.animals,
+                breeds: widget.dependencies.breeds,
+              ),
+              dependencies: widget.dependencies,
+            ),
+    );
   }
 
   Future<void> _loadVersion() async {
@@ -112,6 +218,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ],
             const SizedBox(height: 32),
+            if (widget.dependencies.herd case final herd?)
+              ..._buildHerdActions(context, herd),
             VetSecondaryButton(
               label: 'BLOQUEAR APP',
               key: const Key('profile-block-app'),
@@ -121,5 +229,59 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ),
     );
+  }
+
+  List<Widget> _buildHerdActions(BuildContext context, HerdServices herd) {
+    final theme = Theme.of(context);
+    final status = _herdStatus;
+    final lastExport = status?.lastExportAt;
+    return [
+      if (status != null) ...[
+        Text(
+          lastExport == null
+              ? 'Nunca exportado'
+              : 'Última exportação em ${dayText(lastExport)}',
+          key: const Key('profile-last-export'),
+          style: theme.textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 8),
+      ],
+      if (_herdError case final error?) ...[
+        Text(
+          error,
+          key: const Key('profile-herd-error'),
+          style: TextStyle(color: theme.colorScheme.error),
+        ),
+        const SizedBox(height: 8),
+      ],
+      VetPrimaryButton(
+        key: const Key('profile-export'),
+        label: 'EXPORTAR REBANHO',
+        onPressed: _submitting ? null : () => _export(herd),
+      ),
+      const SizedBox(height: 12),
+      VetSecondaryButton(
+        key: const Key('profile-import'),
+        label: 'IMPORTAR ARQUIVO',
+        onPressed: _submitting
+            ? null
+            : () => AppNavigation.push<void>(
+                context,
+                HerdImportScreen(
+                  dependencies: widget.dependencies,
+                  services: herd,
+                ),
+              ),
+      ),
+      if (status?.undoableImportAt case final importedAt?) ...[
+        const SizedBox(height: 4),
+        TextButton(
+          key: const Key('profile-undo-import'),
+          onPressed: _submitting ? null : () => _undoImport(herd, importedAt),
+          child: const Text('DESFAZER ÚLTIMA IMPORTAÇÃO'),
+        ),
+      ],
+      const SizedBox(height: 24),
+    ];
   }
 }

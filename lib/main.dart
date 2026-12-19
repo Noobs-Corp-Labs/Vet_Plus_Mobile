@@ -25,6 +25,7 @@ Future<void> main() async {
     await LocalReferenceDataSeeder(firestore).seedIfMissing();
     final dependencies = AppDependencies.fromFirestore(firestore);
     await dependencies.auth.loadInitial();
+    await dependencies.herd?.incoming.start();
     runApp(MyApp(dependencies: dependencies));
   } on FirebaseException catch (error) {
     runApp(

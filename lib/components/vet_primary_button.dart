@@ -64,7 +64,7 @@ class VetPrimaryButton extends StatelessWidget {
             Icon(icon, size: 20, color: tokens.onHighlight),
             SizedBox(width: tokens.spacingSm),
           ],
-          Text(label),
+          Flexible(child: Text(label, textAlign: TextAlign.center)),
         ],
       ),
     );

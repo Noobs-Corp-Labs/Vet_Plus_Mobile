@@ -30,6 +30,12 @@ abstract final class FormValidators {
     return null;
   }
 
+  /// Senha do arquivo do rebanho: só o tamanho é exigido (FR-004 da spec 009).
+  static String? validateFilePassword(String? value) =>
+      (value ?? '').length < 8
+      ? 'A senha deve ter pelo menos 8 caracteres.'
+      : null;
+
   /// Regras de senha, mostradas como ajuda antes de qualquer erro.
   static const passwordHelp =
       'Mínimo de 8 caracteres, com 1 número e 1 letra maiúscula.';

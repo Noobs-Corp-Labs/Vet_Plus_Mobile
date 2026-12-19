@@ -4,12 +4,18 @@ import 'package:vet_plus/components/animal_summary_card.dart';
 import 'package:vet_plus/components/async_state_panel.dart';
 import 'package:vet_plus/models/animal.dart';
 import 'package:vet_plus/models/breed.dart';
+import 'package:vet_plus/models/herd.dart';
 import 'package:vet_plus/providers/animal_provider.dart';
 import 'package:vet_plus/screens/animal_list_screen.dart';
+import 'package:vet_plus/screens/herd_export_screen.dart';
+import 'package:vet_plus/screens/herd_import_screen.dart';
 import 'package:vet_plus/screens/login_screen.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
 
+import 'support/app_pump.dart';
 import 'support/auth_test_doubles.dart';
+import 'support/herd_fakes.dart';
+import 'support/herd_samples.dart';
 
 /// Telas em 360 dp com fonte a 130%. Um overflow lança exceção no teste.
 void main() {
@@ -75,6 +81,52 @@ void main() {
     await tester.ensureVisible(submit);
     await tester.pumpAndSettle();
     expect(tester.getBottomLeft(submit).dy, lessThanOrEqualTo(240));
+  });
+
+  testWidgets('exportar, importar e conferir conflitos', (tester) async {
+    final a = FakeDevice('ra', ana)
+      ..create('Mimosa do Vale Encantado', DateTime(2026, 12, 1));
+    final b = FakeDevice('rb', bia)
+      ..animals = Map.of(a.animals)
+      ..known = a.known;
+    for (final device in [a, b]) {
+      device.edit(
+        'Mimosa do Vale Encantado',
+        AnimalField.description,
+        'Descrição longa escrita por ${device.person.name}',
+        DateTime(2026, 12, 2),
+      );
+    }
+    final harness = HerdTestHarness()
+      ..repository.snapshot = a.snapshot
+      ..codec.herd = b.snapshot;
+
+    await pumpNarrow(tester, HerdExportScreen(services: harness.services));
+    await tester.tapKey('export-scope-partial');
+    await tester.tapKey('export-period-custom');
+    expect(tester.takeException(), isNull);
+
+    await pumpNarrow(
+      tester,
+      HerdImportScreen(
+        dependencies: harness.dependencies,
+        services: harness.services,
+        receivedPath: 'r.vtp',
+      ),
+    );
+    await tester.typeIn('import-password', FakeHerdCodec.password);
+    await tester.tapKey('import-open');
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(find.byType(ListTile), 50);
+    await tester.ensureVisible(find.byType(ListTile));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(ListTile));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('conflict-description-file')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('estado vazio rola em área baixa', (tester) async {

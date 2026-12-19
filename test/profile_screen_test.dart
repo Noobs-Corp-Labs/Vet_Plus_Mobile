@@ -6,15 +6,25 @@ import 'package:vet_plus/models/farm.dart';
 import 'package:vet_plus/models/user.dart';
 import 'package:vet_plus/providers/auth_provider.dart';
 import 'package:vet_plus/repositories/farm_repository.dart';
+import 'package:vet_plus/repositories/herd_repository.dart';
 import 'package:vet_plus/repositories/local_profile_repository.dart';
 import 'package:vet_plus/repositories/vet_plus_repository.dart';
+import 'package:vet_plus/screens/animal_list_screen.dart';
+import 'package:vet_plus/screens/farm_registration_screen.dart';
+import 'package:vet_plus/screens/herd_import_screen.dart';
 import 'package:vet_plus/screens/home_screen.dart';
 import 'package:vet_plus/screens/profile_screen.dart';
 import 'package:vet_plus/services/app_dependencies.dart';
 import 'package:vet_plus/services/auth_service.dart';
+import 'package:vet_plus/services/local_store_exception.dart';
 import 'package:vet_plus/services/password_hasher.dart';
 import 'package:vet_plus/services/session_storage.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
+import 'package:vet_plus/utils/date_text.dart';
+
+import 'support/app_pump.dart';
+import 'support/herd_fakes.dart';
+import 'support/herd_samples.dart';
 
 class _FakeUsers implements UserRepository {
   @override
@@ -268,5 +278,81 @@ void main() {
     expect(session.active, isFalse);
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text('Olá, Ana'), findsOneWidget);
+  });
+
+  group('rebanho (spec 009)', () {
+    late HerdTestHarness harness;
+
+    setUp(() async {
+      harness = HerdTestHarness();
+      harness.auth.fakeFarms.farms.add(
+        const Farm(id: 'f1', name: 'Fazenda Boa Vista', ownerProfileId: 'p1'),
+      );
+      await harness.dependencies.auth.loadInitial();
+    });
+
+    Future<void> pump(WidgetTester tester) =>
+        pumpApp(tester, ProfileScreen(dependencies: harness.dependencies));
+
+    testWidgets('nunca exportado, depois mostra a data', (tester) async {
+      harness.repository.snapshot = FakeDevice('ra', ana).snapshot;
+      await pump(tester);
+      expect(find.text('Nunca exportado'), findsOneWidget);
+      expect(find.byKey(const Key('profile-undo-import')), findsNothing);
+
+      await tester.tapKey('profile-export');
+      await tester.typeIn('export-password', 'senha-longa');
+      await tester.typeIn('export-password-confirm', 'senha-longa');
+      await tester.tapKey('export-save');
+      expect(
+        find.text('Última exportação em ${dayText(DateTime.now())}'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('desfazer pede confirmação', (tester) async {
+      harness.repository.status = HerdSyncStatus(
+        undoableImportAt: DateTime(2026, 12, 19, 9, 5),
+      );
+      await pump(tester);
+      await tester.tapKey('profile-undo-import');
+      expect(find.textContaining('19/12/2026 às 09:05'), findsOneWidget);
+      await tester.tapKey('undo-cancel');
+      expect(harness.repository.undoCount, 0);
+
+      await tester.tapKey('profile-undo-import');
+      await tester.tapKey('undo-confirm');
+      expect(harness.repository.undoCount, 1);
+      expect(find.byType(AnimalListScreen), findsOneWidget);
+    });
+
+    testWidgets('desfazer a recuperação volta ao cadastro da fazenda', (
+      tester,
+    ) async {
+      harness.repository
+        ..status = HerdSyncStatus(undoableImportAt: DateTime(2026, 12, 19))
+        ..onChange = harness.auth.fakeFarms.farms.clear;
+      await pump(tester);
+      await tester.tapKey('profile-undo-import');
+      await tester.tapKey('undo-confirm');
+      expect(find.byType(FarmRegistrationScreen), findsOneWidget);
+      expect(find.byKey(const Key('farm-import')), findsOneWidget);
+    });
+
+    testWidgets('falha ao desfazer aparece no perfil', (tester) async {
+      harness.repository
+        ..status = HerdSyncStatus(undoableImportAt: DateTime(2026, 12, 19))
+        ..failure = const LocalStoreException('Não deu.');
+      await pump(tester);
+      await tester.tapKey('profile-undo-import');
+      await tester.tapKey('undo-confirm');
+      expect(find.text('Não deu.'), findsOneWidget);
+    });
+
+    testWidgets('IMPORTAR ARQUIVO abre a importação', (tester) async {
+      await pump(tester);
+      await tester.tapKey('profile-import');
+      expect(find.byType(HerdImportScreen), findsOneWidget);
+    });
   });
 }
