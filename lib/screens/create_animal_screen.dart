@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/async_state_panel.dart';
 import 'package:vet_plus/components/breed_selector.dart';
+import 'package:vet_plus/components/discard_guard.dart';
 import 'package:vet_plus/components/local_data_notice.dart';
 import 'package:vet_plus/components/vet_date_field.dart';
 import 'package:vet_plus/components/vet_dropdown_field.dart';
@@ -16,15 +17,23 @@ import 'package:vet_plus/theme/vet_plus_theme.dart';
 import 'package:vet_plus/utils/animal_status_display.dart';
 import 'package:vet_plus/utils/form_validators.dart';
 
+/// Formulário do animal (mock 08): cadastro e, com [animal], edição.
+///
+/// A edição usa os mesmos campos e regras (spec 008) e fecha devolvendo o
+/// [Animal] atualizado para quem abriu a tela.
 class CreateAnimalScreen extends StatefulWidget {
   const CreateAnimalScreen({
     required this.provider,
     required this.statusProvider,
+    this.animal,
     super.key,
   });
 
   final AnimalProvider provider;
   final AnimalStatusProvider statusProvider;
+
+  /// Animal em edição; `null` cadastra um novo.
+  final Animal? animal;
 
   @override
   State<CreateAnimalScreen> createState() => _CreateAnimalScreenState();
@@ -32,16 +41,31 @@ class CreateAnimalScreen extends StatefulWidget {
 
 class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
-  final _earTagController = TextEditingController();
-  final _descriptionController = TextEditingController();
-  DateTime? _birthDate;
-  String? _selectedBreedId;
-  String _status = 'Disponivel';
+  late final _nameController = TextEditingController(text: _animal?.name);
+  late final _earTagController = TextEditingController(text: _animal?.earTag);
+  late final _descriptionController = TextEditingController(
+    text: _animal?.description,
+  );
+  late DateTime? _birthDate = _animal?.birthDate;
+  late String? _selectedBreedId = _animal?.breed.id;
+  late String _status = _initialStatus;
+
+  Animal? get _animal => widget.animal;
+  String get _initialStatus => _animal?.status ?? 'Disponivel';
+
+  bool get _isDirty =>
+      _nameController.text.trim() != (_animal?.name ?? '') ||
+      _earTagController.text.trim().toUpperCase() != (_animal?.earTag ?? '') ||
+      _descriptionController.text.trim() != (_animal?.description ?? '') ||
+      _birthDate != _animal?.birthDate ||
+      _selectedBreedId != _animal?.breed.id ||
+      _status != _initialStatus;
 
   @override
   void initState() {
     super.initState();
+    // O provider vive mais que a tela: um erro anterior não vale aqui.
+    widget.provider.saveError = null;
     unawaited(widget.provider.loadBreeds());
     unawaited(widget.statusProvider.loadStatuses());
   }
@@ -66,29 +90,54 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
     }
 
     FocusScope.of(context).unfocus();
-    final created = await widget.provider.createAnimal(
-      AnimalCreate(
-        earTag: _earTagController.text.trim().isEmpty
-            ? null
-            : _earTagController.text.trim().toUpperCase(),
-        breedId: _selectedBreedId!,
-        name: _nameController.text.trim(),
-        description: _descriptionController.text.trim(),
-        birthDate: _birthDate!,
-        status: _status,
-      ),
+    final data = AnimalCreate(
+      earTag: _earTagController.text.trim().isEmpty
+          ? null
+          : _earTagController.text.trim().toUpperCase(),
+      breedId: _selectedBreedId!,
+      name: _nameController.text.trim(),
+      description: _descriptionController.text.trim(),
+      birthDate: _birthDate!,
+      status: _status,
     );
-    // Volta para a lista: `createAnimal` já recarrega os animais e limpa os
-    // filtros, então o animal recém-cadastrado aparece visível.
-    if (mounted && created != null) {
-      AppNavigation.pop(context);
+    final editing = _animal;
+    final saved = editing == null
+        ? await widget.provider.createAnimal(data)
+        : await widget.provider.updateAnimal(editing.id, data);
+    // O provider já recarregou a lista; no cadastro, também limpou os filtros
+    // para o novo animal aparecer.
+    if (mounted && saved != null) {
+      AppNavigation.pop(context, saved);
     }
+  }
+
+  /// Há 30 anos (FR-008 da spec 006), ou a data já gravada, se for anterior:
+  /// o campo não pode mostrar uma data diferente da que será salva.
+  DateTime get _firstBirthDate {
+    final now = DateTime.now();
+    final limit = DateTime(now.year - 30, now.month, now.day);
+    final current = _animal?.birthDate;
+    return current != null && current.isBefore(limit)
+        ? DateUtils.dateOnly(current)
+        : limit;
+  }
+
+  /// Status do catálogo, mais o do animal caso tenha saído do catálogo: o
+  /// seletor exige que o valor atual esteja entre as opções.
+  List<String> get _statusOptions {
+    final statuses = widget.statusProvider.statuses;
+    return statuses.contains(_initialStatus)
+        ? statuses
+        : [...statuses, _initialStatus];
   }
 
   @override
   Widget build(BuildContext context) {
+    final isEditing = _animal != null;
     final scaffold = Scaffold(
-      appBar: AppBar(title: const Text('Cadastrar animal')),
+      appBar: AppBar(
+        title: Text(isEditing ? 'Editar animal' : 'Cadastrar animal'),
+      ),
       body: AnimatedBuilder(
         animation: Listenable.merge([widget.provider, widget.statusProvider]),
         builder: (context, _) {
@@ -157,11 +206,8 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
                       VetDateField(
                         fieldKey: const Key('animal-birth-date'),
                         label: 'Data de nascimento',
-                        firstDate: DateTime(
-                          DateTime.now().year - 30,
-                          DateTime.now().month,
-                          DateTime.now().day,
-                        ),
+                        initialDate: _birthDate,
+                        firstDate: _firstBirthDate,
                         lastDate: DateTime(
                           DateTime.now().year,
                           DateTime.now().month,
@@ -184,7 +230,7 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
                       VetDropdownField<String>(
                         label: 'Status',
                         value: _status,
-                        items: widget.statusProvider.statuses
+                        items: _statusOptions
                             .map(
                               (status) => DropdownMenuItem<String>(
                                 value: status,
@@ -203,28 +249,19 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
                       const SizedBox(height: 16),
                       Center(
                         child: VetPrimaryButton(
-                          label: 'CADASTRAR ANIMAL',
-                          onPressed: widget.provider.isCreating
-                              ? null
-                              : _submit,
+                          label: isEditing
+                              ? 'SALVAR ALTERAÇÕES'
+                              : 'CADASTRAR ANIMAL',
+                          key: const Key('animal-submit'),
+                          loading: widget.provider.isSaving,
+                          onPressed: _submit,
                         ),
                       ),
-                      if (widget.provider.isCreating)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 12),
-                          child: Center(
-                            child: SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          ),
-                        ),
-                      if (widget.provider.createError != null)
+                      if (widget.provider.saveError != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 12),
                           child: Text(
-                            widget.provider.createError!,
+                            widget.provider.saveError!,
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: Theme.of(context).colorScheme.error,
@@ -245,8 +282,11 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
     // app; os componentes padrão exigem `VetPlusTokens`. Injetamos o tema do
     // app apenas quando ausente (o tema real do host fica intocado).
     if (Theme.of(context).extension<VetPlusTokens>() != null) {
-      return scaffold;
+      return DiscardGuard(isDirty: () => _isDirty, child: scaffold);
     }
-    return Theme(data: VetPlusTheme.light, child: scaffold);
+    return Theme(
+      data: VetPlusTheme.light,
+      child: DiscardGuard(isDirty: () => _isDirty, child: scaffold),
+    );
   }
 }

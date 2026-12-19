@@ -435,7 +435,8 @@ const VetPlusTokens _defaultTokens = VetPlusTokens(
   emptyIcon: Color(0xFF1F6B49),
   errorCardBorder: Color(0xFFE6B8B3),
   errorIcon: Color(0xFF8A1F18),
-  heroOverlay: Color(0xFF3D7D4B),
+  // Translúcido: a foto aparece desfocada por trás do card.
+  heroOverlay: Color(0xA612523A),
   heroBorder: Color(0xFFFFFFFF),
   onHero: Color(0xFFFFFFFF),
   statusVisuals: <String, StatusVisual>{

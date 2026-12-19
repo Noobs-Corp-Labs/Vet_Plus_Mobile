@@ -31,10 +31,10 @@ abstract final class AppNavigation {
         (_) => false,
       );
 
-  static void pop(BuildContext context) {
+  static void pop(BuildContext context, [Object? result]) {
     final navigator = Navigator.of(context);
     if (navigator.canPop()) {
-      navigator.pop();
+      navigator.pop(result);
     }
   }
 }

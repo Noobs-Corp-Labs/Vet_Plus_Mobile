@@ -82,7 +82,13 @@ class _AnimalEventsScreenState extends State<AnimalEventsScreen> {
     body: AnimatedBuilder(
       animation: widget.provider,
       builder: (context, _) => ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+        // Embaixo, espaço para o último evento subir acima do botão.
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          MediaQuery.paddingOf(context).bottom + 88,
+        ),
         children: [
           _buildTypeChips(context),
           if (widget.provider.dayFilter != null) ...[

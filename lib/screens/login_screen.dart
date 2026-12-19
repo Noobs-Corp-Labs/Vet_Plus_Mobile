@@ -63,6 +63,18 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _submitting = false);
   }
 
+  /// O erro de uma tela não pode aparecer na outra, na ida nem na volta.
+  Future<void> _openRecovery() async {
+    final auth = widget.dependencies.auth..clearError();
+    await AppNavigation.push<void>(
+      context,
+      RecoveryScreen(dependencies: widget.dependencies),
+    );
+    if (mounted) {
+      auth.clearError();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -103,19 +115,15 @@ class _LoginScreenState extends State<LoginScreen> {
                       VetPrimaryButton(
                         label: 'ENTRAR',
                         key: const Key('login-submit'),
-                        onPressed: _submitting ? null : _submit,
+                        loading: _submitting,
+                        onPressed: _submit,
                       ),
                       const SizedBox(height: 12),
                       TextButton(
                         key: const Key('login-forgot'),
                         onPressed: _submitting
                             ? null
-                            : () => AppNavigation.push(
-                                context,
-                                RecoveryScreen(
-                                  dependencies: widget.dependencies,
-                                ),
-                              ),
+                            : _openRecovery,
                         child: const Text('Esqueci minha senha'),
                       ),
                     ],

@@ -66,10 +66,10 @@ class AnimalProvider extends ChangeNotifier {
 
   bool isLoadingAnimals = false;
   bool isLoadingBreeds = false;
-  bool isCreating = false;
+  bool isSaving = false;
   String? animalError;
   String? breedError;
-  String? createError;
+  String? saveError;
 
   Future<void> loadAnimals() async {
     isLoadingAnimals = true;
@@ -128,35 +128,44 @@ class AnimalProvider extends ChangeNotifier {
   Future<Animal> getAnimal(String identifier) =>
       _animalsRepository.getAnimal(identifier);
 
-  Future<Animal?> createAnimal(AnimalCreate animal) async {
-    if (isCreating) {
+  Future<Animal?> createAnimal(AnimalCreate animal) => _save(() async {
+    final created = await _animalsRepository.createAnimal(animal);
+    // FR-009: after a successful create the list must show everything,
+    // so the previously selected filters are cleared. Fields are assigned
+    // directly to avoid a double notification; the final notifyListeners
+    // in `_save` already covers this change.
+    _query = '';
+    _statusFilter = null;
+    return created;
+  });
+
+  /// Salva a edição do animal [id]. Busca e filtro da lista são mantidos.
+  Future<Animal?> updateAnimal(String id, AnimalCreate animal) =>
+      _save(() => _animalsRepository.updateAnimal(id, animal));
+
+  Future<Animal?> _save(Future<Animal> Function() write) async {
+    if (isSaving) {
       return null;
     }
-    isCreating = true;
-    createError = null;
+    isSaving = true;
+    saveError = null;
     notifyListeners();
     try {
-      final created = await _animalsRepository.createAnimal(animal);
-      // FR-009: after a successful create the list must show everything,
-      // so the previously selected filters are cleared. Fields are assigned
-      // directly to avoid a double notification; the final notifyListeners
-      // in `finally` already covers this change.
-      _query = '';
-      _statusFilter = null;
+      final saved = await write();
       await loadAnimals();
-      return created;
+      return saved;
     } on LocalStoreException catch (error) {
-      createError = error.message;
+      saveError = error.message;
     } on ApiClientException catch (error) {
-      createError = error.message;
+      saveError = error.message;
     } on SocketException {
-      createError = 'Serviço indisponível. Verifique sua conexão.';
+      saveError = 'Serviço indisponível. Verifique sua conexão.';
     } on HttpException catch (error) {
-      createError = error.message;
+      saveError = error.message;
     } on FormatException catch (error) {
-      createError = error.message;
+      saveError = error.message;
     } finally {
-      isCreating = false;
+      isSaving = false;
       notifyListeners();
     }
     return null;

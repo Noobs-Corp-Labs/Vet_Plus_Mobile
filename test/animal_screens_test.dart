@@ -161,6 +161,31 @@ class _FakeRepositories
     return created;
   }
 
+  String? updatedId;
+
+  @override
+  Future<Animal> updateAnimal(String id, AnimalCreate animal) async {
+    final error = createFailure;
+    if (error != null) {
+      throw error;
+    }
+    updatedId = id;
+    submittedAnimal = animal;
+    final updated = Animal(
+      id: id,
+      earTag: animal.earTag,
+      breed: breeds.singleWhere((breed) => breed.id == animal.breedId),
+      name: animal.name,
+      description: animal.description,
+      birthDate: animal.birthDate,
+      status: animal.status!,
+    );
+    animals = [
+      for (final current in animals) current.id == id ? updated : current,
+    ];
+    return updated;
+  }
+
   @override
   Future<List<Breed>> listBreeds() async => breeds;
 
@@ -469,7 +494,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Cafuçu'), findsOneWidget);
     expect(find.text('Mimosa'), findsNothing);
-    expect(find.text('1 animal'), findsOneWidget);
+    expect(find.text('1 de 2 animais'), findsOneWidget);
 
     // Sem resultados: mensagem do FR-007, sem ação de cadastro.
     await tester.enterText(find.byKey(const Key('animal-search')), 'zzz');
@@ -503,7 +528,7 @@ void main() {
       await tester.tap(finder);
       await tester.pumpAndSettle();
       expect(find.text(name), findsOneWidget);
-      expect(find.text('1 animal'), findsOneWidget);
+      expect(find.text('1 de 4 animais'), findsOneWidget);
     }
     await tester.ensureVisible(find.byKey(const Key('chip-status-lactante')));
 
@@ -511,7 +536,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Abelha'), findsOneWidget);
     expect(find.text('Mimosa'), findsNothing);
-    expect(find.text('1 animal'), findsOneWidget);
+    expect(find.text('1 de 4 animais'), findsOneWidget);
 
     // "Todos" é literal: inclui "Fim da vida" (FR-003).
     await tester.ensureVisible(find.byKey(const Key('chip-status-todos')));
@@ -571,6 +596,7 @@ void main() {
       MaterialApp(
         home: AnimalDetailScreen(
           animal: _animal('animal-1'),
+          provider: _provider(repositories),
           dependencies: _dependencies(repositories),
         ),
       ),
@@ -622,6 +648,7 @@ void main() {
         theme: VetPlusTheme.light,
         home: AnimalDetailScreen(
           animal: animal,
+          provider: _provider(repositories),
           dependencies: _dependencies(repositories),
         ),
       ),
@@ -832,4 +859,194 @@ void main() {
       );
     },
   );
+
+  testWidgets('a lista avisa que está filtrada, mesmo sem os chips', (
+    tester,
+  ) async {
+    final repositories = _FakeRepositories()
+      ..animals = [
+        _named('a1', 'Mimosa', status: 'Gravida'),
+        _named('a2', 'Abelha'),
+      ];
+    await pumpList(tester, repositories);
+    expect(find.byTooltip('Filtros'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('chip-status-gravida')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('list-filters-toggle')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('chip-status-gravida')), findsNothing);
+    expect(find.text('1 de 2 animais'), findsOneWidget);
+    expect(find.byTooltip('Filtros (1 ativo)'), findsOneWidget);
+  });
+
+  testWidgets('"Novo animal" não cobre o último card nem a ação do vazio', (
+    tester,
+  ) async {
+    final repositories = _FakeRepositories()
+      ..animals = [
+        for (var i = 0; i < 30; i++) _named('a$i', 'Vaca $i', earTag: 'BR$i'),
+      ];
+    await pumpList(tester, repositories);
+    // A extensão da lista é estimada: repete até chegar ao fim real.
+    for (var i = 0; i < 4; i++) {
+      await tester.drag(find.byType(ListView), const Offset(0, -3000));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Vaca 9'), findsOneWidget);
+    expect(
+      tester.getRect(find.byType(AnimalSummaryCard).last).bottom,
+      lessThanOrEqualTo(
+        tester.getRect(find.byKey(const Key('fab-new-animal'))).top,
+      ),
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pumpList(tester, _FakeRepositories()..animals = []);
+    expect(find.byKey(const Key('async-state-empty-action')), findsOneWidget);
+    expect(find.byKey(const Key('fab-new-animal')), findsNothing);
+  });
+
+  testWidgets('cadastro com preenchimento pergunta antes de sair', (
+    tester,
+  ) async {
+    final repositories = _FakeRepositories();
+    await pumpListWithCreate(tester, repositories, _provider(repositories));
+
+    await tester.enterText(find.byKey(const Key('animal-name')), 'Rascunho');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('discard-cancel')));
+    await tester.pumpAndSettle();
+    expect(find.text('Rascunho'), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('discard-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.byType(CreateAnimalScreen), findsNothing);
+    expect(repositories.submittedAnimal, isNull);
+  });
+
+  testWidgets('cadastro sem preenchimento sai direto', (tester) async {
+    final repositories = _FakeRepositories();
+    await pumpListWithCreate(tester, repositories, _provider(repositories));
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(CreateAnimalScreen), findsNothing);
+  });
+
+  group('edição do animal (spec 008)', () {
+    /// Abre lista → detalhe → editar.
+    Future<void> openEdit(
+      WidgetTester tester,
+      _FakeRepositories repositories,
+    ) async {
+      await pumpList(tester, repositories);
+      await tester.tap(find.byType(AnimalSummaryCard).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('detail-edit')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('abre preenchida; salvar atualiza detalhe e lista', (
+      tester,
+    ) async {
+      final repositories = _FakeRepositories()
+        ..animals = [
+          _named('a1', 'Mimosa', earTag: 'BR123', status: 'Inseminada'),
+        ];
+      await openEdit(tester, repositories);
+
+      expect(find.text('Editar animal'), findsOneWidget);
+      for (final value in [
+        'Mimosa',
+        'BR123',
+        'Animal de teste',
+        '03/02/2023',
+        'Holandesa',
+        'Inseminada',
+      ]) {
+        expect(find.text(value), findsOneWidget, reason: value);
+      }
+
+      await tester.enterText(find.byKey(const Key('animal-name')), 'Mimosa II');
+      await tester.enterText(find.byKey(const Key('animal-ear-tag')), '');
+      await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Grávida').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('animal-submit')));
+      await tester.pumpAndSettle();
+
+      expect(repositories.updatedId, 'a1');
+      expect(repositories.submittedAnimal!.status, 'Gravida');
+      expect(repositories.submittedAnimal!.earTag, isNull);
+      expect(repositories.submittedAnimal!.birthDate, DateTime(2023, 2, 3));
+
+      expect(find.byType(AnimalDetailScreen), findsOneWidget);
+      expect(find.text('Mimosa II'), findsOneWidget);
+      expect(find.text('Grávida'), findsOneWidget);
+      expect(find.text('Código de orelha'), findsNothing);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Mimosa II'), findsOneWidget);
+    });
+
+    testWidgets('sem mudança sai direto; com mudança pergunta', (
+      tester,
+    ) async {
+      await openEdit(tester, _FakeRepositories());
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(CreateAnimalScreen), findsNothing);
+
+      await tester.tap(find.byKey(const Key('detail-edit')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('animal-name')), 'Outra');
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('discard-confirm')), findsOneWidget);
+    });
+
+    testWidgets('falha mantém o formulário e some ao reabrir', (tester) async {
+      final repositories = _FakeRepositories()
+        ..createFailure = const ApiClientException(
+          statusCode: 500,
+          message: 'Não foi possível salvar.',
+        );
+      await openEdit(tester, repositories);
+      await tester.tap(find.byKey(const Key('animal-submit')));
+      await tester.pumpAndSettle();
+      expect(find.text('Não foi possível salvar.'), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('detail-edit')));
+      await tester.pumpAndSettle();
+      expect(find.text('Não foi possível salvar.'), findsNothing);
+    });
+
+    testWidgets('aceita status e nascimento fora do catálogo atual', (
+      tester,
+    ) async {
+      final repositories = _FakeRepositories()
+        ..animals = [
+          Animal(
+            id: 'a1',
+            breed: _breed(),
+            name: 'Antiga',
+            description: '',
+            birthDate: DateTime(1980, 5, 6),
+            status: 'Aposentada',
+          ),
+        ];
+      await openEdit(tester, repositories);
+      expect(tester.takeException(), isNull);
+      expect(find.text('06/05/1980'), findsOneWidget);
+      expect(find.text('Aposentada'), findsOneWidget);
+    });
+  });
 }

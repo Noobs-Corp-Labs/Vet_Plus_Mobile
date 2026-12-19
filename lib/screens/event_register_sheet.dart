@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../components/discard_guard.dart';
 import '../components/local_data_notice.dart';
 import '../components/vet_date_field.dart';
 import '../components/vet_primary_button.dart';
@@ -27,6 +28,8 @@ Future<void> showEventRegisterSheet(
     isScrollControlled: true,
     // Com o teclado aberto a folha sobe; não pode ficar sob a barra de status.
     useSafeArea: true,
+    // Arrastar fecharia sem passar pela confirmação do [DiscardGuard].
+    enableDrag: false,
     backgroundColor: Theme.of(context).colorScheme.surface,
     builder: (sheetContext) =>
         EventRegisterSheet(animal: animal, provider: provider),
@@ -80,8 +83,11 @@ class _EventRegisterSheetState extends State<EventRegisterSheet> {
   final _formKey = GlobalKey<FormState>();
   final _descriptionController = TextEditingController();
 
-  /// Nutricional é o primeiro da lista no mock 11 — pré-selecionado.
-  String _selectedType = _eventTypes.first.value;
+  /// Sem valor até a pessoa escolher: um tipo pré-marcado seria gravado por
+  /// engano, e o evento não pode ser editado (spec 007, FR-007).
+  String? _selectedType;
+  bool _typeMissing = false;
+  final _typeKey = GlobalKey();
 
   /// Hoje, sem hora: o seletor opera só com datas.
   late DateTime _eventDate;
@@ -112,14 +118,22 @@ class _EventRegisterSheetState extends State<EventRegisterSheet> {
   }
 
   Future<void> _submit() async {
-    if (!(_formKey.currentState?.validate() ?? false)) {
+    final type = _selectedType;
+    final formIsValid = _formKey.currentState?.validate() ?? false;
+    if (type == null) {
+      setState(() => _typeMissing = true);
+      // Com o teclado aberto, os tipos podem ter rolado para fora da vista.
+      await Scrollable.ensureVisible(_typeKey.currentContext!);
+      return;
+    }
+    if (!formIsValid) {
       return;
     }
     setState(() => _submitError = null);
     final created = await widget.provider.createEvent(
       EventCreate(
         animalId: widget.animal.id,
-        type: _selectedType,
+        type: type,
         description: _descriptionController.text.trim(),
         eventDate: _eventDate,
         createdAt: DateTime.now(),
@@ -150,7 +164,7 @@ class _EventRegisterSheetState extends State<EventRegisterSheet> {
     final media = MediaQuery.of(context);
     final now = DateUtils.dateOnly(DateTime.now());
 
-    return Padding(
+    final sheet = Padding(
       padding: EdgeInsets.only(
         left: 24,
         right: 24,
@@ -178,6 +192,7 @@ class _EventRegisterSheetState extends State<EventRegisterSheet> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    SizedBox.shrink(key: _typeKey),
                     Wrap(
                       key: const Key('event-type'),
                       spacing: tokens.spacingSm,
@@ -191,10 +206,23 @@ class _EventRegisterSheetState extends State<EventRegisterSheet> {
                             // Alvo de toque >= 48dp (constituicao VIII).
                             materialTapTargetSize: MaterialTapTargetSize.padded,
                             onSelected: (_) =>
-                                setState(() => _selectedType = type.value),
+                                setState(() {
+                                  _selectedType = type.value;
+                                  _typeMissing = false;
+                                }),
                           ),
                       ],
                     ),
+                    if (_typeMissing) ...[
+                      SizedBox(height: tokens.spacingXs),
+                      Text(
+                        'Escolha o tipo do evento.',
+                        key: const Key('event-type-error'),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.error,
+                        ),
+                      ),
+                    ],
                     SizedBox(height: tokens.spacingMd),
                     VetDateField(
                       fieldKey: const Key('event-date'),
@@ -265,6 +293,10 @@ class _EventRegisterSheetState extends State<EventRegisterSheet> {
           ],
         ),
       ),
+    );
+    return DiscardGuard(
+      isDirty: () => _descriptionController.text.trim().isNotEmpty,
+      child: sheet,
     );
   }
 }

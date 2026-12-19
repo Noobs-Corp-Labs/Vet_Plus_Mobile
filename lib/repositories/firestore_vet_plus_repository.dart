@@ -330,6 +330,29 @@ class FirestoreVetPlusRepository
   }
 
   @override
+  Future<Animal> updateAnimal(String id, AnimalCreate animal) async {
+    final breed = await getBreed(animal.breedId);
+    final reference = _animals.doc(id);
+    final data = FirestoreRecordCodec.animalData(animal);
+    // `update` preserva os campos que o formulário não edita (`farm_id`).
+    await confirmLocalWrite(
+      write: reference.update({
+        ...data,
+        if (animal.earTag == null) 'ear_tag': FieldValue.delete(),
+      }),
+      reference: reference,
+      description: 'animal',
+      isApplied: (saved) =>
+          saved['ear_tag'] == animal.earTag &&
+          data.entries.every((entry) => saved[entry.key] == entry.value),
+    );
+    return _decode(
+      () => FirestoreRecordCodec.animalFromDocument(id, data, breed),
+      'animal',
+    );
+  }
+
+  @override
   Future<List<Event>> listForAnimal(String animalId) async {
     final snapshot = await _readQuery(
       _events.where('animal_id', isEqualTo: animalId),
