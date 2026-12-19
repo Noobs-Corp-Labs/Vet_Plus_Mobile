@@ -155,6 +155,9 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
                   : FloatingActionButton.extended(
                       onPressed: _openCreateAnimal,
                       key: const Key('fab-new-animal'),
+                      // Ao fechar o teclado, o Scaffold anima dois destes botões ao
+                      // mesmo tempo; com a tag padrão, a troca de tela falha.
+                      heroTag: null,
                       icon: const Icon(Icons.add),
                       label: const Text('Novo animal'),
                     ),
