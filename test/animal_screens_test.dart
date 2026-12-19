@@ -2,17 +2,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/status_chip.dart';
 import 'package:vet_plus/models/animal.dart';
+import 'package:vet_plus/models/auth_state.dart';
 import 'package:vet_plus/models/breed.dart';
 import 'package:vet_plus/models/event.dart';
+import 'package:vet_plus/models/farm.dart';
 import 'package:vet_plus/models/user.dart';
 import 'package:vet_plus/providers/animal_provider.dart';
 import 'package:vet_plus/providers/animal_status_provider.dart';
+import 'package:vet_plus/providers/auth_provider.dart';
+import 'package:vet_plus/repositories/farm_repository.dart';
+import 'package:vet_plus/repositories/local_profile_repository.dart';
 import 'package:vet_plus/repositories/vet_plus_repository.dart';
 import 'package:vet_plus/screens/animal_detail_screen.dart';
 import 'package:vet_plus/screens/animal_list_screen.dart';
 import 'package:vet_plus/screens/create_animal_screen.dart';
 import 'package:vet_plus/services/api_client.dart';
 import 'package:vet_plus/services/app_dependencies.dart';
+import 'package:vet_plus/services/auth_service.dart';
+import 'package:vet_plus/services/password_hasher.dart';
+import 'package:vet_plus/services/session_storage.dart';
 
 const _breedId = '507f1f77bcf86cd799439011';
 
@@ -62,8 +70,11 @@ class _FakeRepositories
   AnimalCreate? submittedAnimal;
 
   @override
-  Future<UserResponse> register(UserRegistration registration) async =>
-      throw StateError('User registration is outside this test.');
+  Future<UserResponse> register(
+    UserRegistration registration, {
+    required HashedSecret password,
+    required HashedSecret recovery,
+  }) async => throw StateError('User registration is outside this test.');
 
   @override
   Future<List<Animal>> listAnimals() async {
@@ -119,6 +130,53 @@ class _FakeRepositories
       throw StateError('Event creation is outside this test.');
 }
 
+/// Fazenda em memória — o teste de telas de animal não exercita cadastro.
+class _FakeFarmRepository implements FarmRepository {
+  Farm? _farm;
+
+  @override
+  Future<Farm> createFarm(FarmCreate farm, String ownerProfileId) async {
+    final created = Farm(
+      id: 'farm-test',
+      name: farm.name,
+      description: farm.description,
+      ownerProfileId: ownerProfileId,
+    );
+    _farm = created;
+    return created;
+  }
+
+  @override
+  Future<Farm?> getFarmForProfile(String ownerProfileId) async => _farm;
+}
+
+/// Sessão em memória (a interface existe justamente para isto).
+class _FakeSessionStorage implements SessionStorage {
+  SessionState? _state;
+
+  @override
+  Future<SessionState?> read() async => _state;
+
+  @override
+  Future<void> setActive(String profileId) async {
+    _state = SessionState(profileId: profileId, active: true);
+  }
+
+  @override
+  Future<void> setInactive() async {
+    final current = _state;
+    _state = current == null
+        ? null
+        : SessionState(profileId: current.profileId, active: false);
+  }
+}
+
+/// Perfis em memória — as telas de animal não leem perfis locais.
+class _FakeLocalProfileRepository implements LocalProfileRepository {
+  @override
+  Future<List<UserResponse>> listLocalProfiles() async => const [];
+}
+
 AnimalProvider _provider(_FakeRepositories repositories) =>
     AnimalProvider(animals: repositories, breeds: repositories);
 
@@ -128,8 +186,27 @@ AppDependencies _dependencies(_FakeRepositories repositories) =>
       animals: repositories,
       breeds: repositories,
       events: repositories,
+      farms: _FakeFarmRepository(),
       animalStatuses: repositories,
+      auth: _auth(repositories),
     );
+
+/// `SessionController` real sobre um `AuthService` de fakes vazios: as telas
+/// testadas aqui não usam autenticação, apenas recebem as dependências.
+SessionController _auth(_FakeRepositories repositories) {
+  const hasher = PasswordHasher();
+  return SessionController(
+    authService: AuthService(
+      users: repositories,
+      profiles: _FakeLocalProfileRepository(),
+      farms: _FakeFarmRepository(),
+      session: _FakeSessionStorage(),
+      hasher: hasher,
+    ),
+    hasher: hasher,
+    now: DateTime.now,
+  );
+}
 
 void main() {
   testWidgets('animal list renders API-backed fields', (

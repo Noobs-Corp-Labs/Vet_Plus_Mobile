@@ -43,6 +43,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   intl: ^0.20.3
+  cryptography: ^2.7.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

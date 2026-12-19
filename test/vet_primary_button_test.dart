@@ -52,7 +52,7 @@ void main() {
     );
 
     expect(
-      tester.widget<FilledButton>(find.byKey(const Key('vet-primary-button'))).onPressed,
+      tester.widget<VetPrimaryButton>(find.byKey(const Key('vet-primary-button'))).onPressed,
       isNull,
     );
     await tester.tap(find.byKey(const Key('vet-primary-button')));

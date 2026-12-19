@@ -1,129 +1,78 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:vet_plus/models/animal.dart';
-import 'package:vet_plus/models/breed.dart';
-import 'package:vet_plus/models/event.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vet_plus/models/farm.dart';
 import 'package:vet_plus/models/user.dart';
-import 'package:vet_plus/repositories/local_profile_repository.dart';
-import 'package:vet_plus/repositories/vet_plus_repository.dart';
 import 'package:vet_plus/screens/home_screen.dart';
-import 'package:vet_plus/services/app_dependencies.dart';
-import 'package:vet_plus/services/local_store_exception.dart';
+import 'package:vet_plus/screens/local_profile_screen.dart';
+import 'package:vet_plus/theme/vet_plus_theme.dart';
 
-class _FakeRepositories
-    implements
-        UserRepository,
-        AnimalRepository,
-        BreedRepository,
-        EventRepository,
-        LocalProfileRepository {
-  _FakeRepositories({this.profiles = const [], this.failure});
+import 'support/auth_test_doubles.dart';
 
-  final List<UserResponse> profiles;
-  final Object? failure;
-
-  @override
-  Future<List<UserResponse>> listLocalProfiles() async {
-    if (failure case final error?) {
-      throw error;
-    }
-    return profiles;
-  }
-
-  @override
-  Future<UserResponse> register(UserRegistration registration) async =>
-      throw StateError('Registration is outside this test.');
-
-  @override
-  Future<List<Animal>> listAnimals() async => [];
-
-  @override
-  Future<Animal> getAnimal(String identifier) async =>
-      throw StateError('Animal access is outside this test.');
-
-  @override
-  Future<Animal> createAnimal(AnimalCreate animal) async =>
-      throw StateError('Animal access is outside this test.');
-
-  @override
-  Future<List<Breed>> listBreeds() async => [];
-
-  @override
-  Future<Breed> getBreed(String identifier) async =>
-      throw StateError('Breed access is outside this test.');
-
-  @override
-  Future<List<Event>> listForAnimal(String animalId) async => [];
-
-  @override
-  Future<Event> createEvent(EventCreate event) async =>
-      throw StateError('Event access is outside this test.');
-}
-
-AppDependencies _dependencies(_FakeRepositories repositories) =>
-    AppDependencies(
-      users: repositories,
-      animals: repositories,
-      breeds: repositories,
-      events: repositories,
-      localProfiles: repositories,
-    );
-
-UserResponse _profile() => const UserResponse(
-  id: 'profile-1',
-  name: 'Ana Silva',
-  email: 'ana@example.com',
-  isActive: true,
-  isAdmin: false,
-);
-
-void _setTallViewport(WidgetTester tester) {
-  tester.view.physicalSize = const Size(800, 1800);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.resetPhysicalSize);
-  addTearDown(tester.view.resetDevicePixelRatio);
-}
-
-Future<void> _openProfiles(
-  WidgetTester tester,
-  _FakeRepositories repositories,
-) async {
-  _setTallViewport(tester);
-  await tester.pumpWidget(
-    MaterialApp(home: HomeScreen(dependencies: _dependencies(repositories))),
+/// Monta o perfil 'Ana' com a fazenda 'Fazenda Boa Vista' e sessão carregada.
+Future<AuthTestHarness> _loadedHarness() async {
+  final harness = AuthTestHarness(
+    profiles: <UserResponse>[
+      const UserResponse(
+        id: 'p1',
+        email: 'ana@example.com',
+        name: 'Ana',
+        isActive: true,
+        isAdmin: false,
+        hasPassword: true,
+      ),
+    ],
   );
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('PERFIL LOCAL'));
-  await tester.pumpAndSettle();
+  harness.fakeFarms.farms.add(
+    const Farm(
+      id: 'f1',
+      name: 'Fazenda Boa Vista',
+      description: 'Gado leiteiro.',
+      ownerProfileId: 'p1',
+    ),
+  );
+  harness.fakeSession.profileId = 'p1';
+  harness.fakeSession.active = true;
+  await harness.loadInitial();
+  return harness;
 }
 
 void main() {
-  testWidgets('Home opens the saved device-only profile without a session', (
-    WidgetTester tester,
-  ) async {
-    await _openProfiles(tester, _FakeRepositories(profiles: [_profile()]));
+  testWidgets('mostra os dados do perfil e a ação de bloquear', (tester) async {
+    final harness = await _loadedHarness();
 
-    expect(find.text('Ana Silva'), findsOneWidget);
-    expect(find.text('ana@example.com'), findsOneWidget);
-    expect(
-      find.text('Perfil local; nenhuma sessão foi iniciada.'),
-      findsOneWidget,
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: VetPlusTheme.light,
+        home: LocalProfileScreen(dependencies: harness.dependencies),
+      ),
     );
-    expect(find.textContaining('somente neste dispositivo'), findsOneWidget);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ana'), findsOneWidget);
+    expect(find.text('ana@example.com'), findsOneWidget);
+    expect(find.text('Fazenda Boa Vista'), findsOneWidget);
+    expect(find.text('Gado leiteiro.'), findsOneWidget);
+    expect(find.text('BLOQUEAR APP'), findsOneWidget);
   });
 
-  testWidgets('local profile screen distinguishes empty and failure states', (
-    WidgetTester tester,
+  testWidgets('BLOQUEAR APP encerra a sessão e volta para a tela de retorno', (
+    tester,
   ) async {
-    await _openProfiles(tester, _FakeRepositories());
-    expect(find.text('Nenhum perfil local encontrado.'), findsOneWidget);
+    final harness = await _loadedHarness();
 
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpAndSettle();
-    await _openProfiles(
-      tester,
-      _FakeRepositories(failure: const LocalStoreException('Falha de leitura')),
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: VetPlusTheme.light,
+        home: LocalProfileScreen(dependencies: harness.dependencies),
+      ),
     );
-    expect(find.text('Falha de leitura'), findsOneWidget);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('BLOQUEAR APP'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.text('Olá, Ana'), findsOneWidget);
+    expect(harness.fakeSession.active, isFalse);
   });
 }
