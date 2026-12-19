@@ -28,14 +28,41 @@ keyPassword=SUA_SENHA
 
 Nesse arquivo, uma barra invertida na senha precisa ser escrita como `\\`.
 
+## Secrets do GitHub (uma única vez)
+
+O workflow `release.yaml` assina o APK com a mesma chave. Quem tem permissão de
+escrita no repositório consegue usá-la, então dê esse acesso só a quem confia.
+
+1. No GitHub, abra **Settings → Environments → New environment** e crie
+   `production`.
+2. Em **Deployment branches and tags**, escolha **Selected branches and tags** e
+   adicione a branch `master` e a tag `*.*.*`.
+3. Copie a chave em texto para a área de transferência, no PowerShell:
+
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes('D:\Chaves\vet_plus\vet-plus-release.jks')) | Set-Clipboard
+   ```
+
+4. Em **Environment secrets**, crie `ANDROID_KEYSTORE_BASE64` (cole o texto) e
+   `ANDROID_KEYSTORE_PASSWORD` (a senha, sem dobrar barras invertidas).
+5. Limpe a área de transferência: `Set-Clipboard $null`.
+
+Para ensaiar sem criar release: **Actions → Release Android → Run workflow**, na
+`master`. O APK fica disponível na execução por 7 dias.
+
 ## A cada versão
 
-1. Suba `version` no `pubspec.yaml`. O número depois do `+` precisa sempre
-   aumentar (ex.: `1.0.0+4` → `1.0.1+5`).
-2. Rode `flutter analyze` e `flutter test`.
-3. Gere o APK: `flutter build apk --release`.
-4. Instale por cima do app atual, sem desinstalar:
-   `adb install -r build/app/outputs/flutter-apk/app-release.apk`.
+1. Em um PR, suba `version` no `pubspec.yaml`. O número depois do `+` precisa
+   sempre aumentar (ex.: `1.0.0+4` → `1.0.1+5`).
+2. Depois do merge, crie a tag na `master`, igual à versão e sem "v":
+   `git tag -a 1.0.1 -m "Vet Plus 1.0.1"` e `git push origin 1.0.1`.
+3. O GitHub roda os testes, gera o APK assinado e cria a release como rascunho.
+   Revise o texto e publique.
+4. Baixe o APK e instale por cima do app atual, sem desinstalar:
+   `adb install -r vet-plus-1.0.1.apk`.
+
+Para gerar no computador: `flutter build apk --release`. O APK fica em
+`build/app/outputs/flutter-apk/app-release.apk`.
 
 Na primeira troca da versão de desenvolvimento pela de produção, é preciso
 desinstalar a anterior, porque a chave é outra. Os dados de desenvolvimento são
