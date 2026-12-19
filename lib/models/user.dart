@@ -25,6 +25,7 @@ class UserResponse {
     required this.isAdmin,
     this.createdAt,
     this.updatedAt,
+    this.hasPassword = false,
   });
 
   final String id;
@@ -34,6 +35,7 @@ class UserResponse {
   final bool isAdmin;
   final String? createdAt;
   final String? updatedAt;
+  final bool hasPassword;
 
   factory UserResponse.fromJson(Map<String, dynamic> json) => UserResponse(
     id: json['id'] as String,

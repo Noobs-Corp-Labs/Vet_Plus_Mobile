@@ -1,33 +1,74 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/animal.dart';
+import '../models/auth_state.dart';
 import '../models/breed.dart';
 import '../models/event.dart';
+import '../models/farm.dart';
 import '../models/user.dart';
 
 class FirestoreRecordCodec {
   static Map<String, Object?> profileData(
     UserRegistration registration,
     DateTime now,
+    HashedSecret password,
+    HashedSecret recovery,
   ) => {
     'name': registration.name,
     'email': registration.email,
     'is_active': true,
     'is_admin': false,
+    'password_hash': password.base64Hash,
+    'password_salt': password.base64Salt,
+    'kdf': password.kdf,
+    'kdf_iterations': password.iterations,
+    'recovery_hash': recovery.base64Hash,
+    'recovery_salt': recovery.base64Salt,
+    'recovery_iterations': recovery.iterations,
     'created_at': Timestamp.fromDate(now),
     'updated_at': Timestamp.fromDate(now),
   };
 
-  static UserResponse userFromDocument(String id, Map<String, dynamic> data) =>
-      UserResponse(
-        id: id,
-        email: data['email'] as String,
-        name: data['name'] as String,
-        isActive: data['is_active'] as bool,
-        isAdmin: data['is_admin'] as bool,
-        createdAt: _dateString(data['created_at']),
-        updatedAt: _dateString(data['updated_at']),
-      );
+  static UserResponse userFromDocument(
+    String id,
+    Map<String, dynamic> data, {
+    bool hasPassword = false,
+  }) => UserResponse(
+    id: id,
+    email: data['email'] as String,
+    name: data['name'] as String,
+    isActive: data['is_active'] as bool,
+    isAdmin: data['is_admin'] as bool,
+    createdAt: _dateString(data['created_at']),
+    updatedAt: _dateString(data['updated_at']),
+    hasPassword: hasPassword,
+  );
+
+  /// `true` quando o documento de perfil já possui credencial gravada.
+  ///
+  /// Perfis criados pela versão anterior não têm `password_hash` e precisam
+  /// passar pela migração de senha (FR-015).
+  static bool profileHasPassword(Map<String, dynamic> data) =>
+      data.containsKey('password_hash');
+
+  static Map<String, Object?> farmData(
+    FarmCreate farm,
+    String ownerProfileId,
+    DateTime now,
+  ) => {
+    'name': farm.name,
+    'description': farm.description,
+    'owner_profile_id': ownerProfileId,
+    'created_at': Timestamp.fromDate(now),
+    'updated_at': Timestamp.fromDate(now),
+  };
+
+  static Farm farmFromDocument(String id, Map<String, Object?> data) => Farm(
+    id: id,
+    name: data['name'] as String,
+    description: data['description'] as String?,
+    ownerProfileId: data['owner_profile_id'] as String,
+  );
 
   static Map<String, Object?> breedData(Breed breed) => {
     'name': breed.name,
@@ -84,6 +125,7 @@ class FirestoreRecordCodec {
     'type': event.type,
     'description': event.description,
     'event_date': Timestamp.fromDate(event.eventDate ?? now),
+    'created_at': event.createdAt.toIso8601String(),
   };
 
   static Event eventFromDocument(String id, Map<String, dynamic> data) => Event(
@@ -92,7 +134,21 @@ class FirestoreRecordCodec {
     type: data['type'] as String,
     description: data['description'] as String,
     eventDate: _timestamp(data['event_date']),
+    createdAt: _optionalDateString(data['created_at']),
   );
+
+  static DateTime? _optionalDateString(Object? value) {
+    if (value == null) {
+      return null;
+    }
+    if (value is String) {
+      return DateTime.tryParse(value);
+    }
+    if (value is Timestamp) {
+      return value.toDate();
+    }
+    return null;
+  }
 
   static String? _dateString(Object? value) {
     if (value == null) {

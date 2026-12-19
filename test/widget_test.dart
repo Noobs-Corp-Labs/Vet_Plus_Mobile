@@ -1,71 +1,71 @@
-import 'dart:convert';
-
-import 'package:flutter/services.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:vet_plus/pages/login_page.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vet_plus/main.dart';
+import 'package:vet_plus/models/auth_state.dart';
+import 'package:vet_plus/models/farm.dart';
+import 'package:vet_plus/models/user.dart';
 
-class _CharacterizationAssetBundle extends CachingAssetBundle {
-  static final Uint8List _pixelPng = base64Decode(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=',
-  );
+import 'support/auth_test_doubles.dart';
 
-  @override
-  Future<ByteData> load(String key) {
-    if (key == 'assets/vetplustexticon.png') {
-      return Future.value(ByteData.sublistView(_pixelPng));
-    }
-
-    return rootBundle.load(key);
-  }
-}
-
-void _expectOnlyCurrentCheckboxTileDiagnostic(WidgetTester tester) {
-  final error = tester.takeException();
-  if (error != null) {
-    expect(error, isA<FlutterError>());
-    expect(
-      error.toString(),
-      contains('ListTile background color or ink splashes may be invisible.'),
-    );
-  }
-}
+/// Viewport alto o suficiente para o card do hero inteiro em ambos os layouts.
+const Size _viewport = Size(800, 1800);
 
 void main() {
-  testWidgets('login page shows its current fields and controls', (
-    WidgetTester tester,
+  testWidgets('sem usuário: mostra a tela de primeira abertura', (
+    tester,
   ) async {
-    tester.view.physicalSize = const Size(800, 1800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.binding.setSurfaceSize(_viewport);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(
-      DefaultAssetBundle(
-        bundle: _CharacterizationAssetBundle(),
-        child: const MaterialApp(home: LoginPage()),
+    final harness = AuthTestHarness(profiles: <UserResponse>[]);
+    await harness.loadInitial();
+    expect(harness.controller.status, SessionStatus.semUsuario);
+
+    await tester.pumpWidget(MyApp(dependencies: harness.dependencies));
+    await tester.pumpAndSettle();
+
+    expect(find.text('CADASTRAR'), findsOneWidget);
+    expect(find.text('ENTRAR'), findsNothing);
+  });
+
+  testWidgets('sessão bloqueada: mostra a tela de retorno com o perfil', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(_viewport);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final harness = AuthTestHarness(
+      profiles: <UserResponse>[
+        const UserResponse(
+          id: 'p1',
+          email: 'ana@fazenda.com',
+          name: 'Ana',
+          isActive: true,
+          isAdmin: false,
+          hasPassword: true,
+        ),
+      ],
+    );
+    harness.fakeFarms.farms.add(
+      const Farm(
+        id: 'f1',
+        name: 'Fazenda Boa Vista',
+        description: null,
+        ownerProfileId: 'p1',
       ),
     );
+    harness.fakeSession.profileId = 'p1';
+    harness.fakeSession.active = false;
+
+    await harness.loadInitial();
+    expect(harness.controller.status, SessionStatus.bloqueado);
+
+    await tester.pumpWidget(MyApp(dependencies: harness.dependencies));
     await tester.pumpAndSettle();
-    _expectOnlyCurrentCheckboxTileDiagnostic(tester);
 
-    expect(find.text('Email'), findsOneWidget);
-    expect(find.text('Senha'), findsOneWidget);
-    expect(find.text('Permanecer conectado'), findsOneWidget);
+    expect(find.text('Olá, Ana'), findsOneWidget);
+    expect(find.text('Fazenda Boa Vista'), findsOneWidget);
     expect(find.text('ENTRAR'), findsOneWidget);
-    expect(find.text('CANCELAR'), findsOneWidget);
-    expect(find.text('Insira seu melhor email'), findsOneWidget);
-    expect(find.text('Insira sua Senha novamente'), findsOneWidget);
-    expect(find.byType(TextField), findsNWidgets(2));
-    expect(find.byType(TextFormField), findsOneWidget);
-    expect(find.byType(Checkbox), findsOneWidget);
-    expect(find.byType(ElevatedButton), findsNWidgets(2));
-
-    final checkbox = find.byType(Checkbox);
-    expect(tester.widget<Checkbox>(checkbox).value, isFalse);
-    await tester.tap(checkbox);
-    await tester.pump();
-    _expectOnlyCurrentCheckboxTileDiagnostic(tester);
-    expect(tester.widget<Checkbox>(checkbox).value, isTrue);
+    expect(find.text('CADASTRAR'), findsNothing);
   });
 }

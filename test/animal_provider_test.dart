@@ -28,6 +28,24 @@ Animal _animal(String id) => Animal(
   status: 'Disponivel',
 );
 
+Animal _named({
+  required String id,
+  required String name,
+  String? earTag,
+  String status = 'Disponivel',
+}) => Animal(
+  id: id,
+  breed: _breed(),
+  name: name,
+  earTag: earTag,
+  description: 'Animal leiteiro',
+  birthDate: DateTime(2023, 2, 3),
+  status: status,
+);
+
+List<String> _visibleNames(AnimalProvider provider) =>
+    provider.visibleAnimals.map((animal) => animal.name).toList();
+
 class _FakeRepositories implements AnimalRepository, BreedRepository {
   List<Animal> animals = [];
   List<Breed> breeds = [_breed()];
@@ -151,5 +169,89 @@ void main() {
 
     expect(created, isNull);
     expect(provider.createError, 'Invalid breed');
+  });
+
+  test('searches by name substring ignoring case and accents', () async {
+    final repositories = _FakeRepositories()
+      ..animals = [
+        _named(id: 'a', name: 'Cafuçu'),
+        _named(id: 'b', name: 'Mimosa'),
+      ];
+    final provider = AnimalProvider(animals: repositories, breeds: repositories);
+
+    await provider.loadAnimals();
+    provider.query = 'cafucu';
+
+    expect(_visibleNames(provider), ['Cafuçu']);
+
+    provider.query = 'CAFU';
+    expect(_visibleNames(provider), ['Cafuçu']);
+
+    provider.query = 'mim';
+    expect(_visibleNames(provider), ['Mimosa']);
+  });
+
+  test('searches by ear tag substring ignoring case', () async {
+    final repositories = _FakeRepositories()
+      ..animals = [
+        _named(id: 'a', name: 'Mimosa', earTag: 'BR001'),
+        _named(id: 'b', name: 'Estrela', earTag: 'ABC-77'),
+      ];
+    final provider = AnimalProvider(animals: repositories, breeds: repositories);
+
+    await provider.loadAnimals();
+    provider.query = 'br0';
+
+    expect(_visibleNames(provider), ['Mimosa']);
+  });
+
+  test('filters by raw status value and null means all', () async {
+    final repositories = _FakeRepositories()
+      ..animals = [
+        _named(id: 'a', name: 'Mimosa', status: 'Disponivel'),
+        _named(id: 'b', name: 'Estrela', status: 'Fim da Vida'),
+      ];
+    final provider = AnimalProvider(animals: repositories, breeds: repositories);
+
+    await provider.loadAnimals();
+
+    expect(provider.statusFilter, isNull);
+    expect(_visibleNames(provider), ['Estrela', 'Mimosa']);
+
+    provider.statusFilter = 'Disponivel';
+    expect(_visibleNames(provider), ['Mimosa']);
+
+    provider.statusFilter = 'Fim da Vida';
+    expect(_visibleNames(provider), ['Estrela']);
+  });
+
+  test('combines status filter and search with logical AND', () async {
+    final repositories = _FakeRepositories()
+      ..animals = [
+        _named(id: 'a', name: 'Mimosa', status: 'Disponivel'),
+        _named(id: 'b', name: 'Mimosa Doce', status: 'Lactante'),
+        _named(id: 'c', name: 'Estrela', status: 'Disponivel'),
+      ];
+    final provider = AnimalProvider(animals: repositories, breeds: repositories);
+
+    await provider.loadAnimals();
+    provider.statusFilter = 'Disponivel';
+    provider.query = 'mim';
+
+    expect(_visibleNames(provider), ['Mimosa']);
+  });
+
+  test('sorts the visible list alphabetically by name ignoring case', () async {
+    final repositories = _FakeRepositories()
+      ..animals = [
+        _named(id: 'a', name: 'zebra'),
+        _named(id: 'b', name: 'Abelha'),
+        _named(id: 'c', name: 'búfalo'),
+      ];
+    final provider = AnimalProvider(animals: repositories, breeds: repositories);
+
+    await provider.loadAnimals();
+
+    expect(_visibleNames(provider), ['Abelha', 'búfalo', 'zebra']);
   });
 }

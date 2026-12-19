@@ -1,10 +1,18 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vet_plus/models/animal.dart';
+import 'package:vet_plus/models/auth_state.dart';
 import 'package:vet_plus/models/breed.dart';
 import 'package:vet_plus/models/event.dart';
 import 'package:vet_plus/models/user.dart';
 import 'package:vet_plus/repositories/firestore_record_codec.dart';
+
+const _hashedSecret = HashedSecret(
+  base64Hash: 'AAAA',
+  base64Salt: 'BBBB',
+  kdf: 'pbkdf2-hmac-sha256',
+  iterations: 1000,
+);
 
 Breed _breed() => Breed(
   id: 'holandesa',
@@ -30,6 +38,8 @@ void main() {
         password: 'never-store-this',
       ),
       createdAt,
+      _hashedSecret,
+      _hashedSecret,
     );
 
     expect(data, containsPair('name', 'Ana'));
@@ -38,6 +48,11 @@ void main() {
     expect(data, containsPair('is_admin', false));
     expect(data, containsPair('created_at', Timestamp.fromDate(createdAt)));
     expect(data, isNot(contains('password')));
+    // O texto puro não é gravado: o que persiste são os bytes derivados.
+    expect(data, containsPair('password_hash', 'AAAA'));
+    expect(data, containsPair('password_salt', 'BBBB'));
+    expect(data, containsPair('kdf', 'pbkdf2-hmac-sha256'));
+    expect(data, containsPair('kdf_iterations', 1000));
 
     final profile = FirestoreRecordCodec.userFromDocument('profile-1', data);
     expect(profile.id, 'profile-1');
@@ -83,14 +98,37 @@ void main() {
     );
 
     final eventData = FirestoreRecordCodec.eventData(
-      const EventCreate(animalId: 'animal-1', description: 'Vacinação'),
+      EventCreate(
+        animalId: 'animal-1',
+        description: 'Vacinação',
+        createdAt: DateTime.utc(2026, 12, 15, 9, 30),
+      ),
       date,
     );
     expect(eventData['animal_id'], 'animal-1');
     expect(eventData['event_date'], Timestamp.fromDate(date));
     expect(
+      eventData['created_at'],
+      DateTime.utc(2026, 12, 15, 9, 30).toIso8601String(),
+    );
+    expect(
       FirestoreRecordCodec.eventFromDocument('event-1', eventData).animalId,
       'animal-1',
+    );
+    expect(
+      FirestoreRecordCodec.eventFromDocument(
+        'event-1',
+        eventData,
+      ).createdAt,
+      DateTime.utc(2026, 12, 15, 9, 30),
+    );
+    // Eventos gravados pela versão anterior não têm `created_at`: a leitura
+    // é tolerante e devolve `null` em vez de quebrar.
+    final legacyData = Map<String, Object?>.from(eventData)
+      ..remove('created_at');
+    expect(
+      FirestoreRecordCodec.eventFromDocument('event-1', legacyData).createdAt,
+      isNull,
     );
   });
 }

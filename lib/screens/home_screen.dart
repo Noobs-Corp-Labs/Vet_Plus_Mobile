@@ -1,96 +1,204 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/local_data_notice.dart';
-import 'package:vet_plus/providers/user_registration_provider.dart';
+import 'package:vet_plus/components/vet_primary_button.dart';
+import 'package:vet_plus/models/auth_state.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
-import 'package:vet_plus/screens/local_profile_screen.dart';
 import 'package:vet_plus/screens/login_screen.dart';
 import 'package:vet_plus/screens/registration_screen.dart';
 import 'package:vet_plus/services/app_dependencies.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({required this.dependencies, super.key});
+  const HomeScreen({
+    required this.dependencies,
+    required this.status,
+    this.profileName,
+    this.farmName,
+    super.key,
+  });
+
+  final AppDependencies dependencies;
+  final SessionStatus status;
+  final String? profileName;
+  final String? farmName;
+
+  @override
+  Widget build(BuildContext context) {
+    // Roteamento de `etapa2Pendente`, `autenticado` e do estado derivado de
+    // migração é feito no `main.dart` (ver T023). Aqui só existem dois layouts:
+    // `semUsuario` e `bloqueado`. Qualquer outro valor cai no layout de
+    // primeira abertura como fallback defensivo, para que a tela nunca renderize
+    // vazia caso o roteamento mude.
+    final isBlocked = status == SessionStatus.bloqueado;
+
+    return _StatusScaffold(
+      child: isBlocked
+          ? _BlockedContent(
+              dependencies: dependencies,
+              profileName: profileName,
+              farmName: farmName,
+            )
+          : _FirstOpenContent(dependencies: dependencies),
+    );
+  }
+}
+
+/// Fundo `assets/main.jpg` + card do hero, comum aos dois layouts.
+class _StatusScaffold extends StatelessWidget {
+  const _StatusScaffold({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = _tokensOf(context);
+
+    return Scaffold(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset('assets/main.jpg', fit: BoxFit.cover),
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: FractionallySizedBox(
+                    widthFactor: 0.88,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: tokens.heroOverlay,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.all(tokens.spacingXl),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Image.asset(
+                              'assets/logo_interno.png',
+                              height: 96,
+                              fit: BoxFit.contain,
+                            ),
+                            SizedBox(height: tokens.spacingLg),
+                            Text(
+                              'Vet Plus',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.headlineLarge
+                                  ?.copyWith(color: tokens.onHero),
+                            ),
+                            SizedBox(height: tokens.spacingSm),
+                            Text(
+                              'Gestão e acompanhamento do seu rebanho.',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(color: tokens.onHero),
+                            ),
+                            SizedBox(height: tokens.spacingXl),
+                            child,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Layout de primeira abertura (mock 01): sem usuário cadastrado no aparelho.
+class _FirstOpenContent extends StatelessWidget {
+  const _FirstOpenContent({required this.dependencies});
 
   final AppDependencies dependencies;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Vet Plus',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineLarge,
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Gestão e acompanhamento do seu rebanho.',
-                  textAlign: TextAlign.center,
-                ),
-                const LocalDataNotice(),
-                const SizedBox(height: 32),
-                _HomeAction(
-                  label: 'ENTRAR',
-                  onPressed: () => AppNavigation.push(
-                    context,
-                    LoginScreen(dependencies: dependencies),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _HomeAction(
-                  label: 'REGISTRE-SE',
-                  onPressed: () => AppNavigation.push(
-                    context,
-                    RegistrationScreen(
-                      provider: UserRegistrationProvider(dependencies.users),
-                    ),
-                  ),
-                ),
-                if (dependencies.localProfiles != null) ...[
-                  const SizedBox(height: 12),
-                  _HomeAction(
-                    label: 'PERFIL LOCAL',
-                    onPressed: () => AppNavigation.push(
-                      context,
-                      LocalProfileScreen(
-                        repository: dependencies.localProfiles!,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
+  Widget build(BuildContext context) {
+    final tokens = _tokensOf(context);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const LocalDataNotice(compact: true),
+        SizedBox(height: tokens.spacingXl),
+        VetPrimaryButton(
+          label: 'CADASTRAR',
+          key: const Key('home-cadastrar'),
+          onPressed: () => AppNavigation.push(
+            context,
+            RegistrationScreen(dependencies: dependencies),
           ),
         ),
-      ),
-    ),
-  );
+      ],
+    );
+  }
 }
 
-class _HomeAction extends StatelessWidget {
-  const _HomeAction({required this.label, required this.onPressed});
+/// Layout de retorno (mock 02): usuário cadastrado com a sessão bloqueada.
+class _BlockedContent extends StatelessWidget {
+  const _BlockedContent({
+    required this.dependencies,
+    this.profileName,
+    this.farmName,
+  });
 
-  final String label;
-  final VoidCallback onPressed;
+  final AppDependencies dependencies;
+  final String? profileName;
+  final String? farmName;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 56,
-    child: ElevatedButton(
-      onPressed: onPressed,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.white,
-        foregroundColor: VetPlusTheme.seedColor,
-      ),
-      child: Text(label),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final tokens = _tokensOf(context);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Olá, ${profileName ?? ''}',
+          key: const Key('home-greeting'),
+          textAlign: TextAlign.center,
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(color: tokens.onHero),
+        ),
+        SizedBox(height: tokens.spacingXs),
+        Text(
+          farmName ?? '',
+          textAlign: TextAlign.center,
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: tokens.onHero),
+        ),
+        SizedBox(height: tokens.spacingXl),
+        const LocalDataNotice(compact: true),
+        SizedBox(height: tokens.spacingXl),
+        VetPrimaryButton(
+          label: 'ENTRAR',
+          key: const Key('home-enter'),
+          onPressed: () => AppNavigation.push(
+            context,
+            LoginScreen(dependencies: dependencies),
+          ),
+        ),
+      ],
+    );
+  }
 }
+
+/// Tokens do app a partir do tema corrente.
+///
+/// `HomeScreen` é montada fora de `MyApp` em testes que usam um `MaterialApp`
+/// puro (ex.: `local_profile_screen_test.dart`); nesse caso o tema não traz o
+/// [VetPlusTokens]. Cai no tema do app para que a tela não dependa do host.
+VetPlusTokens _tokensOf(BuildContext context) =>
+    Theme.of(context).extension<VetPlusTokens>() ??
+    VetPlusTheme.light.extension<VetPlusTokens>()!;

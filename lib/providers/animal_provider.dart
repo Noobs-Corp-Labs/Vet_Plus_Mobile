@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -23,6 +24,46 @@ class AnimalProvider extends ChangeNotifier {
   List<Animal> get animals => List.unmodifiable(_animals);
   List<Breed> get breeds => List.unmodifiable(_breeds);
 
+  String _query = '';
+  String? _statusFilter;
+
+  String get query => _query;
+  set query(String value) {
+    if (_query == value) {
+      return;
+    }
+    _query = value;
+    notifyListeners();
+  }
+
+  String? get statusFilter => _statusFilter;
+  set statusFilter(String? value) {
+    if (_statusFilter == value) {
+      return;
+    }
+    _statusFilter = value;
+    notifyListeners();
+  }
+
+  List<Animal> get visibleAnimals {
+    final status = _statusFilter;
+    final normalizedQuery = _normalize(_query);
+    final visible = _animals.where((animal) {
+      if (status != null && animal.status != status) {
+        return false;
+      }
+      if (normalizedQuery.isEmpty) {
+        return true;
+      }
+      return _normalize(animal.name).contains(normalizedQuery) ||
+          _normalize(animal.earTag ?? '').contains(normalizedQuery);
+    }).toList();
+    visible.sort(
+      (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+    );
+    return List.unmodifiable(visible);
+  }
+
   bool isLoadingAnimals = false;
   bool isLoadingBreeds = false;
   bool isCreating = false;
@@ -33,7 +74,7 @@ class AnimalProvider extends ChangeNotifier {
   Future<void> loadAnimals() async {
     isLoadingAnimals = true;
     animalError = null;
-    notifyListeners();
+    await _notifyAfterBuild();
     try {
       _animals = await _animalsRepository.listAnimals();
     } on LocalStoreException catch (error) {
@@ -60,7 +101,7 @@ class AnimalProvider extends ChangeNotifier {
   Future<void> loadBreeds() async {
     isLoadingBreeds = true;
     breedError = null;
-    notifyListeners();
+    await _notifyAfterBuild();
     try {
       _breeds = await _breedsRepository.listBreeds();
     } on LocalStoreException catch (error) {
@@ -96,6 +137,12 @@ class AnimalProvider extends ChangeNotifier {
     notifyListeners();
     try {
       final created = await _animalsRepository.createAnimal(animal);
+      // FR-009: after a successful create the list must show everything,
+      // so the previously selected filters are cleared. Fields are assigned
+      // directly to avoid a double notification; the final notifyListeners
+      // in `finally` already covers this change.
+      _query = '';
+      _statusFilter = null;
       await loadAnimals();
       return created;
     } on LocalStoreException catch (error) {
@@ -113,5 +160,64 @@ class AnimalProvider extends ChangeNotifier {
       notifyListeners();
     }
     return null;
+  }
+
+  /// Notifies listeners without ever doing so *during* a build.
+  ///
+  /// `loadAnimals()`/`loadBreeds()` are commonly kicked off from `initState`
+  /// (`unawaited(provider.loadBreeds())` in `CreateAnimalScreen`). A plain
+  /// `notifyListeners()` there runs synchronously while the widget tree is
+  /// still building, so any ancestor `AnimatedBuilder`/`ListenableBuilder`
+  /// observing the same provider calls `setState()` during build and throws
+  /// "setState() or markNeedsBuild() called during build".
+  ///
+  /// Yielding with `await null` is NOT enough: `unawaited()` resolves the
+  /// microtask before the build phase ends, so the notification would still
+  /// land mid-build. The notification is therefore re-queued onto the frame
+  /// pipeline via `addPostFrameCallback`, which runs after the build/layout/
+  /// paint phase completes.
+  ///
+  /// The loading flags are still assigned synchronously by the callers, so
+  /// anything reading them right after the call sees the pending state; only
+  /// the rebuild is deferred by one frame.
+  Future<void> _notifyAfterBuild() {
+    // Pure-Dart unit tests have no `WidgetsFlutterBinding`, so the frame
+    // pipeline is unavailable and `WidgetsBinding.instance` throws a
+    // `FlutterError` ("Binding has not yet been initialized"). Deferring is
+    // only meaningful when a widget tree is actually building; fall back to an
+    // immediate notification otherwise.
+    final WidgetsBinding binding;
+    try {
+      binding = WidgetsBinding.instance;
+    } on FlutterError {
+      notifyListeners();
+      return Future<void>.value();
+    }
+    final completer = Completer<void>();
+    binding.addPostFrameCallback((_) {
+      notifyListeners();
+      if (!completer.isCompleted) {
+        completer.complete();
+      }
+    });
+    binding.scheduleFrame();
+    return completer.future;
+  }
+
+  static const Map<String, String> _diacritics = {
+    'á': 'a', 'à': 'a', 'ã': 'a', 'â': 'a', 'ä': 'a',
+    'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
+    'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i',
+    'ó': 'o', 'ò': 'o', 'õ': 'o', 'ô': 'o', 'ö': 'o',
+    'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u',
+    'ç': 'c', 'ñ': 'n',
+  };
+
+  String _normalize(String value) {
+    final buffer = StringBuffer();
+    for (final char in value.toLowerCase().split('')) {
+      buffer.write(_diacritics[char] ?? char);
+    }
+    return buffer.toString().trim();
   }
 }

@@ -2,215 +2,298 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/async_state_panel.dart';
+import 'package:vet_plus/components/event_type_badge.dart';
 import 'package:vet_plus/components/local_data_notice.dart';
 import 'package:vet_plus/models/animal.dart';
 import 'package:vet_plus/models/event.dart';
 import 'package:vet_plus/providers/event_provider.dart';
+import 'package:vet_plus/theme/vet_plus_theme.dart';
+import 'package:vet_plus/utils/event_grouping.dart';
 
+/// Lista de eventos do animal (mock 10).
+///
+/// Tela somente de leitura: o registro de eventos acontece na folha modal
+/// ([EventRegisterSheet], ligada em T015). Aqui o FAB apenas dispara
+/// [onRegisterRequested]; quando o callback é nulo o FAB fica desabilitado.
 class AnimalEventsScreen extends StatefulWidget {
   const AnimalEventsScreen({
     required this.animal,
     required this.provider,
+    this.initialDayFilter,
+    this.onRegisterRequested,
     super.key,
   });
 
   final Animal animal;
   final EventProvider provider;
 
+  /// Dia pré-selecionado quando a tela é aberta pelo calendário do detalhe;
+  /// `null` abre sem filtro de dia.
+  final DateTime? initialDayFilter;
+
+  /// Disparado pelo FAB "Registrar evento". A folha de registro é ligada em
+  /// T015; sem callback o FAB permanece desabilitado.
+  final VoidCallback? onRegisterRequested;
+
   @override
   State<AnimalEventsScreen> createState() => _AnimalEventsScreenState();
 }
 
 class _AnimalEventsScreenState extends State<AnimalEventsScreen> {
-  static const _eventTypes = [
-    'Nutricional',
-    'Reprodutivo',
-    'Saúde',
-    'Performance',
-    'Geral',
+  /// Tipos crus exibidos nos chips (valor persistido → rótulo/rótulo curto).
+  static const _typeChips = <({String value, String label, String keySuffix})>[
+    (value: 'Nutricional', label: 'Nutricional', keySuffix: 'nutricional'),
+    (value: 'Reprodutivo', label: 'Reprodutivo', keySuffix: 'reprodutivo'),
+    (value: 'Saúde', label: 'Saúde', keySuffix: 'saude'),
+    (value: 'Performance', label: 'Performance', keySuffix: 'performance'),
+    (value: 'Geral', label: 'Geral', keySuffix: 'geral'),
   ];
-
-  final _formKey = GlobalKey<FormState>();
-  final _descriptionController = TextEditingController();
-  final _dateController = TextEditingController(text: _today());
-  String _eventType = 'Geral';
-  String? _successMessage;
 
   @override
   void initState() {
     super.initState();
+    // A tela é a dona dos filtros: tipo volta para "Todos" (null) e o dia vem
+    // do calendário do detalhe, quando houver. Atribuições diretas nos setters
+    // só notificam quando o valor realmente muda.
+    widget.provider.typeFilter = null;
+    widget.provider.dayFilter = widget.initialDayFilter;
     unawaited(widget.provider.loadForAnimal(widget.animal.id));
   }
 
   @override
-  void dispose() {
-    _descriptionController.dispose();
-    _dateController.dispose();
-    super.dispose();
+  Widget build(BuildContext context) {
+    final scaffold = _buildScaffold(context);
+    // Os componentes lêem `VetPlusTokens` via `Theme.of(context).extension` com
+    // null-check. Em teste a tela é montada sob um MaterialApp sem o tema do
+    // app, então injetamos os tokens só quando ausentes (tema real intocado).
+    if (Theme.of(context).extension<VetPlusTokens>() != null) {
+      return scaffold;
+    }
+    return Theme(data: VetPlusTheme.light, child: scaffold);
   }
 
-  String? _validateDescription(String? value) =>
-      value?.trim().isNotEmpty == true
-      ? null
-      : 'Informe a descrição do evento.';
-
-  String? _validateDate(String? value) {
-    final dateText = value?.trim() ?? '';
-    if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(dateText)) {
-      return 'Use uma data válida no formato AAAA-MM-DD.';
-    }
-    final date = DateTime.tryParse(dateText);
-    if (date == null || _dateOnly(date) != dateText) {
-      return 'Use uma data válida no formato AAAA-MM-DD.';
-    }
-    return null;
-  }
-
-  Future<void> _submit() async {
-    if (!(_formKey.currentState?.validate() ?? false)) {
-      return;
-    }
-
-    FocusScope.of(context).unfocus();
-    final created = await widget.provider.createEvent(
-      EventCreate(
-        animalId: widget.animal.id,
-        type: _eventType,
-        description: _descriptionController.text.trim(),
-        eventDate: DateTime.parse('${_dateController.text.trim()}T00:00:00'),
-      ),
-    );
-    if (mounted && created != null) {
-      setState(() => _successMessage = 'Evento registrado com sucesso.');
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('Eventos de ${widget.animal.name}')),
+  Widget _buildScaffold(BuildContext context) => Scaffold(
+    appBar: AppBar(title: _buildTitle(context)),
+    floatingActionButton: FloatingActionButton.extended(
+      key: const Key('fab-new-event'),
+      onPressed: widget.onRegisterRequested,
+      icon: const Icon(Icons.add),
+      label: const Text('Registrar evento'),
+    ),
     body: AnimatedBuilder(
       animation: widget.provider,
       builder: (context, _) => ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         children: [
           const LocalDataNotice(compact: true),
-          if (widget.provider.isLoading)
-            const AsyncStatePanel(
-              state: AsyncStatePanelState.loading,
-              message: 'Carregando eventos...',
-            )
-          else if (widget.provider.error != null)
-            AsyncStatePanel(
-              state: AsyncStatePanelState.error,
-              message: widget.provider.error,
-              onRetry: () =>
-                  unawaited(widget.provider.loadForAnimal(widget.animal.id)),
-            )
-          else if (widget.provider.events.isEmpty)
-            const AsyncStatePanel(
-              state: AsyncStatePanelState.empty,
-              message: 'Nenhum evento encontrado.',
-            )
-          else
-            ...widget.provider.events.map(
-              (event) => Card(
-                child: ListTile(
-                  title: Text(event.description),
-                  subtitle: Text(
-                    '${event.type} · ${_formatDate(event.eventDate)}',
-                  ),
-                ),
-              ),
-            ),
-          const Divider(height: 32),
-          Text(
-            'Registrar evento',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
           const SizedBox(height: 12),
-          Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                DropdownButtonFormField<String>(
-                  key: const Key('event-type'),
-                  initialValue: _eventType,
-                  decoration: const InputDecoration(labelText: 'Tipo'),
-                  items: _eventTypes
-                      .map(
-                        (type) => DropdownMenuItem<String>(
-                          value: type,
-                          child: Text(type),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (value) {
-                    if (value != null) {
-                      setState(() => _eventType = value);
-                    }
-                  },
-                ),
-                TextFormField(
-                  key: const Key('event-description'),
-                  controller: _descriptionController,
-                  decoration: const InputDecoration(labelText: 'Descrição'),
-                  maxLines: 2,
-                  validator: _validateDescription,
-                ),
-                TextFormField(
-                  key: const Key('event-date'),
-                  controller: _dateController,
-                  decoration: const InputDecoration(
-                    labelText: 'Data do evento',
-                    hintText: 'AAAA-MM-DD',
-                  ),
-                  keyboardType: TextInputType.datetime,
-                  validator: _validateDate,
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  height: 52,
-                  child: ElevatedButton(
-                    onPressed: widget.provider.isCreating ? null : _submit,
-                    child: widget.provider.isCreating
-                        ? const CircularProgressIndicator()
-                        : const Text('REGISTRAR EVENTO'),
-                  ),
-                ),
-                if (widget.provider.createError != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text(
-                      widget.provider.createError!,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                  ),
-                if (_successMessage != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text(_successMessage!, textAlign: TextAlign.center),
-                  ),
-              ],
-            ),
-          ),
+          _buildTypeChips(context),
+          if (widget.provider.dayFilter != null) ...[
+            const SizedBox(height: 8),
+            _buildDayFilterIndicator(context),
+          ],
+          const SizedBox(height: 8),
+          ..._buildBody(context),
         ],
       ),
     ),
   );
 
-  static String _today() => _dateOnly(DateTime.now());
+  Widget _buildTitle(BuildContext context) {
+    final style = Theme.of(context).textTheme;
+    final earTag = widget.animal.earTag;
+    final hasEarTag = earTag != null && earTag.isNotEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text('Eventos'),
+        Text(
+          hasEarTag
+              ? '${widget.animal.name} · $earTag'
+              : widget.animal.name,
+          style: style.bodySmall,
+        ),
+      ],
+    );
+  }
 
-  static String _dateOnly(DateTime value) =>
-      '${value.year.toString().padLeft(4, '0')}-'
-      '${value.month.toString().padLeft(2, '0')}-'
-      '${value.day.toString().padLeft(2, '0')}';
+  Widget _buildTypeChips(BuildContext context) {
+    final provider = widget.provider;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        _TypeChip(
+          label: 'Todos',
+          chipKey: const Key('chip-type-todos'),
+          selected: provider.typeFilter == null,
+          onSelected: () => provider.typeFilter = null,
+        ),
+        for (final chip in _typeChips)
+          _TypeChip(
+            label: chip.label,
+            chipKey: Key('chip-type-${chip.keySuffix}'),
+            selected: provider.typeFilter == chip.value,
+            onSelected: () => provider.typeFilter = chip.value,
+          ),
+      ],
+    );
+  }
+
+  Widget _buildDayFilterIndicator(BuildContext context) {
+    final day = widget.provider.dayFilter!;
+    final theme = Theme.of(context);
+    return Container(
+      key: const Key('events-day-filter'),
+      padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('Dia ${_formatDate(day)}', style: theme.textTheme.bodyMedium),
+          IconButton(
+            key: const Key('events-day-filter-clear'),
+            icon: const Icon(Icons.close, size: 18),
+            tooltip: 'Limpar filtro do dia',
+            visualDensity: VisualDensity.compact,
+            onPressed: () => widget.provider.dayFilter = null,
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _buildBody(BuildContext context) {
+    final provider = widget.provider;
+    if (provider.isLoading) {
+      return const [
+        AsyncStatePanel(
+          state: AsyncStatePanelState.loading,
+          message: 'Carregando eventos...',
+        ),
+      ];
+    }
+    if (provider.error != null) {
+      return [
+        AsyncStatePanel(
+          state: AsyncStatePanelState.error,
+          message: provider.error,
+          onRetry: () => unawaited(provider.loadForAnimal(widget.animal.id)),
+        ),
+      ];
+    }
+    if (provider.events.isEmpty) {
+      return const [
+        AsyncStatePanel(
+          state: AsyncStatePanelState.empty,
+          emptyTitle: 'Nenhum evento por aqui ainda',
+          message: 'Nenhum evento encontrado.',
+        ),
+      ];
+    }
+
+    final visible = provider.visibleEvents;
+    final hasFilter = provider.typeFilter != null || provider.dayFilter != null;
+    if (visible.isEmpty && hasFilter) {
+      // Filtro ativo sem resultado NÃO oferece o cadastro (FR: "sem botão").
+      return const [AsyncStatePanel(state: AsyncStatePanelState.empty)];
+    }
+
+    final groups = groupEventsByMonth(visible);
+    return [
+      for (final entry in groups.entries) ...[
+        Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 8),
+          child: Text(
+            entry.key,
+            key: Key('month-header-${entry.key}'),
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+        ),
+        for (final event in entry.value) _EventCard(event: event),
+      ],
+    ];
+  }
 
   static String _formatDate(DateTime value) =>
       '${value.day.toString().padLeft(2, '0')}/'
       '${value.month.toString().padLeft(2, '0')}/'
       '${value.year}';
+}
+
+class _TypeChip extends StatelessWidget {
+  const _TypeChip({
+    required this.label,
+    required this.chipKey,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final String label;
+  final Key chipKey;
+  final bool selected;
+  final VoidCallback onSelected;
+
+  @override
+  Widget build(BuildContext context) => ChoiceChip(
+    key: chipKey,
+    label: Text(label),
+    selected: selected,
+    onSelected: (_) => onSelected(),
+  );
+}
+
+class _EventCard extends StatelessWidget {
+  const _EventCard({required this.event});
+
+  final Event event;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final createdAt = event.createdAt;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Selo do tipo: ícone à esquerda (FR-009). O rótulo repete
+            // `event.type` abaixo — redundância deliberada.
+            EventTypeBadge(typeId: event.type, showLabel: true),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    event.description,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${event.type} · '
+                    '${_AnimalEventsScreenState._formatDate(event.eventDate)}',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  if (createdAt != null)
+                    Text(
+                      'registrado em '
+                      '${_AnimalEventsScreenState._formatDate(createdAt)}',
+                      key: const Key('event-registered-at'),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
