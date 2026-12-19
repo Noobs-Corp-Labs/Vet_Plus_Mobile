@@ -83,6 +83,10 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
       ),
     );
     if (mounted && updated != null) {
+      // Mudar o status acrescenta um evento ao histórico (FR-037 da spec 009).
+      if (updated.status != _animal.status) {
+        unawaited(_eventProvider.loadForAnimal(updated.id));
+      }
       setState(() => _animal = updated);
     }
   }

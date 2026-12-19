@@ -28,7 +28,7 @@ class LocalDataNotice extends StatelessWidget {
           SizedBox(width: tokens.spacingSm),
           Expanded(
             child: Text(
-              'Dados somente neste dispositivo; sem sincronização.',
+              'Dados somente neste dispositivo; sem cópia automática.',
               style: TextStyle(fontSize: 13, color: tokens.sectionLabel),
             ),
           ),
@@ -46,10 +46,9 @@ class LocalDataNotice extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.all(tokens.spacingMd),
         child: Text(
-          'Dados armazenados somente neste dispositivo. '
-          'Não há sincronização nem backup; ao limpar os dados do '
-          'aplicativo ou desinstalá-lo, eles podem ser perdidos '
-          'permanentemente.',
+          'Dados armazenados somente neste dispositivo. Não há cópia '
+          'automática. Exporte o rebanho no perfil para não perder os dados se '
+          'o aparelho for perdido ou o aplicativo, desinstalado.',
           style: TextStyle(
             fontSize: 14,
             color: tokens.labelText,

@@ -8,6 +8,7 @@ import 'package:vet_plus/models/animal.dart';
 import 'package:vet_plus/providers/animal_provider.dart';
 import 'package:vet_plus/providers/animal_status_provider.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
+import 'package:vet_plus/routes/incoming_file_opener.dart';
 import 'package:vet_plus/screens/animal_detail_screen.dart';
 import 'package:vet_plus/screens/create_animal_screen.dart';
 import 'package:vet_plus/screens/profile_screen.dart';
@@ -142,7 +143,7 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
     final tokens = _tokensOf(context);
     final farmName = widget.dependencies.auth.farmName ?? '';
 
-    return Scaffold(
+    final scaffold = Scaffold(
       // Com o teclado aberto o botão cobriria os resultados da busca.
       // Sem animais na tela (vazio, erro), ele cobriria a ação do painel.
       floatingActionButton: MediaQuery.viewInsetsOf(context).bottom > 0
@@ -190,6 +191,10 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
           ),
         ],
       ),
+    );
+    return IncomingFileOpener(
+      dependencies: widget.dependencies,
+      child: scaffold,
     );
   }
 

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/local_data_notice.dart';
 
 void main() {
-  testWidgets('full notice explains device-only storage and permanent loss', (
+  testWidgets('full notice explains device-only storage and how to keep a copy', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -11,13 +11,12 @@ void main() {
     );
 
     expect(find.textContaining('somente neste dispositivo'), findsOneWidget);
-    expect(find.textContaining('sincronização nem backup'), findsOneWidget);
-    expect(find.textContaining('limpar os dados'), findsOneWidget);
-    expect(find.textContaining('desinstalá-lo'), findsOneWidget);
-    expect(find.textContaining('perdidos permanentemente'), findsOneWidget);
+    expect(find.textContaining('Não há cópia automática'), findsOneWidget);
+    expect(find.textContaining('Exporte o rebanho no perfil'), findsOneWidget);
+    expect(find.textContaining('desinstalado'), findsOneWidget);
   });
 
-  testWidgets('compact notice mentions device-only storage and no sync', (
+  testWidgets('compact notice mentions device-only storage and no automatic copy', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -25,7 +24,6 @@ void main() {
     );
 
     expect(find.textContaining('somente neste dispositivo'), findsOneWidget);
-    expect(find.textContaining('sem sincronização'), findsOneWidget);
-    expect(find.textContaining('backup'), findsNothing);
+    expect(find.textContaining('sem cópia automática'), findsOneWidget);
   });
 }

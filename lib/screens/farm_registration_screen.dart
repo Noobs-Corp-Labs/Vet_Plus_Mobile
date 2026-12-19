@@ -5,7 +5,9 @@ import 'package:vet_plus/components/vet_primary_button.dart';
 import 'package:vet_plus/components/vet_text_field.dart';
 import 'package:vet_plus/providers/animal_provider.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
+import 'package:vet_plus/routes/incoming_file_opener.dart';
 import 'package:vet_plus/screens/animal_list_screen.dart';
+import 'package:vet_plus/screens/herd_import_screen.dart';
 import 'package:vet_plus/services/app_dependencies.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
 
@@ -97,7 +99,10 @@ class _FarmRegistrationScreenState extends State<FarmRegistrationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scaffold = _buildScaffold(context);
+    final scaffold = IncomingFileOpener(
+      dependencies: widget.dependencies,
+      child: _buildScaffold(context),
+    );
     // Mesmo raciocínio de `registration_screen.dart`: em teste a tela pode ser
     // montada sob um MaterialApp sem o tema do app; injeta os tokens só quando
     // ausentes.
@@ -161,6 +166,20 @@ class _FarmRegistrationScreenState extends State<FarmRegistrationScreen> {
                     label: 'FINALIZAR CADASTRO',
                     onPressed: _submitting ? null : _submit,
                   ),
+                  if (widget.dependencies.herd case final herd?)
+                    TextButton(
+                      key: const Key('farm-import'),
+                      onPressed: _submitting
+                          ? null
+                          : () => AppNavigation.push<void>(
+                              context,
+                              HerdImportScreen(
+                                dependencies: widget.dependencies,
+                                services: herd,
+                              ),
+                            ),
+                      child: const Text('Já tenho um arquivo do rebanho'),
+                    ),
                   if (_submitting) ...[
                     const SizedBox(height: 12),
                     const Center(

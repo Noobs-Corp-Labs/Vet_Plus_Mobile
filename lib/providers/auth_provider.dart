@@ -180,6 +180,12 @@ class SessionController extends ChangeNotifier {
     return false;
   }
 
+  /// Recarrega a fazenda depois de uma importação, já com a sessão iniciada.
+  Future<void> enterImportedHerd() async {
+    await _authService.startSession();
+    await loadInitial();
+  }
+
   /// Verifica a senha digitada, aplicando o bloqueio temporário progressivo.
   ///
   /// Após 5 tentativas erradas seguidas, aguarda 30 segundos; o tempo dobra a

@@ -7,6 +7,7 @@ import 'package:vet_plus/routes/app_navigation.dart';
 import 'package:vet_plus/screens/login_screen.dart';
 import 'package:vet_plus/screens/registration_screen.dart';
 import 'package:vet_plus/services/app_dependencies.dart';
+import 'package:vet_plus/services/incoming_herd_file.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -33,6 +34,10 @@ class HomeScreen extends StatelessWidget {
     final isBlocked = status == SessionStatus.bloqueado;
 
     return _StatusScaffold(
+      incoming: dependencies.herd?.incoming,
+      incomingText: isBlocked
+          ? 'Entre para abrir o arquivo recebido.'
+          : 'Cadastre-se para abrir o arquivo recebido.',
       child: isBlocked
           ? _BlockedContent(
               dependencies: dependencies,
@@ -46,8 +51,15 @@ class HomeScreen extends StatelessWidget {
 
 /// Fundo `assets/main.jpg` + card do hero, comum aos dois layouts.
 class _StatusScaffold extends StatelessWidget {
-  const _StatusScaffold({required this.child});
+  const _StatusScaffold({
+    required this.incoming,
+    required this.incomingText,
+    required this.child,
+  });
 
+  /// Arquivo tocado em outro app, à espera do login ou do cadastro.
+  final IncomingHerdFile? incoming;
+  final String incomingText;
   final Widget child;
 
   @override
@@ -95,6 +107,8 @@ class _StatusScaffold extends StatelessWidget {
                                       ?.copyWith(color: tokens.onHero),
                                 ),
                                 SizedBox(height: tokens.spacingXl),
+                                if (incoming case final incoming?)
+                                  _IncomingFileHint(incoming, incomingText),
                                 child,
                               ],
                             ),
@@ -109,6 +123,34 @@ class _StatusScaffold extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _IncomingFileHint extends StatelessWidget {
+  const _IncomingFileHint(this.incoming, this.text);
+
+  final IncomingHerdFile incoming;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = _tokensOf(context);
+    return ListenableBuilder(
+      listenable: incoming,
+      builder: (context, _) => incoming.isWaiting
+          ? Padding(
+              padding: EdgeInsets.only(bottom: tokens.spacingMd),
+              child: Text(
+                text,
+                key: const Key('home-incoming-file'),
+                textAlign: TextAlign.center,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(color: tokens.onHero),
+              ),
+            )
+          : const SizedBox.shrink(),
     );
   }
 }
