@@ -1,17 +1,53 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/local_data_notice.dart';
-import 'package:vet_plus/providers/user_registration_provider.dart';
+import 'package:vet_plus/components/vet_primary_button.dart';
+import 'package:vet_plus/models/auth_state.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
-import 'package:vet_plus/screens/local_profile_screen.dart';
 import 'package:vet_plus/screens/login_screen.dart';
 import 'package:vet_plus/screens/registration_screen.dart';
 import 'package:vet_plus/services/app_dependencies.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({required this.dependencies, super.key});
+  const HomeScreen({
+    required this.dependencies,
+    required this.status,
+    this.profileName,
+    this.farmName,
+    super.key,
+  });
 
   final AppDependencies dependencies;
+  final SessionStatus status;
+  final String? profileName;
+  final String? farmName;
+
+  @override
+  Widget build(BuildContext context) {
+    // Roteamento de `etapa2Pendente`, `autenticado` e do estado derivado de
+    // migração é feito no `main.dart` (ver T023). Aqui só existem dois layouts:
+    // `semUsuario` e `bloqueado`. Qualquer outro valor cai no layout de
+    // primeira abertura como fallback defensivo, para que a tela nunca renderize
+    // vazia caso o roteamento mude.
+    final isBlocked = status == SessionStatus.bloqueado;
+
+    return _StatusScaffold(
+      child: isBlocked
+          ? _BlockedContent(
+              dependencies: dependencies,
+              profileName: profileName,
+              farmName: farmName,
+            )
+          : _FirstOpenContent(dependencies: dependencies),
+    );
+  }
+}
+
+/// Fundo `assets/main.jpg` + card do hero, comum aos dois layouts.
+class _StatusScaffold extends StatelessWidget {
+  const _StatusScaffold({required this.child});
+
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
@@ -61,39 +97,7 @@ class HomeScreen extends StatelessWidget {
                                   ?.copyWith(color: tokens.onHero),
                             ),
                             SizedBox(height: tokens.spacingXl),
-                            const LocalDataNotice(compact: true),
-                            SizedBox(height: tokens.spacingXl),
-                            _HeroButton(
-                              label: 'ENTRAR',
-                              onPressed: () => AppNavigation.push(
-                                context,
-                                LoginScreen(dependencies: dependencies),
-                              ),
-                            ),
-                            SizedBox(height: tokens.spacingMd),
-                            _HeroButton(
-                              label: 'REGISTRE-SE',
-                              onPressed: () => AppNavigation.push(
-                                context,
-                                RegistrationScreen(
-                                  provider: UserRegistrationProvider(
-                                    dependencies.users,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            if (dependencies.localProfiles != null) ...[
-                              SizedBox(height: tokens.spacingMd),
-                              _HeroButton(
-                                label: 'PERFIL LOCAL',
-                                onPressed: () => AppNavigation.push(
-                                  context,
-                                  LocalProfileScreen(
-                                    repository: dependencies.localProfiles!,
-                                  ),
-                                ),
-                              ),
-                            ],
+                            child,
                           ],
                         ),
                       ),
@@ -109,36 +113,83 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-/// Botão de contorno branco sobre o card do hero (mocks 01/02).
-///
-/// Estilo específico do hero: transparente, borda `tokens.heroBorder` e texto
-/// `tokens.onHero`. Não usa [VetSecondaryButton] porque aquele é verde sobre
-/// fundo claro — ver `contracts/theme-tokens.md`.
-class _HeroButton extends StatelessWidget {
-  const _HeroButton({required this.label, required this.onPressed});
+/// Layout de primeira abertura (mock 01): sem usuário cadastrado no aparelho.
+class _FirstOpenContent extends StatelessWidget {
+  const _FirstOpenContent({required this.dependencies});
 
-  final String label;
-  final VoidCallback onPressed;
+  final AppDependencies dependencies;
 
   @override
   Widget build(BuildContext context) {
     final tokens = _tokensOf(context);
 
-    return SizedBox(
-      height: 48,
-      child: OutlinedButton(
-        onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          foregroundColor: tokens.onHero,
-          side: BorderSide(color: tokens.heroBorder, width: 1.5),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(tokens.radiusButton),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const LocalDataNotice(compact: true),
+        SizedBox(height: tokens.spacingXl),
+        VetPrimaryButton(
+          label: 'CADASTRAR',
+          key: const Key('home-cadastrar'),
+          onPressed: () => AppNavigation.push(
+            context,
+            RegistrationScreen(dependencies: dependencies),
           ),
-          textStyle: Theme.of(context).textTheme.labelLarge,
         ),
-        child: Text(label),
-      ),
+      ],
+    );
+  }
+}
+
+/// Layout de retorno (mock 02): usuário cadastrado com a sessão bloqueada.
+class _BlockedContent extends StatelessWidget {
+  const _BlockedContent({
+    required this.dependencies,
+    this.profileName,
+    this.farmName,
+  });
+
+  final AppDependencies dependencies;
+  final String? profileName;
+  final String? farmName;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = _tokensOf(context);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Olá, ${profileName ?? ''}',
+          key: const Key('home-greeting'),
+          textAlign: TextAlign.center,
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(color: tokens.onHero),
+        ),
+        SizedBox(height: tokens.spacingXs),
+        Text(
+          farmName ?? '',
+          textAlign: TextAlign.center,
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: tokens.onHero),
+        ),
+        SizedBox(height: tokens.spacingXl),
+        const LocalDataNotice(compact: true),
+        SizedBox(height: tokens.spacingXl),
+        VetPrimaryButton(
+          label: 'ENTRAR',
+          key: const Key('home-enter'),
+          onPressed: () => AppNavigation.push(
+            context,
+            LoginScreen(dependencies: dependencies),
+          ),
+        ),
+      ],
     );
   }
 }

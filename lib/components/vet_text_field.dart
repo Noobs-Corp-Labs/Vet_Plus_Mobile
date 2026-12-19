@@ -16,6 +16,7 @@ class VetTextField extends StatelessWidget {
     this.obscureText = false,
     this.keyboardType,
     this.maxLines = 1,
+    this.maxLength,
     this.validator,
     this.enabled = true,
     this.suffixIcon,
@@ -30,6 +31,7 @@ class VetTextField extends StatelessWidget {
   final bool obscureText;
   final TextInputType? keyboardType;
   final int maxLines;
+  final int? maxLength;
   final String? Function(String?)? validator;
   final bool enabled;
   final Widget? suffixIcon;
@@ -45,6 +47,7 @@ class VetTextField extends StatelessWidget {
       obscureText: obscureText,
       keyboardType: keyboardType,
       maxLines: obscureText ? 1 : maxLines,
+      maxLength: maxLength,
       validator: validator,
       enabled: enabled,
       decoration: InputDecoration(
@@ -58,6 +61,9 @@ class VetTextField extends StatelessWidget {
         errorText: errorText,
         errorStyle: TextStyle(color: theme.colorScheme.error),
         suffixIcon: suffixIcon,
+        // Limite de caracteres do Material exibe contador por padrão; some com
+        // ele para preservar o layout (contadores customizados ficam na tela).
+        counterText: '',
         contentPadding: EdgeInsets.symmetric(
           horizontal: tokens.spacingMd,
           vertical: tokens.spacingMd,

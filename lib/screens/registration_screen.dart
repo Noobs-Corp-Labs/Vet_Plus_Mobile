@@ -1,17 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/vet_primary_button.dart';
-import 'package:vet_plus/components/vet_secondary_button.dart';
 import 'package:vet_plus/components/vet_text_field.dart';
+import 'package:vet_plus/components/vet_form_stage_indicator.dart';
+import 'package:vet_plus/components/vet_password_field.dart';
 import 'package:vet_plus/components/local_data_notice.dart';
-import 'package:vet_plus/providers/user_registration_provider.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
+import 'package:vet_plus/screens/farm_registration_screen.dart';
+import 'package:vet_plus/services/app_dependencies.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
 import 'package:vet_plus/utils/form_validators.dart';
 
 class RegistrationScreen extends StatefulWidget {
-  const RegistrationScreen({required this.provider, super.key});
+  const RegistrationScreen({required this.dependencies, super.key});
 
-  final UserRegistrationProvider provider;
+  final AppDependencies dependencies;
 
   @override
   State<RegistrationScreen> createState() => _RegistrationScreenState();
@@ -23,6 +25,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmationController = TextEditingController();
+  final _recoveryController = TextEditingController();
+  bool _submitting = false;
 
   @override
   void dispose() {
@@ -30,23 +34,42 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     _confirmationController.dispose();
+    _recoveryController.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
+    if (_submitting) {
+      return;
+    }
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
     FocusScope.of(context).unfocus();
-    await widget.provider.register(
+    setState(() => _submitting = true);
+    final ok = await widget.dependencies.auth.registerStage1(
       name: _nameController.text,
       email: _emailController.text,
       password: _passwordController.text,
+      recoveryPhrase: _recoveryController.text,
     );
-    if (widget.provider.isSuccess) {
-      _passwordController.clear();
-      _confirmationController.clear();
+    if (!mounted) {
+      return;
     }
+    setState(() => _submitting = false);
+    if (!ok) {
+      return;
+    }
+    _passwordController.clear();
+    _confirmationController.clear();
+    _recoveryController.clear();
+    AppNavigation.pushReplacement(
+      context,
+      FarmRegistrationScreen(
+        dependencies: widget.dependencies,
+        userName: _nameController.text,
+      ),
+    );
   }
 
   @override
@@ -82,6 +105,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const LocalDataNotice(),
+                  const VetFormStageIndicator(
+                    current: 1,
+                    total: 2,
+                    key: Key('registration-stage'),
+                  ),
                   VetTextField(
                     key: const Key('registration-name'),
                     label: 'Nome',
@@ -113,19 +141,23 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                           _passwordController.text,
                         ),
                   ),
+                  VetPasswordField(
+                    fieldKey: const Key('registration-recovery-word'),
+                    label: 'Palavra de recuperação',
+                    controller: _recoveryController,
+                    validator: FormValidators.validatePassword,
+                  ),
                   const SizedBox(height: 20),
                   AnimatedBuilder(
-                    animation: widget.provider,
+                    animation: widget.dependencies.auth,
                     builder: (context, _) => Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         VetPrimaryButton(
-                          label: 'CRIAR CONTA',
-                          onPressed: widget.provider.isSubmitting
-                              ? null
-                              : _submit,
+                          label: 'CONTINUAR',
+                          onPressed: _submitting ? null : _submit,
                         ),
-                        if (widget.provider.isSubmitting) ...[
+                        if (_submitting) ...[
                           const SizedBox(height: 12),
                           const Center(
                             child: SizedBox(
@@ -135,10 +167,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                             ),
                           ),
                         ],
-                        if (widget.provider.errorMessage != null) ...[
+                        if (widget.dependencies.auth.errorMessage != null) ...[
                           const SizedBox(height: 12),
                           Text(
-                            widget.provider.errorMessage!,
+                            widget.dependencies.auth.errorMessage!,
                             key: const Key('registration-error'),
                             textAlign: TextAlign.center,
                             style: TextStyle(
@@ -146,24 +178,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                             ),
                           ),
                         ],
-                        if (widget.provider.isSuccess) ...[
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Cadastro realizado com sucesso.',
-                            textAlign: TextAlign.center,
-                          ),
-                          const Text(
-                            'Acesso demonstrativo; nenhuma sessão foi iniciada.',
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  VetSecondaryButton(
-                    label: 'CANCELAR',
-                    onPressed: () => AppNavigation.pop(context),
                   ),
                 ],
               ),

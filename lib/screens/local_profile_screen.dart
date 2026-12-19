@@ -1,90 +1,88 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:vet_plus/components/async_state_panel.dart';
 import 'package:vet_plus/components/local_data_notice.dart';
-import 'package:vet_plus/models/user.dart';
-import 'package:vet_plus/repositories/local_profile_repository.dart';
-import 'package:vet_plus/services/local_store_exception.dart';
+import 'package:vet_plus/components/vet_secondary_button.dart';
+import 'package:vet_plus/models/auth_state.dart';
+import 'package:vet_plus/routes/app_navigation.dart';
+import 'package:vet_plus/screens/home_screen.dart';
+import 'package:vet_plus/services/app_dependencies.dart';
 
+/// Perfil local do usuário (mock 12).
+///
+/// Mostra os dados do perfil gravado no aparelho — nome, email, fazenda e
+/// descrição — e oferece a ação "BLOQUEAR APP", que encerra a sessão e volta
+/// para a tela de retorno (mock 02).
+///
+/// Os dados vêm do [SessionController] já carregado em [AppDependencies]; a
+/// tela não faz leitura assíncrona, então não há estados de carregamento,
+/// erro ou vazio a representar.
 class LocalProfileScreen extends StatefulWidget {
-  const LocalProfileScreen({required this.repository, super.key});
+  const LocalProfileScreen({required this.dependencies, super.key});
 
-  final LocalProfileRepository repository;
+  final AppDependencies dependencies;
 
   @override
   State<LocalProfileScreen> createState() => _LocalProfileScreenState();
 }
 
 class _LocalProfileScreenState extends State<LocalProfileScreen> {
-  bool _isLoading = true;
-  Object? _error;
-  List<UserResponse> _profiles = [];
+  bool _submitting = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _loadProfiles();
-  }
-
-  Future<void> _loadProfiles() async {
-    setState(() => _isLoading = true);
-    _error = null;
+  Future<void> _block() async {
+    setState(() => _submitting = true);
+    final auth = widget.dependencies.auth;
     try {
-      _profiles = await widget.repository.listLocalProfiles();
-    } catch (error) {
-      _error = error;
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+      await auth.block();
+    } catch (_) {
+      if (mounted) setState(() => _submitting = false);
+      return;
     }
+    if (!mounted) return;
+    AppNavigation.pushReplacement(
+      context,
+      HomeScreen(
+        dependencies: widget.dependencies,
+        status: SessionStatus.bloqueado,
+        profileName: auth.profileName,
+        farmName: auth.farmName,
+      ),
+    );
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Perfis locais')),
-    body: SafeArea(
-      child: Column(
-        children: [
-          const Padding(padding: EdgeInsets.all(16), child: LocalDataNotice()),
-          Expanded(child: _buildProfiles()),
-        ],
-      ),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final auth = widget.dependencies.auth;
+    final theme = Theme.of(context);
+    final farmDescription = auth.farmDescription;
 
-  Widget _buildProfiles() {
-    if (_isLoading) {
-      return const AsyncStatePanel(state: AsyncStatePanelState.loading);
-    }
-    if (_error != null) {
-      return AsyncStatePanel(
-        state: AsyncStatePanelState.error,
-        message: switch (_error) {
-          LocalStoreException(:final message) => message,
-          _ => 'Não foi possível carregar os perfis locais.',
-        },
-        onRetry: _loadProfiles,
-      );
-    }
-    if (_profiles.isEmpty) {
-      return const AsyncStatePanel(
-        state: AsyncStatePanelState.empty,
-        emptyTitle: 'Nenhum perfil por aqui ainda',
-        message: 'Nenhum perfil local encontrado.',
-      );
-    }
-    return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      children: [
-        const Text('Perfil local; nenhuma sessão foi iniciada.'),
-        const SizedBox(height: 8),
-        ..._profiles.map(
-          (profile) => Card(
-            child: ListTile(
-              title: Text(profile.name),
-              subtitle: Text(profile.email),
-            ),
+    return Scaffold(
+      appBar: AppBar(title: const Text('Perfil')),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const LocalDataNotice(),
+              const SizedBox(height: 24),
+              Text(auth.profileName ?? '', style: theme.textTheme.titleLarge),
+              const SizedBox(height: 8),
+              Text(auth.email ?? '', style: theme.textTheme.bodyMedium),
+              const SizedBox(height: 24),
+              Text(auth.farmName ?? '', style: theme.textTheme.titleMedium),
+              if (farmDescription != null && farmDescription.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(farmDescription, style: theme.textTheme.bodyMedium),
+              ],
+              const SizedBox(height: 32),
+              VetSecondaryButton(
+                label: 'BLOQUEAR APP',
+                key: const Key('profile-block-app'),
+                onPressed: _submitting ? null : _block,
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }

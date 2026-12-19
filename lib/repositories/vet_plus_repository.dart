@@ -1,10 +1,15 @@
 import '../models/animal.dart';
+import '../models/auth_state.dart';
 import '../models/breed.dart';
 import '../models/event.dart';
 import '../models/user.dart';
 
 abstract interface class UserRepository {
-  Future<UserResponse> register(UserRegistration registration);
+  Future<UserResponse> register(
+    UserRegistration registration, {
+    required HashedSecret password,
+    required HashedSecret recovery,
+  });
 }
 
 abstract interface class AnimalRepository {

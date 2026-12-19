@@ -9,6 +9,7 @@ import 'package:vet_plus/providers/animal_status_provider.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
 import 'package:vet_plus/screens/animal_detail_screen.dart';
 import 'package:vet_plus/screens/create_animal_screen.dart';
+import 'package:vet_plus/screens/local_profile_screen.dart';
 import 'package:vet_plus/services/app_dependencies.dart';
 
 class AnimalListScreen extends StatefulWidget {
@@ -58,10 +59,20 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text('Animais'),
-          Text('Acesso demonstrativo', style: TextStyle(fontSize: 12)),
           LocalDataNotice(compact: true),
         ],
       ),
+      actions: [
+        IconButton(
+          key: const Key('profile-open'),
+          icon: const Icon(Icons.account_circle_outlined),
+          tooltip: 'Perfil',
+          onPressed: () => AppNavigation.push(
+            context,
+            LocalProfileScreen(dependencies: widget.dependencies),
+          ),
+        ),
+      ],
     ),
     floatingActionButton: FloatingActionButton.extended(
       onPressed: _openCreateAnimal,

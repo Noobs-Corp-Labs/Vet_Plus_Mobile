@@ -9,7 +9,9 @@ class VetSecondaryButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
-    super.key,
+    // Key padrão no widget EXTERNO: o botão interno NÃO repete a Key, senão
+    // `find.byKey` fica ambíguo (mesma Key em dois elementos da árvore).
+    super.key = const Key('vet-secondary-button'),
   });
 
   final String label;
@@ -24,7 +26,6 @@ class VetSecondaryButton extends StatelessWidget {
     final side = BorderSide(color: tokens.secondaryAction, width: 1);
 
     return OutlinedButton(
-      key: key ?? const Key('vet-secondary-button'),
       onPressed: onPressed,
       style: ButtonStyle(
         // Material desenha o rótulo/ícone a partir de foregroundColor; sem

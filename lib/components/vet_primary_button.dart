@@ -11,7 +11,9 @@ class VetPrimaryButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
-    super.key,
+    // Key padrão no widget EXTERNO: o botão interno NÃO repete a Key, senão
+    // `find.byKey` fica ambíguo (mesma Key em dois elementos da árvore).
+    super.key = const Key('vet-primary-button'),
   });
 
   final String label;
@@ -24,7 +26,6 @@ class VetPrimaryButton extends StatelessWidget {
     final tokens = theme.extension<VetPlusTokens>()!;
 
     return FilledButton(
-      key: key ?? const Key('vet-primary-button'),
       onPressed: onPressed,
       style: FilledButton.styleFrom(
         backgroundColor: theme.colorScheme.primary,

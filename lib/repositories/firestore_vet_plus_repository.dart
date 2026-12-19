@@ -5,12 +5,16 @@ import 'package:flutter/foundation.dart';
 
 import '../models/animal.dart';
 import '../models/animal_status.dart';
+import '../models/auth_state.dart';
 import '../models/breed.dart';
 import '../models/event.dart';
+import '../models/farm.dart';
 import '../models/user.dart';
 import '../services/local_store_exception.dart';
+import '../services/auth_service.dart';
 import 'firestore_record_codec.dart';
 import 'firestore_local_document_verifier.dart';
+import 'farm_repository.dart';
 import 'local_profile_repository.dart';
 import 'vet_plus_repository.dart';
 
@@ -21,7 +25,8 @@ class FirestoreVetPlusRepository
         AnimalRepository,
         BreedRepository,
         AnimalStatusRepository,
-        EventRepository {
+        EventRepository,
+        FarmRepository {
   FirestoreVetPlusRepository(this._firestore);
 
   static const _cache = GetOptions(source: Source.cache);
@@ -29,6 +34,8 @@ class FirestoreVetPlusRepository
 
   CollectionReference<Map<String, dynamic>> get _profiles =>
       _firestore.collection('profiles');
+  CollectionReference<Map<String, dynamic>> get _farms =>
+      _firestore.collection('farms');
   CollectionReference<Map<String, dynamic>> get _breeds =>
       _firestore.collection('breeds');
   CollectionReference<Map<String, dynamic>> get _animals =>
@@ -39,7 +46,11 @@ class FirestoreVetPlusRepository
       _firestore.collection('events');
 
   @override
-  Future<UserResponse> register(UserRegistration registration) async {
+  Future<UserResponse> register(
+    UserRegistration registration, {
+    required HashedSecret password,
+    required HashedSecret recovery,
+  }) async {
     final duplicate = await _readQuery(
       _profiles.where('email', isEqualTo: registration.email).limit(1),
       'profile email',
@@ -49,11 +60,47 @@ class FirestoreVetPlusRepository
     }
 
     final reference = _profiles.doc();
-    final data = FirestoreRecordCodec.profileData(registration, DateTime.now());
+    final data = FirestoreRecordCodec.profileData(
+      registration,
+      DateTime.now(),
+      password,
+      recovery,
+    );
     await _writeAndVerify(reference, data, 'profile');
     return _decode(
       () => FirestoreRecordCodec.userFromDocument(reference.id, data),
       'profile',
+    );
+  }
+
+  @override
+  Future<Farm> createFarm(FarmCreate farm, String ownerProfileId) async {
+    final reference = _farms.doc();
+    final data = FirestoreRecordCodec.farmData(
+      farm,
+      ownerProfileId,
+      DateTime.now(),
+    );
+    await _writeAndVerify(reference, data, 'farm');
+    return _decode(
+      () => FirestoreRecordCodec.farmFromDocument(reference.id, data),
+      'farm',
+    );
+  }
+
+  @override
+  Future<Farm?> getFarmForProfile(String ownerProfileId) async {
+    final snapshot = await _readQuery(
+      _farms.where('owner_profile_id', isEqualTo: ownerProfileId).limit(1),
+      'farm',
+    );
+    if (snapshot.docs.isEmpty) {
+      return null;
+    }
+    final document = snapshot.docs.first;
+    return _decode(
+      () => FirestoreRecordCodec.farmFromDocument(document.id, document.data()),
+      'farm',
     );
   }
 
@@ -66,11 +113,97 @@ class FirestoreVetPlusRepository
             () => FirestoreRecordCodec.userFromDocument(
               document.id,
               document.data(),
+              hasPassword: FirestoreRecordCodec.profileHasPassword(
+                document.data(),
+              ),
             ),
             'profile',
           ),
         )
         .toList(growable: false);
+  }
+
+  /// Lê os segredos do documento cru do perfil (T034).
+  ///
+  /// `UserResponse` não transporta campos de hash, então quem precisa
+  /// verificar senha ou palavra de recuperação lê aqui. Retorna `null` quando
+  /// o documento não existe.
+  Future<StoredCredentials?> loadStoredCredentials(String profileId) async {
+    final snapshot = await _readDocument(_profiles.doc(profileId), 'profile');
+    if (!snapshot.exists) {
+      return null;
+    }
+    final data = snapshot.data()!;
+    return _decode(() {
+      final passwordHash = data['password_hash'];
+      final recoveryHash = data['recovery_hash'];
+      return StoredCredentials(
+        password: passwordHash is String && passwordHash.isNotEmpty
+            ? HashedSecret(
+                base64Hash: passwordHash,
+                base64Salt: data['password_salt'] as String,
+                kdf: data['kdf'] as String,
+                iterations: data['kdf_iterations'] as int,
+              )
+            : null,
+        recovery: recoveryHash is String && recoveryHash.isNotEmpty
+            ? HashedSecret(
+                base64Hash: recoveryHash,
+                base64Salt: data['recovery_salt'] as String,
+                kdf: data['kdf'] as String,
+                iterations: data['recovery_iterations'] as int,
+              )
+            : null,
+      );
+    }, 'profile credentials');
+  }
+
+  /// Grava os hashes de senha e de recuperação no documento cru do perfil
+  /// (T034). Usa `update` para preservar name, email e demais campos.
+  Future<void> savePasswordCredentials(
+    String profileId,
+    HashedSecret password,
+    HashedSecret recovery,
+  ) async {
+    await _profiles.doc(profileId).update({
+      'password_hash': password.base64Hash,
+      'password_salt': password.base64Salt,
+      'kdf': password.kdf,
+      'kdf_iterations': password.iterations,
+      'recovery_hash': recovery.base64Hash,
+      'recovery_salt': recovery.base64Salt,
+      'recovery_iterations': recovery.iterations,
+      'updated_at': Timestamp.fromDate(DateTime.now()),
+    });
+  }
+
+  /// Vincula à fazenda [farmId] todo animal e evento sem o campo `farm_id`
+  /// (T034). Idempotente: documentos já vinculados ficam intocados.
+  Future<void> linkUnlinkedAnimalsAndEvents(String farmId) async {
+    final animals = await _readQuery(_animals, 'animals');
+    for (final document in animals.docs) {
+      if (!document.data().containsKey('farm_id')) {
+        await document.reference.update({'farm_id': farmId});
+      }
+    }
+    final events = await _readQuery(_events, 'events');
+    for (final document in events.docs) {
+      if (!document.data().containsKey('farm_id')) {
+        await document.reference.update({'farm_id': farmId});
+      }
+    }
+  }
+
+  /// Resolvedor da fazenda do perfil local (primeiro documento de `profiles`).
+  ///
+  /// Retorna `null` quando não há perfil ou o perfil não tem fazenda.
+  Future<String?> _currentFarmId() async {
+    final profiles = await _readQuery(_profiles.limit(1), 'profiles');
+    if (profiles.docs.isEmpty) {
+      return null;
+    }
+    final farm = await getFarmForProfile(profiles.docs.first.id);
+    return farm?.id;
   }
 
   @override
@@ -129,7 +262,14 @@ class FirestoreVetPlusRepository
 
   @override
   Future<List<Animal>> listAnimals() async {
-    final snapshot = await _readQuery(_animals, 'animals');
+    final farmId = await _currentFarmId();
+    if (farmId == null) {
+      return List.unmodifiable(const <Animal>[]);
+    }
+    final snapshot = await _readQuery(
+      _animals.where('farm_id', isEqualTo: farmId),
+      'animals',
+    );
     final animals = <Animal>[];
     for (final document in snapshot.docs) {
       final data = document.data();
@@ -164,9 +304,18 @@ class FirestoreVetPlusRepository
 
   @override
   Future<Animal> createAnimal(AnimalCreate animal) async {
+    final farmId = await _currentFarmId();
+    if (farmId == null) {
+      throw const LocalStoreException(
+        'Nenhuma fazenda encontrada neste dispositivo.',
+      );
+    }
     final breed = await getBreed(animal.breedId);
     final reference = _animals.doc();
-    final data = FirestoreRecordCodec.animalData(animal);
+    final data = {
+      ...FirestoreRecordCodec.animalData(animal),
+      'farm_id': farmId,
+    };
     await _writeAndVerify(reference, data, 'animal');
     return _decode(
       () => FirestoreRecordCodec.animalFromDocument(reference.id, data, breed),
@@ -202,8 +351,18 @@ class FirestoreVetPlusRepository
       );
     }
 
+    final farmId = await _currentFarmId();
+    if (farmId == null) {
+      throw const LocalStoreException(
+        'Nenhuma fazenda encontrada neste dispositivo.',
+      );
+    }
+
     final reference = _events.doc();
-    final data = FirestoreRecordCodec.eventData(event, DateTime.now());
+    final data = {
+      ...FirestoreRecordCodec.eventData(event, DateTime.now()),
+      'farm_id': farmId,
+    };
     await _writeAndVerify(reference, data, 'event');
     return _decode(
       () => FirestoreRecordCodec.eventFromDocument(reference.id, data),
