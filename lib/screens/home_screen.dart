@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:vet_plus/components/local_data_notice.dart';
 import 'package:vet_plus/components/vet_primary_button.dart';
 import 'package:vet_plus/models/auth_state.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
@@ -127,8 +126,6 @@ class _FirstOpenContent extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const LocalDataNotice(compact: true),
-        SizedBox(height: tokens.spacingXl),
         VetPrimaryButton(
           label: 'CADASTRAR',
           key: const Key('home-cadastrar'),
@@ -137,6 +134,8 @@ class _FirstOpenContent extends StatelessWidget {
             RegistrationScreen(dependencies: dependencies),
           ),
         ),
+        SizedBox(height: tokens.spacingLg),
+        const _LocalDataCaption(),
       ],
     );
   }
@@ -179,8 +178,6 @@ class _BlockedContent extends StatelessWidget {
           ).textTheme.bodyMedium?.copyWith(color: tokens.onHero),
         ),
         SizedBox(height: tokens.spacingXl),
-        const LocalDataNotice(compact: true),
-        SizedBox(height: tokens.spacingXl),
         VetPrimaryButton(
           label: 'ENTRAR',
           key: const Key('home-enter'),
@@ -189,9 +186,26 @@ class _BlockedContent extends StatelessWidget {
             LoginScreen(dependencies: dependencies),
           ),
         ),
+        SizedBox(height: tokens.spacingLg),
+        const _LocalDataCaption(),
       ],
     );
   }
+}
+
+/// Frase curta sobre os dados locais (mocks 01 e 02).
+class _LocalDataCaption extends StatelessWidget {
+  const _LocalDataCaption();
+
+  @override
+  Widget build(BuildContext context) => Text(
+    'Seus dados ficam somente neste aparelho.',
+    key: const Key('home-local-data'),
+    textAlign: TextAlign.center,
+    style: Theme.of(
+      context,
+    ).textTheme.bodySmall?.copyWith(color: _tokensOf(context).onHero),
+  );
 }
 
 /// Tokens do app a partir do tema corrente.

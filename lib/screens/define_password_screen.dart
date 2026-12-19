@@ -111,11 +111,13 @@ class _DefinePasswordScreenState extends State<DefinePasswordScreen> {
               key: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 16,
                 children: [
                   const LocalDataNotice(),
                   VetPasswordField(
                     fieldKey: const Key('migration-password'),
                     label: 'Senha',
+                    helperText: FormValidators.passwordHelp,
                     controller: _passwordController,
                     validator: FormValidators.validatePassword,
                   ),
@@ -132,8 +134,9 @@ class _DefinePasswordScreenState extends State<DefinePasswordScreen> {
                   VetPasswordField(
                     fieldKey: const Key('migration-recovery-word'),
                     label: 'Palavra de recuperação',
+                    helperText: FormValidators.recoveryWordHelp,
                     controller: _recoveryController,
-                    validator: FormValidators.validatePassword,
+                    validator: FormValidators.validateRecoveryWord,
                   ),
                   VetTextField(
                     key: const Key('migration-farm-name'),
@@ -141,7 +144,6 @@ class _DefinePasswordScreenState extends State<DefinePasswordScreen> {
                     controller: _farmNameController,
                     validator: _validateFarmName,
                   ),
-                  const SizedBox(height: 20),
                   VetPrimaryButton(
                     key: const Key('migration-submit'),
                     label: 'SALVAR',

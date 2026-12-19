@@ -4,9 +4,12 @@ abstract final class AppNavigation {
   static Future<T?> push<T extends Object?>(
     BuildContext context,
     Widget screen,
-  ) =>
-      Navigator.of(context)
-          .push<T>(MaterialPageRoute<T>(builder: (_) => screen));
+  ) {
+    // Sem isto, ao voltar o campo recupera o foco e o teclado reabre sozinho.
+    FocusManager.instance.primaryFocus?.unfocus();
+    return Navigator.of(context)
+        .push<T>(MaterialPageRoute<T>(builder: (_) => screen));
+  }
 
   static Future<T?> pushReplacement<T extends Object?>(
     BuildContext context,

@@ -46,51 +46,53 @@ class VetDropdownField<T> extends StatelessWidget {
     final tokens = theme.extension<VetPlusTokens>()!;
     final radius = BorderRadius.circular(tokens.radiusField);
 
-    return DropdownButtonFormField<T>(
-      key: fieldKey,
-      items: items,
-      initialValue: value,
-      onChanged: onChanged,
-      validator: validator,
-      isExpanded: true,
-      icon: Icon(
-        Icons.keyboard_arrow_down,
-        color: tokens.secondaryAction,
-      ),
-      style: theme.textTheme.bodyLarge?.copyWith(
-        color: theme.colorScheme.onSurface,
-      ),
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: TextStyle(color: tokens.labelText),
-        floatingLabelStyle: TextStyle(color: tokens.secondaryAction),
-        hintText: hintText,
-        hintStyle: TextStyle(color: tokens.hintColor),
-        errorStyle: TextStyle(color: theme.colorScheme.error),
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: tokens.spacingMd,
-          vertical: tokens.spacingMd,
+    // Sem `alignedDropdown`, o menu abre mais largo que o campo e encosta na
+    // borda da tela.
+    return ButtonTheme(
+      alignedDropdown: true,
+      child: DropdownButtonFormField<T>(
+        key: fieldKey,
+        items: items,
+        initialValue: value,
+        onChanged: onChanged,
+        validator: validator,
+        isExpanded: true,
+        icon: Icon(Icons.keyboard_arrow_down, color: tokens.secondaryAction),
+        style: theme.textTheme.bodyLarge?.copyWith(
+          color: theme.colorScheme.onSurface,
         ),
-        constraints: const BoxConstraints(minHeight: 48),
-        border: OutlineInputBorder(
-          borderRadius: radius,
-          borderSide: BorderSide(color: tokens.fieldBorder),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: radius,
-          borderSide: BorderSide(color: tokens.fieldBorder),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: radius,
-          borderSide: BorderSide(color: tokens.secondaryAction),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: radius,
-          borderSide: BorderSide(color: theme.colorScheme.error),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: radius,
-          borderSide: BorderSide(color: theme.colorScheme.error),
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: TextStyle(color: tokens.labelText),
+          floatingLabelStyle: TextStyle(color: tokens.secondaryAction),
+          hintText: hintText,
+          hintStyle: TextStyle(color: tokens.hintColor),
+          errorStyle: TextStyle(color: theme.colorScheme.error),
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: tokens.spacingMd,
+            vertical: tokens.spacingMd,
+          ),
+          constraints: const BoxConstraints(minHeight: 48),
+          border: OutlineInputBorder(
+            borderRadius: radius,
+            borderSide: BorderSide(color: tokens.fieldBorder),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: radius,
+            borderSide: BorderSide(color: tokens.fieldBorder),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: radius,
+            borderSide: BorderSide(color: tokens.secondaryAction),
+          ),
+          errorBorder: OutlineInputBorder(
+            borderRadius: radius,
+            borderSide: BorderSide(color: theme.colorScheme.error),
+          ),
+          focusedErrorBorder: OutlineInputBorder(
+            borderRadius: radius,
+            borderSide: BorderSide(color: theme.colorScheme.error),
+          ),
         ),
       ),
     );

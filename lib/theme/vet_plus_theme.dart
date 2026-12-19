@@ -538,6 +538,12 @@ abstract final class VetPlusTheme {
       foregroundColor: Color(0xFFF6F8F5),
       shape: StadiumBorder(),
     ),
+    // O verde da marca tem contraste baixo como texto sobre fundo claro.
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: _defaultTokens.secondaryAction,
+      ),
+    ),
     inputDecorationTheme: InputDecorationTheme(
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(_defaultTokens.radiusField),

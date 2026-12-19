@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/async_state_panel.dart';
 import 'package:vet_plus/components/event_type_badge.dart';
-import 'package:vet_plus/components/local_data_notice.dart';
 import 'package:vet_plus/models/animal.dart';
 import 'package:vet_plus/models/event.dart';
 import 'package:vet_plus/providers/event_provider.dart';
@@ -85,8 +84,6 @@ class _AnimalEventsScreenState extends State<AnimalEventsScreen> {
       builder: (context, _) => ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         children: [
-          const LocalDataNotice(compact: true),
-          const SizedBox(height: 12),
           _buildTypeChips(context),
           if (widget.provider.dayFilter != null) ...[
             const SizedBox(height: 8),

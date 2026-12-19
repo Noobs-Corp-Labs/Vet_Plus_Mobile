@@ -201,10 +201,10 @@ void main() {
       find.byKey(const Key('calendar-dot-2026-12-10')),
     );
     final decoration = dot.decoration as BoxDecoration;
-    expect(decoration.color, tokens.eventTypeVisuals['Reprodutivo']!.background);
+    expect(decoration.color, tokens.eventTypeVisuals['Reprodutivo']!.foreground);
     expect(
       decoration.color,
-      isNot(tokens.eventTypeVisuals['Saúde']!.background),
+      isNot(tokens.eventTypeVisuals['Saúde']!.foreground),
     );
   });
 }

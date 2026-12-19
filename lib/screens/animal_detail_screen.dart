@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/event_calendar.dart';
-import 'package:vet_plus/components/local_data_notice.dart';
 import 'package:vet_plus/components/status_chip.dart';
 import 'package:vet_plus/components/vet_secondary_button.dart';
 import 'package:vet_plus/models/animal.dart';
@@ -91,7 +90,6 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
     body: ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        const LocalDataNotice(compact: true),
         // FR-008/§ V: selo de status no topo, junto do nome. O valor gravado
         // não muda (FR-013).
         Align(

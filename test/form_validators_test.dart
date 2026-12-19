@@ -2,6 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vet_plus/utils/form_validators.dart';
 
 void main() {
+  test('palavra de recuperação aceita de 4 a 50 caracteres', () {
+    expect(FormValidators.validateRecoveryWord('abc'), isNotNull);
+    expect(FormValidators.validateRecoveryWord('    '), isNotNull);
+    expect(FormValidators.validateRecoveryWord('vaca'), isNull);
+    expect(FormValidators.validateRecoveryWord('a' * 50), isNull);
+    expect(FormValidators.validateRecoveryWord('a' * 51), isNotNull);
+  });
+
   group('FormValidators.validateName', () {
     test('trims whitespace and accepts names from 2 through 50 characters', () {
       expect(FormValidators.validateName('  Ana Silva  '), isNull);

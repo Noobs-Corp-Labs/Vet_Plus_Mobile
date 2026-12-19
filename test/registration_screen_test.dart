@@ -110,11 +110,14 @@ void main() {
 
     expect(find.text('O nome deve ter entre 2 e 50 caracteres.'), findsOneWidget);
     expect(find.text('Informe um email válido.'), findsOneWidget);
-    // Senha e palavra de recuperação usam o mesmo validador, logo a mesma
-    // mensagem aparece duas vezes.
+    // Cada campo tem regra e mensagem próprias.
     expect(
       find.text('A senha deve ter pelo menos 8 caracteres.'),
-      findsNWidgets(2),
+      findsOneWidget,
+    );
+    expect(
+      find.text('A palavra de recuperação deve ter de 4 a 50 caracteres.'),
+      findsOneWidget,
     );
     expect(find.text('Confirme sua senha.'), findsOneWidget);
 

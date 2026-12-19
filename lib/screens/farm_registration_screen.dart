@@ -121,6 +121,7 @@ class _FarmRegistrationScreenState extends State<FarmRegistrationScreen> {
               key: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
                 children: [
                   const LocalDataNotice(),
                   const VetFormStageIndicator(
@@ -133,7 +134,6 @@ class _FarmRegistrationScreenState extends State<FarmRegistrationScreen> {
                     key: const Key('farm-created-user'),
                     textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: 12),
                   VetTextField(
                     key: const Key('farm-name'),
                     label: 'Nome da fazenda',
@@ -156,7 +156,6 @@ class _FarmRegistrationScreenState extends State<FarmRegistrationScreen> {
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
-                  const SizedBox(height: 20),
                   VetPrimaryButton(
                     key: const Key('farm-submit'),
                     label: 'FINALIZAR CADASTRO',

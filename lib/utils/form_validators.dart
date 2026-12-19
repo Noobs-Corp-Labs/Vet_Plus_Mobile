@@ -30,6 +30,21 @@ abstract final class FormValidators {
     return null;
   }
 
+  /// Regras de senha, mostradas como ajuda antes de qualquer erro.
+  static const passwordHelp =
+      'Mínimo de 8 caracteres, com 1 número e 1 letra maiúscula.';
+
+  static const recoveryWordHelp =
+      'De 4 a 50 caracteres. Serve para redefinir a senha; guarde-a.';
+
+  static String? validateRecoveryWord(String? value) {
+    final word = value ?? '';
+    if (word.trim().length < 4 || word.length > 50) {
+      return 'A palavra de recuperação deve ter de 4 a 50 caracteres.';
+    }
+    return null;
+  }
+
   static String? validatePasswordConfirmation(String? value, String password) {
     if (value == null || value.isEmpty) {
       return 'Confirme sua senha.';
