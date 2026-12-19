@@ -11,7 +11,9 @@ import 'package:vet_plus/components/vet_text_field.dart';
 import 'package:vet_plus/models/animal.dart';
 import 'package:vet_plus/providers/animal_provider.dart';
 import 'package:vet_plus/providers/animal_status_provider.dart';
+import 'package:vet_plus/routes/app_navigation.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
+import 'package:vet_plus/utils/form_validators.dart';
 
 class CreateAnimalScreen extends StatefulWidget {
   const CreateAnimalScreen({
@@ -36,7 +38,6 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
   String? _selectedBreedId;
   String? _breedError;
   String _status = 'Disponivel';
-  bool _created = false;
 
   @override
   void initState() {
@@ -51,31 +52,6 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
     _earTagController.dispose();
     _descriptionController.dispose();
     super.dispose();
-  }
-
-  String? _validateName(String? value) {
-    final name = value?.trim() ?? '';
-    if (name.isEmpty) {
-      return 'Informe o nome do animal.';
-    }
-    if (name.length > 100) {
-      return 'O nome deve ter no máximo 100 caracteres.';
-    }
-    return null;
-  }
-
-  String? _validateEarTag(String? value) {
-    if ((value?.trim().length ?? 0) > 50) {
-      return 'O código de orelha deve ter no máximo 50 caracteres.';
-    }
-    return null;
-  }
-
-  String? _validateDescription(String? value) {
-    if ((value?.trim().length ?? 0) > 500) {
-      return 'A descrição deve ter no máximo 500 caracteres.';
-    }
-    return null;
   }
 
   /// O seletor restringe o intervalo (`firstDate`/`lastDate`), então só falta
@@ -105,8 +81,10 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
         status: _status,
       ),
     );
+    // Volta para a lista: `createAnimal` já recarrega os animais e limpa os
+    // filtros, então o animal recém-cadastrado aparece visível.
     if (mounted && created != null) {
-      setState(() => _created = true);
+      AppNavigation.pop(context);
     }
   }
 
@@ -163,14 +141,14 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
                         key: const Key('animal-name'),
                         label: 'Nome',
                         controller: _nameController,
-                        validator: _validateName,
+                        validator: FormValidators.validateAnimalName,
                       ),
                       const SizedBox(height: 12),
                       VetTextField(
                         key: const Key('animal-ear-tag'),
                         label: 'Código de orelha',
                         controller: _earTagController,
-                        validator: _validateEarTag,
+                        validator: FormValidators.validateEarTag,
                       ),
                       const SizedBox(height: 12),
                       VetTextField(
@@ -178,7 +156,7 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
                         label: 'Descrição',
                         controller: _descriptionController,
                         maxLines: 3,
-                        validator: _validateDescription,
+                        validator: FormValidators.validateAnimalDescription,
                       ),
                       const SizedBox(height: 12),
                       VetDateField(
@@ -261,14 +239,6 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
                             style: TextStyle(
                               color: Theme.of(context).colorScheme.error,
                             ),
-                          ),
-                        ),
-                      if (_created)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 12),
-                          child: Text(
-                            'Animal cadastrado com sucesso.',
-                            textAlign: TextAlign.center,
                           ),
                         ),
                     ],

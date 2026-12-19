@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/screens/farm_registration_screen.dart';
+import 'package:vet_plus/theme/vet_plus_theme.dart';
 
 import 'support/auth_test_doubles.dart';
 
@@ -17,6 +18,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        theme: VetPlusTheme.light,
         home: FarmRegistrationScreen(
           dependencies: harness.dependencies,
           userName: 'Ana',
@@ -40,6 +42,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        theme: VetPlusTheme.light,
         home: FarmRegistrationScreen(
           dependencies: harness.dependencies,
           userName: 'Ana',
@@ -62,6 +65,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        theme: VetPlusTheme.light,
         home: FarmRegistrationScreen(
           dependencies: harness.dependencies,
           userName: 'Ana',

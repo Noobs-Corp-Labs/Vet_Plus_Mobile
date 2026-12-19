@@ -39,4 +39,28 @@ abstract final class FormValidators {
     }
     return null;
   }
+
+  static String? validateAnimalName(String? value) {
+    final name = value?.trim() ?? '';
+    if (name.isEmpty || name.length > 100) {
+      return 'Informe o nome (até 100 caracteres).';
+    }
+    return null;
+  }
+
+  static String? validateEarTag(String? value) {
+    final earTag = value?.trim() ?? '';
+    if (earTag.length > 50) {
+      return 'O código de orelha deve ter até 50 caracteres.';
+    }
+    return null;
+  }
+
+  static String? validateAnimalDescription(String? value) {
+    final description = value?.trim() ?? '';
+    if (description.length > 500) {
+      return 'A descrição deve ter até 500 caracteres.';
+    }
+    return null;
+  }
 }

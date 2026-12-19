@@ -8,6 +8,7 @@ import 'package:vet_plus/routes/app_navigation.dart';
 import 'package:vet_plus/screens/animal_events_screen.dart';
 import 'package:vet_plus/services/app_dependencies.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
+import 'package:vet_plus/utils/animal_age.dart';
 
 class AnimalDetailScreen extends StatelessWidget {
   const AnimalDetailScreen({
@@ -33,25 +34,41 @@ class AnimalDetailScreen extends StatelessWidget {
   }
 
   Widget _buildScaffold(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(animal.name)),
+    appBar: AppBar(
+      title: Text(
+        animal.name,
+        style: Theme.of(
+          context,
+        ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+      ),
+    ),
     body: ListView(
       padding: const EdgeInsets.all(24),
       children: [
         const LocalDataNotice(compact: true),
-        _DetailRow(label: 'Nome', value: animal.name),
-        _DetailRow(label: 'Código de orelha', value: animal.earTag ?? '—'),
-        _DetailRow(label: 'Descrição', value: animal.description),
+        // FR-008/§ V: selo de status no topo, junto do nome. O valor gravado
+        // não muda (FR-013).
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: StatusChip(statusId: animal.status),
+        ),
+        const SizedBox(height: 20),
+        // Brinco: código COMPLETO; a linha inteira some quando ausente
+        // (FR-005 — nada de "—").
+        if (_hasText(animal.earTag))
+          _DetailRow(label: 'Código de orelha', value: animal.earTag!),
         _DetailRow(label: 'Raça', value: animal.breed.name),
         _DetailRow(label: 'Nascimento', value: _formatDate(animal.birthDate)),
-        // FR-008/§ V: o status aparece como texto (rótulo acentuado do chip)
-        // e como selo visual. O valor gravado não muda (FR-013).
         _DetailRow(
-          label: 'Status',
-          valueWidget: StatusChip(statusId: animal.status),
+          label: 'Idade',
+          value: animalAge(animal.birthDate, DateTime.now()),
         ),
+        if (_hasText(animal.description))
+          _DetailRow(label: 'Descrição', value: animal.description),
         const SizedBox(height: 12),
         VetSecondaryButton(
-          label: 'EVENTOS',
+          label: 'VER EVENTOS',
+          key: const Key('detail-ver-eventos'),
           onPressed: () => AppNavigation.push(
             context,
             AnimalEventsScreen(
@@ -63,6 +80,8 @@ class AnimalDetailScreen extends StatelessWidget {
       ],
     ),
   );
+
+  static bool _hasText(String? value) => value != null && value.trim().isNotEmpty;
 
   static String _formatDate(DateTime value) =>
       '${value.day.toString().padLeft(2, '0')}/'
