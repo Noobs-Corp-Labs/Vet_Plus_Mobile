@@ -487,10 +487,25 @@ void main() {
         _named('animal-1', 'Abelha', status: 'Lactante'),
         _named('animal-2', 'Mimosa', status: 'Disponivel'),
         _named('animal-3', 'Zuleica', status: 'Fim da Vida'),
+        _named('animal-4', 'Pintada', status: 'Gravida'),
       ];
     await pumpList(tester, repositories);
 
-    expect(find.text('3 animais'), findsOneWidget);
+    expect(find.text('4 animais'), findsOneWidget);
+
+    // Os chips filtram pelo valor gravado, não pelo rótulo exibido.
+    for (final (chip, name) in [
+      ('gravida', 'Pintada'),
+      ('fim-da-vida', 'Zuleica'),
+    ]) {
+      final finder = find.byKey(Key('chip-status-$chip'));
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+      expect(find.text(name), findsOneWidget);
+      expect(find.text('1 animal'), findsOneWidget);
+    }
+    await tester.ensureVisible(find.byKey(const Key('chip-status-lactante')));
 
     await tester.tap(find.byKey(const Key('chip-status-lactante')));
     await tester.pumpAndSettle();
@@ -499,9 +514,10 @@ void main() {
     expect(find.text('1 animal'), findsOneWidget);
 
     // "Todos" é literal: inclui "Fim da vida" (FR-003).
+    await tester.ensureVisible(find.byKey(const Key('chip-status-todos')));
     await tester.tap(find.byKey(const Key('chip-status-todos')));
     await tester.pumpAndSettle();
-    expect(find.text('3 animais'), findsOneWidget);
+    expect(find.text('4 animais'), findsOneWidget);
     expect(find.text('Zuleica'), findsOneWidget);
   });
 

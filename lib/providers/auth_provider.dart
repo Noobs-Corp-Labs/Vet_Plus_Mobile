@@ -178,12 +178,20 @@ class SessionController extends ChangeNotifier {
       return false;
     }
 
-    final isValid = await _authService.login(password);
-    if (isValid) {
-      _failedAttempts = 0;
-      _lockedUntil = null;
-      await loadInitial();
-      return true;
+    final bool isValid;
+    try {
+      isValid = await _authService.login(password);
+      if (isValid) {
+        _failedAttempts = 0;
+        _lockedUntil = null;
+        await loadInitial();
+        return true;
+      }
+    } on LocalStoreException catch (error) {
+      // Falha do armazenamento não conta como senha errada.
+      _errorMessage = error.message;
+      notifyListeners();
+      return false;
     }
 
     _failedAttempts++;
@@ -272,10 +280,14 @@ class SessionController extends ChangeNotifier {
     String word,
     String newPassword,
   ) async {
-    final ok = await _authService.resetPasswordWithRecoveryWord(
-      word,
-      newPassword,
-    );
+    final bool ok;
+    try {
+      ok = await _authService.resetPasswordWithRecoveryWord(word, newPassword);
+    } on LocalStoreException catch (error) {
+      _errorMessage = error.message;
+      notifyListeners();
+      return false;
+    }
     if (!ok) {
       _errorMessage = 'Palavra de recuperação incorreta.';
     } else {

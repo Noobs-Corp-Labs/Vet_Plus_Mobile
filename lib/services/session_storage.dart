@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../repositories/firestore_local_document_verifier.dart';
 import 'local_store_exception.dart';
 
 /// Estado da sessão persistida no dispositivo.
@@ -46,14 +47,23 @@ class FirestoreSessionStorage implements SessionStorage {
 
   @override
   Future<SessionState?> read() async {
-    final snapshot = await _readDocument(
-      _sessions.doc(_deviceDocument),
-      'session',
-    );
-    if (!snapshot.exists) {
+    // Consulta em vez de `doc().get()`: com `Source.cache`, ler um documento
+    // que ainda não existe lança `unavailable`; a consulta volta vazia.
+    final QuerySnapshot<Map<String, dynamic>> snapshot;
+    try {
+      snapshot = await _sessions
+          .where(FieldPath.documentId, isEqualTo: _deviceDocument)
+          .limit(1)
+          .get(_cache);
+    } on FirebaseException catch (error) {
+      throw LocalStoreException(
+        'Não foi possível ler a sessão local: ${error.message ?? error.code}',
+      );
+    }
+    if (snapshot.docs.isEmpty) {
       return null;
     }
-    final data = snapshot.data()!;
+    final data = snapshot.docs.first.data();
     final profileId = data['profile_id'];
     final active = data['active'];
     if (profileId is! String || profileId.isEmpty || active is! bool) {
@@ -80,26 +90,15 @@ class FirestoreSessionStorage implements SessionStorage {
     });
   }
 
-  Future<void> _writeSession(Map<String, Object?> data) async {
-    try {
-      await _sessions.doc(_deviceDocument).set(data);
-    } on FirebaseException catch (error) {
-      throw LocalStoreException(
-        'Não foi possível gravar a sessão local: ${error.message ?? error.code}',
-      );
-    }
-  }
-
-  Future<DocumentSnapshot<Map<String, dynamic>>> _readDocument(
-    DocumentReference<Map<String, dynamic>> reference,
-    String description,
-  ) async {
-    try {
-      return await reference.get(_cache);
-    } on FirebaseException catch (error) {
-      throw LocalStoreException(
-        'Não foi possível ler a sessão local: ${error.message ?? error.code}',
-      );
-    }
+  Future<void> _writeSession(Map<String, Object?> data) {
+    final reference = _sessions.doc(_deviceDocument);
+    return confirmLocalWrite(
+      write: reference.set(data),
+      reference: reference,
+      description: 'session',
+      isApplied: (saved) =>
+          saved['profile_id'] == data['profile_id'] &&
+          saved['active'] == data['active'],
+    );
   }
 }

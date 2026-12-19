@@ -63,7 +63,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     _passwordController.clear();
     _confirmationController.clear();
     _recoveryController.clear();
-    AppNavigation.pushReplacement(
+    AppNavigation.resetTo(
       context,
       FarmRegistrationScreen(
         dependencies: widget.dependencies,

@@ -47,7 +47,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (isValid) {
       setState(() => _submitting = false);
-      AppNavigation.pushReplacement(
+      AppNavigation.resetTo(
         context,
         AnimalListScreen(
           provider: AnimalProvider(

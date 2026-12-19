@@ -59,7 +59,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return;
     }
     if (!mounted) return;
-    AppNavigation.pushReplacement(
+    AppNavigation.resetTo(
       context,
       HomeScreen(
         dependencies: widget.dependencies,

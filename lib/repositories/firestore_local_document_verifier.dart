@@ -1,8 +1,40 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 import '../services/local_store_exception.dart';
+
+/// Confirma [write] pelo snapshot local, sem esperar o futuro da escrita.
+///
+/// Com a rede desabilitada, o futuro de `set`/`update` só completa quando o
+/// servidor confirma, ou seja, nunca. [isApplied] recebe os dados locais e diz
+/// se a escrita já aparece neles; em atualizações, checar só a existência do
+/// documento aceitaria o valor antigo.
+Future<void> confirmLocalWrite({
+  required Future<void> write,
+  required DocumentReference<Map<String, dynamic>> reference,
+  required String description,
+  bool Function(Map<String, dynamic> data)? isApplied,
+}) async {
+  unawaited(
+    write.then<void>(
+      (_) {},
+      onError: (Object error, StackTrace stackTrace) {
+        debugPrint(
+          'Firestore write acknowledgement failed for $description: $error',
+        );
+      },
+    ),
+  );
+  await verifyLocalDocumentExists(
+    reference.snapshots().map((snapshot) {
+      final data = snapshot.data();
+      return data != null && (isApplied?.call(data) ?? true);
+    }),
+    description,
+  );
+}
 
 Future<void> verifyLocalDocumentExists(
   Stream<bool> existenceSnapshots,

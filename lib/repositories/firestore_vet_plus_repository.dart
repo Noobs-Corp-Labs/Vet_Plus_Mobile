@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart';
 
 import '../models/animal.dart';
 import '../models/animal_status.dart';
@@ -165,7 +162,8 @@ class FirestoreVetPlusRepository
     HashedSecret password,
     HashedSecret recovery,
   ) async {
-    await _profiles.doc(profileId).update({
+    final reference = _profiles.doc(profileId);
+    final write = reference.update({
       'password_hash': password.base64Hash,
       'password_salt': password.base64Salt,
       'kdf': password.kdf,
@@ -175,21 +173,29 @@ class FirestoreVetPlusRepository
       'recovery_iterations': recovery.iterations,
       'updated_at': Timestamp.fromDate(DateTime.now()),
     });
+    await confirmLocalWrite(
+      write: write,
+      reference: reference,
+      description: 'profile credentials',
+      isApplied: (data) =>
+          data['password_hash'] == password.base64Hash &&
+          data['recovery_hash'] == recovery.base64Hash,
+    );
   }
 
   /// Vincula à fazenda [farmId] todo animal e evento sem o campo `farm_id`
   /// (T034). Idempotente: documentos já vinculados ficam intocados.
   Future<void> linkUnlinkedAnimalsAndEvents(String farmId) async {
     final animals = await _readQuery(_animals, 'animals');
-    for (final document in animals.docs) {
-      if (!document.data().containsKey('farm_id')) {
-        await document.reference.update({'farm_id': farmId});
-      }
-    }
     final events = await _readQuery(_events, 'events');
-    for (final document in events.docs) {
+    for (final document in [...animals.docs, ...events.docs]) {
       if (!document.data().containsKey('farm_id')) {
-        await document.reference.update({'farm_id': farmId});
+        await confirmLocalWrite(
+          write: document.reference.update({'farm_id': farmId}),
+          reference: document.reference,
+          description: 'farm link',
+          isApplied: (data) => data['farm_id'] == farmId,
+        );
       }
     }
   }
@@ -400,26 +406,11 @@ class FirestoreVetPlusRepository
     DocumentReference<Map<String, dynamic>> reference,
     Map<String, Object?> data,
     String description,
-  ) async {
-    _observeWrite(reference.set(data), description);
-    await verifyLocalDocumentExists(
-      reference.snapshots().map((snapshot) => snapshot.exists),
-      description,
-    );
-  }
-
-  void _observeWrite(Future<void> write, String description) {
-    unawaited(
-      write.then<void>(
-        (_) {},
-        onError: (Object error, StackTrace stackTrace) {
-          debugPrint(
-            'Firestore write acknowledgement failed for $description: $error',
-          );
-        },
-      ),
-    );
-  }
+  ) => confirmLocalWrite(
+    write: reference.set(data),
+    reference: reference,
+    description: description,
+  );
 
   T _decode<T>(T Function() decode, String description) {
     try {

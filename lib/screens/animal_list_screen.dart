@@ -67,7 +67,7 @@ const List<_StatusChipOption> _statusChips = [
   _StatusChipOption(
     label: 'Gestante',
     keyName: 'gravida',
-    value: 'Gestante',
+    value: 'Gravida',
   ),
   _StatusChipOption(
     label: 'Inseminada',
@@ -77,7 +77,7 @@ const List<_StatusChipOption> _statusChips = [
   _StatusChipOption(
     label: 'Fim da vida',
     keyName: 'fim-da-vida',
-    value: 'FimDaVida',
+    value: 'Fim da Vida',
   ),
 ];
 

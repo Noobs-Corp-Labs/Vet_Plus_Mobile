@@ -83,7 +83,7 @@ class _FarmRegistrationScreenState extends State<FarmRegistrationScreen> {
     if (!ok) {
       return;
     }
-    AppNavigation.pushReplacement(
+    AppNavigation.resetTo(
       context,
       AnimalListScreen(
         provider: AnimalProvider(
@@ -110,11 +110,6 @@ class _FarmRegistrationScreenState extends State<FarmRegistrationScreen> {
   Widget _buildScaffold(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('Cadastrar fazenda'),
-      leading: IconButton(
-        onPressed: () => AppNavigation.pop(context),
-        icon: const Icon(Icons.arrow_back),
-        tooltip: 'Voltar',
-      ),
     ),
     body: SafeArea(
       child: Center(

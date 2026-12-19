@@ -70,7 +70,7 @@ class _DefinePasswordScreenState extends State<DefinePasswordScreen> {
     if (!ok) {
       return;
     }
-    AppNavigation.pushReplacement(
+    AppNavigation.resetTo(
       context,
       HomeScreen(
         dependencies: widget.dependencies,
