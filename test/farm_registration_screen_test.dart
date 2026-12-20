@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/screens/farm_registration_screen.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
 
+import 'support/app_pump.dart';
 import 'support/auth_test_doubles.dart';
 
 /// T012 — Etapa 2 do cadastro (farm_registration_screen.dart).
@@ -51,7 +52,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('farm-submit')).first);
+    await tester.tapKey('farm-submit');
     await tester.pumpAndSettle();
 
     // A validação impede o cadastro: nenhuma fazenda foi criada.
@@ -86,7 +87,7 @@ void main() {
 
     expect(find.text('14/500'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('farm-submit')).first);
+    await tester.tapKey('farm-submit');
     await tester.pumpAndSettle();
 
     expect(harness.fakeFarms.farms, hasLength(1));

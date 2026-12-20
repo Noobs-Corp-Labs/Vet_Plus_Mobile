@@ -48,7 +48,8 @@ class LocalDataNotice extends StatelessWidget {
         child: Text(
           'Dados armazenados somente neste dispositivo. Não há cópia '
           'automática. Exporte o rebanho no perfil para não perder os dados se '
-          'o aparelho for perdido ou o aplicativo, desinstalado.',
+          'o aparelho for perdido ou o aplicativo, desinstalado. O Vet Plus '
+          'só usa a internet para procurar atualizações.',
           style: TextStyle(
             fontSize: 14,
             color: tokens.labelText,

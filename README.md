@@ -27,8 +27,10 @@ O login por senha é uma **trava de uso do app**, não criptografia dos dados.
   que não foi exportado.
 - **Exportar rebanho**, no perfil, gera um arquivo `.vtp` protegido por uma senha escolhida na hora
   (AES-256-GCM, com chave derivada por PBKDF2-HMAC-SHA256). Ele serve para recuperar o rebanho ou
-  juntá-lo ao de outra pessoa, por **Importar arquivo**. O app não envia nada sozinho e não usa
-  internet.
+  juntá-lo ao de outra pessoa, por **Importar arquivo**. O app não envia nada sozinho.
+- A internet só é usada para atualizar o app: ele lê o `version.json` do site do Vet Plus e, se a
+  pessoa aceitar, baixa o instalador da release no GitHub, conferido por SHA-256 e pela assinatura.
+  Nenhum dado do rebanho, da pessoa ou do aparelho é enviado.
 - Sem a senha, o arquivo não pode ser aberto por ninguém. Quem tem o arquivo e a senha vê todo o
   conteúdo dele.
 
@@ -48,3 +50,14 @@ Para controlar o app pelo Flutter Driver, com hot reload (o teclado do aparelho 
 ```
 flutter run -d emulator-5554 -t test_driver/main_driver.dart --print-dtd
 ```
+
+## Testar a atualização
+
+O "Vet Plus Dev" só procura versões novas quando recebe um endereço, porque a versão oficial
+instalaria outro app:
+
+```
+flutter run -d emulator-5554 --dart-define=VET_PLUS_UPDATE_URL=http://10.0.2.2:8000/version.json
+```
+
+O endereço pode ser `http` e apontar para qualquer instalador somente fora do build de produção.

@@ -1,11 +1,17 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
+import '../providers/app_update_controller.dart';
 import '../providers/auth_provider.dart';
 import '../repositories/farm_repository.dart';
 import '../repositories/firestore_herd_repository.dart';
 import '../repositories/firestore_vet_plus_repository.dart';
 import '../repositories/local_profile_repository.dart';
 import '../repositories/vet_plus_repository.dart';
+import '../utils/app_info.dart';
+import 'app_update/android_app_installer.dart';
+import 'app_update/firestore_update_preferences.dart';
+import 'app_update/http_update_source.dart';
 import 'auth_service.dart';
 import 'herd_file_gateway.dart';
 import 'herd_services.dart';
@@ -23,6 +29,7 @@ class AppDependencies {
     this.localProfiles,
     this.animalStatuses,
     this.herd,
+    this.update,
   });
 
   factory AppDependencies.fromFirestore(FirebaseFirestore firestore) {
@@ -59,6 +66,31 @@ class AppDependencies {
         files: AndroidHerdFileGateway(),
       ),
       auth: auth,
+      update: _update(firestore),
+    );
+  }
+
+  static const _updateUrl = String.fromEnvironment('VET_PLUS_UPDATE_URL');
+  static const _officialUpdateUrl =
+      'https://noobs-corp-labs.github.io/Vet_Plus_Mobile/version.json';
+
+  /// O "Vet Plus Dev" só procura atualização com um endereço próprio, porque a
+  /// versão oficial instalaria outro app (spec 010, research D10).
+  static AppUpdateController? _update(FirebaseFirestore firestore) {
+    if (!kReleaseMode && _updateUrl.isEmpty) return null;
+    final installer = AndroidAppInstaller();
+    return AppUpdateController(
+      source: HttpPublishedVersionSource(
+        Uri.parse(_updateUrl.isEmpty ? _officialUpdateUrl : _updateUrl),
+        officialOnly: kReleaseMode,
+      ),
+      downloader: HttpUpdateDownloader(
+        installer.folder,
+        officialOnly: kReleaseMode,
+      ),
+      installer: installer,
+      preferences: FirestoreUpdatePreferences(firestore),
+      installedVersion: appVersion,
     );
   }
 
@@ -70,5 +102,8 @@ class AppDependencies {
   final LocalProfileRepository? localProfiles;
   final AnimalStatusRepository? animalStatuses;
   final HerdServices? herd;
+
+  /// `null` quando este build não procura atualização.
+  final AppUpdateController? update;
   final SessionController auth;
 }

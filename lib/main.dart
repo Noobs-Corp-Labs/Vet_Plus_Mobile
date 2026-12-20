@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,6 +33,8 @@ Future<void> main() async {
     await dependencies.auth.loadInitial();
     await dependencies.herd?.incoming.start();
     runApp(MyApp(dependencies: dependencies));
+    // Ninguém espera: a primeira tela não depende da internet.
+    unawaited(dependencies.update?.check());
   } on FirebaseException catch (error) {
     runApp(
       _StartupErrorApp(

@@ -14,6 +14,10 @@ void main() {
     expect(find.textContaining('Não há cópia automática'), findsOneWidget);
     expect(find.textContaining('Exporte o rebanho no perfil'), findsOneWidget);
     expect(find.textContaining('desinstalado'), findsOneWidget);
+    expect(
+      find.textContaining('só usa a internet para procurar atualizações'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('compact notice mentions device-only storage and no automatic copy', (
