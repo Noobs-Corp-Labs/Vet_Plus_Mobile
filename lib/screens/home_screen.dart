@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/vet_primary_button.dart';
 import 'package:vet_plus/models/auth_state.dart';
@@ -64,53 +65,57 @@ class _StatusScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = _tokensOf(context);
+    final tokens = VetPlusTokens.of(context);
 
-    return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.asset('assets/main.jpg', fit: BoxFit.cover),
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 480),
-                  child: FractionallySizedBox(
-                    widthFactor: 0.88,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                        child: ColoredBox(
-                          color: tokens.heroOverlay,
-                          child: Padding(
-                            padding: EdgeInsets.all(tokens.spacingXl),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Image.asset(
-                                  'assets/vetplusicon_white.png',
-                                  height: 96,
-                                  fit: BoxFit.contain,
-                                  semanticLabel: 'Vet Plus',
-                                ),
-                                SizedBox(height: tokens.spacingLg),
-                                Text(
-                                  'Gestão e acompanhamento do seu rebanho.',
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyMedium
-                                      ?.copyWith(color: tokens.onHero),
-                                ),
-                                SizedBox(height: tokens.spacingXl),
-                                if (incoming case final incoming?)
-                                  _IncomingFileHint(incoming, incomingText),
-                                child,
-                              ],
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // O céu da foto é claro nos dois temas.
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset('assets/main.jpg', fit: BoxFit.cover),
+            SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: FractionallySizedBox(
+                      widthFactor: 0.88,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(20),
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                          child: ColoredBox(
+                            color: tokens.heroOverlay,
+                            child: Padding(
+                              padding: EdgeInsets.all(tokens.spacingXl),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Image.asset(
+                                    'assets/vetplusicon_white.png',
+                                    height: 96,
+                                    fit: BoxFit.contain,
+                                    semanticLabel: 'Vet Plus',
+                                  ),
+                                  SizedBox(height: tokens.spacingLg),
+                                  Text(
+                                    'Gestão e acompanhamento do seu rebanho.',
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(color: tokens.onHero),
+                                  ),
+                                  SizedBox(height: tokens.spacingXl),
+                                  if (incoming case final incoming?)
+                                    _IncomingFileHint(incoming, incomingText),
+                                  child,
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -120,8 +125,8 @@ class _StatusScaffold extends StatelessWidget {
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -135,7 +140,7 @@ class _IncomingFileHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = _tokensOf(context);
+    final tokens = VetPlusTokens.of(context);
     return ListenableBuilder(
       listenable: incoming,
       builder: (context, _) => incoming.isWaiting
@@ -163,7 +168,7 @@ class _FirstOpenContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = _tokensOf(context);
+    final tokens = VetPlusTokens.of(context);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -198,7 +203,7 @@ class _BlockedContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = _tokensOf(context);
+    final tokens = VetPlusTokens.of(context);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -250,15 +255,6 @@ class _LocalDataCaption extends StatelessWidget {
     textAlign: TextAlign.center,
     style: Theme.of(
       context,
-    ).textTheme.bodySmall?.copyWith(color: _tokensOf(context).onHero),
+    ).textTheme.bodySmall?.copyWith(color: VetPlusTokens.of(context).onHero),
   );
 }
-
-/// Tokens do app a partir do tema corrente.
-///
-/// `HomeScreen` é montada fora de `MyApp` em testes que usam um `MaterialApp`
-/// puro (ex.: `local_profile_screen_test.dart`); nesse caso o tema não traz o
-/// [VetPlusTokens]. Cai no tema do app para que a tela não dependa do host.
-VetPlusTokens _tokensOf(BuildContext context) =>
-    Theme.of(context).extension<VetPlusTokens>() ??
-    VetPlusTheme.light.extension<VetPlusTokens>()!;

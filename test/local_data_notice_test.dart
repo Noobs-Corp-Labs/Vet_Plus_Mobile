@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vet_plus/theme/vet_plus_theme.dart';
 import 'package:vet_plus/components/local_data_notice.dart';
 
 void main() {
@@ -7,7 +8,7 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: LocalDataNotice())),
+      MaterialApp(theme: VetPlusTheme.light, home: const Scaffold(body: LocalDataNotice())),
     );
 
     expect(find.textContaining('somente neste dispositivo'), findsOneWidget);
@@ -24,7 +25,7 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: LocalDataNotice(compact: true))),
+      MaterialApp(theme: VetPlusTheme.light, home: const Scaffold(body: LocalDataNotice(compact: true))),
     );
 
     expect(find.textContaining('somente neste dispositivo'), findsOneWidget);

@@ -142,7 +142,7 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = _tokensOf(context);
+    final tokens = VetPlusTokens.of(context);
     final farmName = widget.dependencies.auth.farmName ?? '';
 
     final scaffold = Scaffold(
@@ -407,10 +407,10 @@ class _ListHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final onHeader = theme.colorScheme.onPrimary;
+    final onHeader = tokens.onHeader;
 
     return Container(
-      color: theme.colorScheme.primary,
+      color: tokens.header,
       padding: EdgeInsets.fromLTRB(
         tokens.spacingMd,
         tokens.spacingSm,
@@ -470,7 +470,7 @@ class _ListHeader extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: onHeader.withValues(alpha: 0.85),
+                        color: tokens.onHeaderMuted,
                       ),
                     ),
                 ],
@@ -480,7 +480,7 @@ class _ListHeader extends StatelessWidget {
               key: const Key('list-filters-toggle'),
               icon: Badge(
                 isLabelVisible: hasActiveFilter,
-                backgroundColor: tokens.brandDark,
+                backgroundColor: tokens.headerMark,
                 smallSize: 10,
                 child: const Icon(Icons.filter_list),
               ),
@@ -494,9 +494,3 @@ class _ListHeader extends StatelessWidget {
     );
   }
 }
-
-/// Tokens do tema corrente, com fallback para o tema do app quando o host
-/// monta a tela sem [VetPlusTokens] (mesmo padrão de `async_state_panel.dart`).
-VetPlusTokens _tokensOf(BuildContext context) =>
-    Theme.of(context).extension<VetPlusTokens>() ??
-    VetPlusTheme.light.extension<VetPlusTokens>()!;

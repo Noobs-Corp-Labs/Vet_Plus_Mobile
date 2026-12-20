@@ -39,11 +39,12 @@ def contrast(a, b):
 
 
 class Style(unittest.TestCase):
-    def test_light_colors_come_from_the_app(self):
+    def test_colors_come_from_the_app(self):
         light = variables(LIGHT)
+        dark = {**light, **variables(DARK)}
         for name, token in COLORS.items():
-            value = re.search(rf"\b{token}: Color\(0xFF([0-9A-F]{{6}})\)", THEME)[1]
-            self.assertEqual(light[name], f"#{value}", name)
+            values = re.findall(rf"\b{token}: Color\(0xFF([0-9A-F]{{6}})\)", THEME)
+            self.assertEqual([light[name], dark[name]], [f"#{v}" for v in values], name)
 
     def test_radius_comes_from_the_app(self):
         light = variables(LIGHT)

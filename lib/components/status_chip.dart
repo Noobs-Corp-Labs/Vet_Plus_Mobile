@@ -19,8 +19,8 @@ class StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = _tokensOf(context);
-    final visual = tokens.statusVisuals[statusId] ?? _neutralVisual(tokens);
+    final tokens = VetPlusTokens.of(context);
+    final visual = tokens.statusVisual(statusId);
     final text = label ?? displayAnimalStatus(statusId);
 
     return Container(
@@ -58,19 +58,3 @@ class StatusChip extends StatelessWidget {
     );
   }
 }
-
-/// Visual neutro do fallback (`data-model.md` §3): o mesmo do status
-/// `Fim da Vida`, lido dos tokens para não duplicar literais.
-StatusVisual _neutralVisual(VetPlusTokens tokens) =>
-    tokens.statusVisuals['Fim da Vida'] ??
-    const StatusVisual(
-      background: Color(0xFFE6E6E4),
-      dot: Color(0xFF7A7A76),
-      text: Color(0xFF3F3F3D),
-    );
-
-/// Tokens do tema corrente, com fallback para o tema do app quando o host
-/// monta o widget sem [VetPlusTokens] (mesmo padrão de `home_screen.dart`).
-VetPlusTokens _tokensOf(BuildContext context) =>
-    Theme.of(context).extension<VetPlusTokens>() ??
-    VetPlusTheme.light.extension<VetPlusTokens>()!;

@@ -4,7 +4,7 @@ import 'package:vet_plus/components/vet_text_field.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
 
 const _hint = Color(0xFF6B6B6B);
-const _fieldBorder = Color(0xFF91A79A);
+const _fieldBorder = Color(0xFF7A9184);
 const _focusBorder = Color(0xFF1F6B49);
 const _error = Color(0xFF8A1F18);
 
@@ -69,7 +69,7 @@ void main() {
     expect(find.text('Informe o nome'), findsOneWidget);
   });
 
-  testWidgets('(e) borda habilitada #91A79A e focused #1F6B49', (tester) async {
+  testWidgets('(e) borda habilitada #7A9184 e focused #1F6B49', (tester) async {
     await tester.pumpWidget(_host(const VetTextField(label: 'NOME')));
 
     final decoration = _decoration(tester);

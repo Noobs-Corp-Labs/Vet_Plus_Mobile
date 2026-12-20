@@ -10,6 +10,7 @@ import 'package:vet_plus/components/vet_secondary_button.dart';
 import 'package:vet_plus/models/auth_state.dart';
 import 'package:vet_plus/providers/animal_provider.dart';
 import 'package:vet_plus/providers/app_update_controller.dart';
+import 'package:vet_plus/providers/appearance_controller.dart';
 import 'package:vet_plus/repositories/herd_repository.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
 import 'package:vet_plus/screens/animal_list_screen.dart';
@@ -27,7 +28,7 @@ import 'package:vet_plus/utils/date_text.dart';
 ///
 /// Mostra os dados do perfil gravado no aparelho — nome, email, data de
 /// criação da conta, fazenda (nome e descrição), aviso de dados locais e a
-/// versão do app — e oferece exportar e importar o rebanho, desfazer a última
+/// versão do app — e oferece a escolha do tema (spec 011), exportar e importar o rebanho, desfazer a última
 /// importação (spec 009) e "BLOQUEAR APP", que encerra a sessão e volta para a
 /// tela de retorno (mock 02).
 ///
@@ -215,6 +216,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 8),
               Text(farmDescription, style: theme.textTheme.bodyMedium),
             ],
+            const SizedBox(height: 24),
+            ListenableBuilder(
+              listenable: widget.dependencies.appearance,
+              builder: (context, _) =>
+                  _buildAppearance(context, widget.dependencies.appearance),
+            ),
             if (version != null) ...[
               const SizedBox(height: 24),
               Text(
@@ -241,6 +248,53 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
   }
+
+  Widget _buildAppearance(
+    BuildContext context,
+    AppearanceController appearance,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text('Aparência', style: Theme.of(context).textTheme.titleMedium),
+      RadioGroup<ThemeMode>(
+        key: const Key('profile-theme'),
+        groupValue: appearance.mode,
+        onChanged: (mode) => unawaited(appearance.choose(mode!)),
+        child: const Column(
+          children: [
+            RadioListTile<ThemeMode>(
+              key: Key('profile-theme-system'),
+              contentPadding: EdgeInsets.zero,
+              value: ThemeMode.system,
+              title: Text('Sistema'),
+              subtitle: Text('Segue o tema do celular'),
+            ),
+            RadioListTile<ThemeMode>(
+              key: Key('profile-theme-light'),
+              contentPadding: EdgeInsets.zero,
+              value: ThemeMode.light,
+              title: Text('Claro'),
+            ),
+            RadioListTile<ThemeMode>(
+              key: Key('profile-theme-dark'),
+              contentPadding: EdgeInsets.zero,
+              value: ThemeMode.dark,
+              title: Text('Escuro'),
+            ),
+          ],
+        ),
+      ),
+      if (appearance.saveFailed)
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            'Não foi possível salvar a aparência. Tente de novo.',
+            key: const Key('profile-theme-error'),
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ),
+    ],
+  );
 
   Future<void> _checkUpdate(AppUpdateController update) async {
     setState(() => _updateAsked = true);

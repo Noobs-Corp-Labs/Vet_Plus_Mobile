@@ -146,6 +146,7 @@ class UpdateTestHarness {
     localProfiles: base.localProfiles,
     animalStatuses: base.animalStatuses,
     auth: base.auth,
+    appearance: base.appearance,
     herd: base.herd,
     update: controller,
   );

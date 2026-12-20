@@ -119,6 +119,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
+        theme: VetPlusTheme.light,
         home: Scaffold(body: AnimalSummaryCard(animal: _animal())),
       ),
     );

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/models/auth_state.dart';
 import 'package:vet_plus/providers/animal_provider.dart';
@@ -16,6 +17,7 @@ import 'package:vet_plus/theme/vet_plus_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  var themeMode = ThemeMode.system;
   try {
     await Firebase.initializeApp();
     final firestore = FirebaseFirestore.instance;
@@ -28,8 +30,10 @@ Future<void> main() async {
       cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
     );
     await firestore.disableNetwork();
-    await LocalReferenceDataSeeder(firestore).seedIfMissing();
     final dependencies = AppDependencies.fromFirestore(firestore);
+    await dependencies.appearance.load();
+    themeMode = dependencies.appearance.mode;
+    await LocalReferenceDataSeeder(firestore).seedIfMissing();
     await dependencies.auth.loadInitial();
     await dependencies.herd?.incoming.start();
     runApp(MyApp(dependencies: dependencies));
@@ -37,32 +41,39 @@ Future<void> main() async {
     unawaited(dependencies.update?.check());
   } on FirebaseException catch (error) {
     runApp(
-      _StartupErrorApp(
+      StartupErrorApp(
+        themeMode: themeMode,
         message: error.message ?? 'Falha ao iniciar o armazenamento local.',
       ),
     );
   } on LocalStoreException catch (error) {
-    runApp(_StartupErrorApp(message: error.message));
+    runApp(StartupErrorApp(themeMode: themeMode, message: error.message));
   } on FormatException catch (error) {
-    runApp(_StartupErrorApp(message: error.message));
+    runApp(StartupErrorApp(themeMode: themeMode, message: error.message));
   }
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key, required this.dependencies});
 
   final AppDependencies dependencies;
 
-  // This widget is the root of your application.
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  /// Criada uma vez: trocar o tema reconstrói o [MaterialApp], e a sessão já
+  /// pode ser outra.
+  late final Widget _home = _initialScreen(widget.dependencies);
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Vet Plus',
-      theme: VetPlusTheme.light,
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      supportedLocales: const [Locale('pt', 'BR')],
-      locale: const Locale('pt', 'BR'),
-      home: _initialScreen(dependencies),
+    final appearance = widget.dependencies.appearance;
+    return ListenableBuilder(
+      listenable: appearance,
+      builder: (context, _) =>
+          _VetPlusApp(themeMode: appearance.mode, home: _home),
     );
   }
 
@@ -102,15 +113,48 @@ class MyApp extends StatelessWidget {
   }
 }
 
-class _StartupErrorApp extends StatelessWidget {
-  const _StartupErrorApp({required this.message});
+/// Tela mostrada quando o armazenamento local não abre.
+class StartupErrorApp extends StatelessWidget {
+  const StartupErrorApp({
+    required this.themeMode,
+    required this.message,
+    super.key,
+  });
 
+  final ThemeMode themeMode;
   final String message;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => _VetPlusApp(
+    themeMode: themeMode,
     home: Scaffold(
       body: SafeArea(child: Center(child: Text(message))),
     ),
+  );
+}
+
+class _VetPlusApp extends StatelessWidget {
+  const _VetPlusApp({required this.themeMode, required this.home});
+
+  final ThemeMode themeMode;
+  final Widget home;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'Vet Plus',
+    theme: VetPlusTheme.light,
+    darkTheme: VetPlusTheme.dark,
+    themeMode: themeMode,
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    supportedLocales: const [Locale('pt', 'BR')],
+    locale: const Locale('pt', 'BR'),
+    // Ícones da hora, da bateria e da navegação nas telas sem AppBar.
+    builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+      value: Theme.of(context).brightness == Brightness.dark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
+      child: child!,
+    ),
+    home: home,
   );
 }

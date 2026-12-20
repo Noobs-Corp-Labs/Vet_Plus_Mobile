@@ -22,6 +22,11 @@ import 'support/update_fakes.dart';
 
 /// Telas em 360 dp com fonte a 130%. Um overflow lança exceção no teste.
 void main() {
+  group('claro', () => _screens(VetPlusTheme.light));
+  group('escuro', () => _screens(VetPlusTheme.dark));
+}
+
+void _screens(ThemeData theme) {
   Future<void> pumpNarrow(
     WidgetTester tester,
     Widget home, {
@@ -34,7 +39,7 @@ void main() {
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     await tester.pumpWidget(
-      MaterialApp(theme: VetPlusTheme.light, home: home),
+      MaterialApp(theme: theme, home: home),
     );
     await tester.pumpAndSettle();
   }

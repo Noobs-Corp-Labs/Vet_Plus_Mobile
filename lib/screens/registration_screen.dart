@@ -7,7 +7,6 @@ import 'package:vet_plus/components/local_data_notice.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
 import 'package:vet_plus/screens/farm_registration_screen.dart';
 import 'package:vet_plus/services/app_dependencies.dart';
-import 'package:vet_plus/theme/vet_plus_theme.dart';
 import 'package:vet_plus/utils/form_validators.dart';
 
 class RegistrationScreen extends StatefulWidget {
@@ -73,18 +72,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final scaffold = _buildScaffold(context);
-    // Os componentes lêem `VetPlusTokens` via `Theme.of(context).extension` com
-    // null-check. Em teste a tela é montada sob um MaterialApp sem o tema do
-    // app, então injetamos os tokens só quando ausentes (tema real intocado).
-    if (Theme.of(context).extension<VetPlusTokens>() != null) {
-      return scaffold;
-    }
-    return Theme(data: VetPlusTheme.light, child: scaffold);
-  }
-
-  Widget _buildScaffold(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('Criar conta'),
       leading: IconButton(

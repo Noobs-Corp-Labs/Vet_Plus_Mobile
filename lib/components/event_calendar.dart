@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/models/event.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
+import 'package:vet_plus/utils/event_types.dart';
 
 /// Calendário mensal controlado do detalhe do animal (mock 09).
 ///
 /// Grade de 7 colunas com a semana começando no domingo. Dias de outros meses
-/// aparecem esmaecidos e não respondem ao toque. Cada dia do mês exibido que
-/// possua evento recebe um ponto na cor do tipo do primeiro evento do dia.
+/// aparecem esmaecidos e não respondem ao toque. Cada dia do mês exibido recebe
+/// um ponto por tipo de evento do dia, na ordem de [eventTypes] e na cor do tipo.
 ///
 /// Widget controlado: o mês exibido é sempre recebido via [displayedMonth]; a
 /// navegação entre meses é responsabilidade do chamador via [onPreviousMonth] e
@@ -36,26 +37,27 @@ class EventCalendar extends StatelessWidget {
   static DateTime _dateOnly(DateTime value) =>
       DateTime(value.year, value.month, value.day);
 
-  /// Índice do primeiro evento por dia do mês exibido, preservando a ordem da
-  /// lista recebida (múltiplos eventos → o primeiro define a cor do ponto).
-  Map<int, Event> _eventsByDay() {
-    final byDay = <int, Event>{};
+  /// Tipos de evento de cada dia do mês exibido, sem repetição. Um tipo
+  /// desconhecido conta como `Geral`, que é como ele aparece na lista.
+  Map<int, Set<String>> _typesByDay() {
+    final known = {for (final type in eventTypes) type.value};
+    final byDay = <int, Set<String>>{};
     for (final event in events) {
       if (event.eventDate.year != displayedMonth.year ||
           event.eventDate.month != displayedMonth.month) {
         continue;
       }
-      byDay.putIfAbsent(event.eventDate.day, () => event);
+      byDay
+          .putIfAbsent(event.eventDate.day, () => {})
+          .add(known.contains(event.type) ? event.type : generalEventType);
     }
     return byDay;
   }
 
   @override
   Widget build(BuildContext context) {
-    final tokens =
-        Theme.of(context).extension<VetPlusTokens>() ??
-        VetPlusTheme.light.extension<VetPlusTokens>()!;
-    final eventsByDay = _eventsByDay();
+    final tokens = VetPlusTokens.of(context);
+    final typesByDay = _typesByDay();
     final today = _dateOnly(DateTime.now());
     final firstOfMonth = DateTime(displayedMonth.year, displayedMonth.month, 1);
     final daysInMonth = DateTime(
@@ -80,7 +82,7 @@ class EventCalendar extends StatelessWidget {
           Row(
             children: [
               for (var column = 0; column < 7; column++)
-                Expanded(child: _cell(tokens, leading, daysInMonth, today, eventsByDay, row, column)),
+                Expanded(child: _cell(tokens, leading, daysInMonth, today, typesByDay, row, column)),
             ],
           ),
       ],
@@ -95,7 +97,7 @@ class EventCalendar extends StatelessWidget {
           key: const Key('calendar-prev-month'),
           onPressed: onPreviousMonth,
           icon: const Icon(Icons.chevron_left),
-          color: tokens.brandDark,
+          color: tokens.strongText,
           tooltip: 'Mês anterior',
         ),
         Expanded(
@@ -105,7 +107,7 @@ class EventCalendar extends StatelessWidget {
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w700,
-              color: tokens.brandDark,
+              color: tokens.strongText,
               letterSpacing: 0.4,
             ),
           ),
@@ -114,7 +116,7 @@ class EventCalendar extends StatelessWidget {
           key: const Key('calendar-next-month'),
           onPressed: onNextMonth,
           icon: const Icon(Icons.chevron_right),
-          color: tokens.brandDark,
+          color: tokens.strongText,
           tooltip: 'Próximo mês',
         ),
       ],
@@ -149,7 +151,7 @@ class EventCalendar extends StatelessWidget {
     int leading,
     int daysInMonth,
     DateTime today,
-    Map<int, Event> eventsByDay,
+    Map<int, Set<String>> typesByDay,
     int row,
     int column,
   ) {
@@ -189,12 +191,12 @@ class EventCalendar extends StatelessWidget {
         day.year == today.year &&
         day.month == today.month &&
         day.day == today.day;
-    final event = eventsByDay[dayNumber];
-    final hasEvent = event != null;
-    final dotColor = hasEvent
-        ? (tokens.eventTypeVisuals[event.type]?.foreground ??
-              tokens.eventTypeVisuals['Geral']!.foreground)
-        : null;
+    final dayTypes = typesByDay[dayNumber] ?? const {};
+    final types = [
+      for (final type in eventTypes)
+        if (dayTypes.contains(type.value)) type,
+    ];
+    final hasEvent = types.isNotEmpty;
     final tappable = hasEvent && onDayTap != null;
 
     final content = Column(
@@ -212,42 +214,69 @@ class EventCalendar extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               fontWeight: hasEvent || isToday ? FontWeight.w700 : FontWeight.w500,
-              color: isToday ? tokens.onHighlight : tokens.brandDark,
+              color: isToday ? tokens.onHighlight : tokens.strongText,
             ),
           ),
         ),
         SizedBox(
           height: 8,
-          child: dotColor == null
-              ? null
-              : Container(
-                  key: Key(
-                    'calendar-dot-'
-                    '${displayedMonth.year.toString().padLeft(4, '0')}-'
-                    '${displayedMonth.month.toString().padLeft(2, '0')}-'
-                    '${dayNumber.toString().padLeft(2, '0')}',
-                  ),
-                  height: 6,
-                  width: 6,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: dotColor,
-                  ),
-                ),
+          child: hasEvent ? _dots(tokens, day, types) : null,
         ),
       ],
     );
-
-    if (!tappable) {
-      return SizedBox(height: _cellHeight, child: content);
-    }
-
-    return SizedBox(
+    final cell = SizedBox(
       height: _cellHeight,
-      child: InkWell(
-        onTap: () => onDayTap!(day),
-        borderRadius: BorderRadius.circular(8),
-        child: content,
+      child: tappable
+          ? InkWell(
+              onTap: () => onDayTap!(day),
+              borderRadius: BorderRadius.circular(8),
+              child: content,
+            )
+          : content,
+    );
+    if (!hasEvent) return cell;
+
+    // Para quem ouve a tela, os pontos viram os nomes dos tipos.
+    return Semantics(
+      label: [
+        '$dayNumber',
+        for (final type in types) type.value,
+      ].join(', '),
+      button: tappable,
+      onTap: tappable ? () => onDayTap!(day) : null,
+      excludeSemantics: true,
+      child: cell,
+    );
+  }
+
+  Widget _dots(
+    VetPlusTokens tokens,
+    DateTime day,
+    List<({String value, String slug})> types,
+  ) {
+    final key =
+        'calendar-dot-'
+        '${day.year.toString().padLeft(4, '0')}-'
+        '${day.month.toString().padLeft(2, '0')}-'
+        '${day.day.toString().padLeft(2, '0')}';
+    // Com todos os tipos em tela estreita, os pontos encolhem para caber.
+    return FittedBox(
+      key: Key(key),
+      fit: BoxFit.scaleDown,
+      child: Row(
+        spacing: 2,
+        children: [
+          for (final type in types)
+            Container(
+              key: Key('$key-${type.slug}'),
+              height: 6,
+              width: 6,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: tokens.eventVisual(type.value).foreground,
+              ),
+            ),
+        ],
       ),
     );
   }

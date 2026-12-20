@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../components/discard_guard.dart';
+import '../components/event_type_chip.dart';
 import '../components/local_data_notice.dart';
 import '../components/vet_date_field.dart';
 import '../components/vet_primary_button.dart';
@@ -10,6 +11,7 @@ import '../models/animal.dart';
 import '../models/event.dart';
 import '../providers/event_provider.dart';
 import '../theme/vet_plus_theme.dart';
+import '../utils/event_types.dart';
 
 /// Abre a folha de registro de evento (mock 11).
 ///
@@ -35,30 +37,6 @@ Future<void> showEventRegisterSheet(
         EventRegisterSheet(animal: animal, provider: provider),
   );
 }
-
-/// Tipos de evento na ordem do mock 11, com o rótulo exibido.
-///
-/// O valor cru (`'Nutricional'`, ...) é o que vai para o Firestore e para o
-/// filtro do provider; o rótulo é apenas apresentação.
-const List<({String value, String label, Key chipKey})> _eventTypes = [
-  (
-    value: 'Nutricional',
-    label: 'Nutricional',
-    chipKey: Key('event-type-chip-nutricional'),
-  ),
-  (
-    value: 'Reprodutivo',
-    label: 'Reprodutivo',
-    chipKey: Key('event-type-chip-reprodutivo'),
-  ),
-  (value: 'Saúde', label: 'Saúde', chipKey: Key('event-type-chip-saude')),
-  (
-    value: 'Performance',
-    label: 'Performance',
-    chipKey: Key('event-type-chip-performance'),
-  ),
-  (value: 'Geral', label: 'Geral', chipKey: Key('event-type-chip-geral')),
-];
 
 /// Folha de registro de evento (mock 11).
 ///
@@ -160,7 +138,7 @@ class _EventRegisterSheetState extends State<EventRegisterSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final tokens = theme.extension<VetPlusTokens>()!;
+    final tokens = VetPlusTokens.of(context);
     final media = MediaQuery.of(context);
     final now = DateUtils.dateOnly(DateTime.now());
 
@@ -198,18 +176,15 @@ class _EventRegisterSheetState extends State<EventRegisterSheet> {
                       spacing: tokens.spacingSm,
                       runSpacing: tokens.spacingSm,
                       children: [
-                        for (final type in _eventTypes)
-                          ChoiceChip(
-                            key: type.chipKey,
-                            label: Text(type.label),
+                        for (final type in registrableEventTypes)
+                          EventTypeChip(
+                            key: Key('event-type-chip-${type.slug}'),
+                            type: type.value,
                             selected: _selectedType == type.value,
-                            // Alvo de toque >= 48dp (constituicao VIII).
-                            materialTapTargetSize: MaterialTapTargetSize.padded,
-                            onSelected: (_) =>
-                                setState(() {
-                                  _selectedType = type.value;
-                                  _typeMissing = false;
-                                }),
+                            onSelected: () => setState(() {
+                              _selectedType = type.value;
+                              _typeMissing = false;
+                            }),
                           ),
                       ],
                     ),

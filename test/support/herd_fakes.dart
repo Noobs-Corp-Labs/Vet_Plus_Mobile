@@ -163,6 +163,7 @@ class HerdTestHarness {
       farms: base.farms,
       localProfiles: base.localProfiles,
       auth: base.auth,
+      appearance: base.appearance,
       herd: services,
     );
   }

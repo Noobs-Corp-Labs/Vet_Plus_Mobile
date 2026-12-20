@@ -13,6 +13,8 @@ import 'package:vet_plus/services/auth_service.dart';
 import 'package:vet_plus/services/password_hasher.dart';
 import 'package:vet_plus/services/session_storage.dart';
 
+import 'appearance_fakes.dart';
+
 /// Repositórios em memória compartilhados pelos testes das telas de acesso.
 ///
 /// Usa `noSuchMethod` para tolerar membros da interface não exercitados pelos
@@ -206,6 +208,7 @@ class AuthTestHarness {
       localProfiles: fakeProfiles,
       animalStatuses: null,
       auth: controller,
+      appearance: fakeAppearance(themePreferences),
     );
   }
 
@@ -218,6 +221,7 @@ class AuthTestHarness {
   final FakeAnimalRepository fakeAnimals = FakeAnimalRepository();
   final FakeBreedRepository fakeBreeds = FakeBreedRepository();
   final FakeEventRepository fakeEvents = FakeEventRepository();
+  final FakeThemePreferences themePreferences = FakeThemePreferences();
 
   late final AuthService authService;
   late final SessionController controller;

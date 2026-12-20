@@ -1,5 +1,5 @@
-/* Cores, raios e espaços de lib/theme/vet_plus_theme.dart, conferidos em
-   tests/test_style.py. O tema escuro é definido na spec 010, contracts/site.md. */
+/* Cores, raios e espaços de lib/theme/vet_plus_theme.dart, nos temas claro e
+   escuro, conferidos em tests/test_style.py. */
 :root {
   color-scheme: light dark;
   --background: #F6F8F5;

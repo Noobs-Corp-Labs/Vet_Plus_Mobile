@@ -26,7 +26,7 @@ class VetPrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final tokens = theme.extension<VetPlusTokens>()!;
+    final tokens = VetPlusTokens.of(context);
 
     return FilledButton(
       onPressed: loading ? null : onPressed,

@@ -23,8 +23,8 @@ class EventTypeBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = _tokensOf(context);
-    final visual = tokens.eventTypeVisuals[typeId] ?? _fallbackVisual(tokens);
+    final tokens = VetPlusTokens.of(context);
+    final visual = tokens.eventVisual(typeId);
 
     final circle = Container(
       width: 40,
@@ -59,19 +59,3 @@ class EventTypeBadge extends StatelessWidget {
     );
   }
 }
-
-/// Visual de fallback (`data-model.md` §4): o mesmo do tipo `Geral`, lido dos
-/// tokens para não duplicar literais.
-EventVisual _fallbackVisual(VetPlusTokens tokens) =>
-    tokens.eventTypeVisuals['Geral'] ??
-    const EventVisual(
-      background: Color(0xFFE6E6E4),
-      foreground: Color(0xFF3F3F3D),
-      icon: Icons.list,
-    );
-
-/// Tokens do tema corrente, com fallback para o tema do app quando o host
-/// monta o widget sem [VetPlusTokens] (mesmo padrão de `status_chip.dart`).
-VetPlusTokens _tokensOf(BuildContext context) =>
-    Theme.of(context).extension<VetPlusTokens>() ??
-    VetPlusTheme.light.extension<VetPlusTokens>()!;

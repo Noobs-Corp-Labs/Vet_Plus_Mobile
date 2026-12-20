@@ -43,7 +43,7 @@ class VetDropdownField<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final tokens = theme.extension<VetPlusTokens>()!;
+    final tokens = VetPlusTokens.of(context);
     final radius = BorderRadius.circular(tokens.radiusField);
 
     // Sem `alignedDropdown`, o menu abre mais largo que o campo e encosta na

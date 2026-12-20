@@ -20,7 +20,7 @@ class AnimalSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = _tokensOf(context);
+    final tokens = VetPlusTokens.of(context);
     final textTheme = Theme.of(context).textTheme;
     final initial = animal.name.isEmpty
         ? ''
@@ -29,7 +29,7 @@ class AnimalSummaryCard extends StatelessWidget {
     return Container(
       key: key ?? const Key('animal-summary-card'),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(tokens.radiusCard),
       ),
       padding: EdgeInsets.all(tokens.spacingMd),
@@ -154,9 +154,3 @@ class AnimalSummaryCard extends StatelessWidget {
       '${value.day.toString().padLeft(2, '0')}/'
       '${value.month.toString().padLeft(2, '0')}/${value.year.toString().padLeft(4, '0')}';
 }
-
-/// Tokens do tema corrente, com fallback para o tema do app quando o host monta
-/// o widget sem [VetPlusTokens] (mesmo padrão de `status_chip.dart`).
-VetPlusTokens _tokensOf(BuildContext context) =>
-    Theme.of(context).extension<VetPlusTokens>() ??
-    VetPlusTheme.light.extension<VetPlusTokens>()!;
