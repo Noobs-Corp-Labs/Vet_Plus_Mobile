@@ -50,14 +50,26 @@ escrita no repositório consegue usá-la, então dê esse acesso só a quem conf
 Para ensaiar sem criar release: **Actions → Release Android → Run workflow**, na
 `master`. O APK fica disponível na execução por 7 dias.
 
+## Site (uma única vez)
+
+O workflow `site.yaml` publica <https://noobs-corp-labs.github.io/Vet_Plus_Mobile/>.
+
+1. Em **Settings → Pages → Build and deployment**, em **Source**, escolha
+   **GitHub Actions**.
+2. Em **Settings → Environments → github-pages → Deployment branches and tags**,
+   adicione a tag `*.*.*`. Sem isso, publicar uma release não atualiza o site.
+
 ## A cada versão
 
 1. Em um PR, suba `version` no `pubspec.yaml`. O número depois do `+` precisa
-   sempre aumentar (ex.: `1.0.0+4` → `1.0.1+5`).
+   sempre aumentar (ex.: `1.0.0+4` → `1.0.1+5`). Crie `release-notes/<versão>.md`
+   com o que mudou, em itens (`- `), para quem usa o app: o texto aparece no site
+   e no aviso de atualização.
 2. Depois do merge, crie a tag na `master`, igual à versão e sem "v":
    `git tag -a 1.0.1 -m "Vet Plus 1.0.1"` e `git push origin 1.0.1`.
 3. O GitHub roda os testes, gera o APK assinado e cria a release como rascunho.
-   Revise o texto e publique.
+   Revise o texto, sem apagar a linha do SHA-256, e publique. Em alguns minutos,
+   o site e o aviso dentro do app passam a oferecer a versão.
 4. Baixe o APK e instale por cima do app atual, sem desinstalar:
    `adb install -r vet-plus-1.0.1.apk`.
 

@@ -7,10 +7,12 @@ import io.flutter.embedding.engine.FlutterEngine
 
 class MainActivity : FlutterActivity() {
     private lateinit var herdFiles: HerdFileChannel
+    private lateinit var appUpdate: AppUpdateChannel
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         herdFiles = HerdFileChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        appUpdate = AppUpdateChannel(this, flutterEngine.dartExecutor.binaryMessenger)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -29,13 +31,16 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (!herdFiles.onActivityResult(requestCode, resultCode, data)) {
+        if (!herdFiles.onActivityResult(requestCode, resultCode, data) &&
+            !appUpdate.onActivityResult(requestCode)
+        ) {
             super.onActivityResult(requestCode, resultCode, data)
         }
     }
 
     override fun onDestroy() {
         herdFiles.dispose()
+        appUpdate.dispose()
         super.onDestroy()
     }
 }

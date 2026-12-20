@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,7 +19,11 @@ Future<void> main() async {
   try {
     await Firebase.initializeApp();
     final firestore = FirebaseFirestore.instance;
+    // Para o Firestore, tudo que é gravado aqui está pendente de envio. Sem um
+    // servidor no endereço, o rebanho não sai do aparelho nem se a rede dele
+    // for ligada por engano (spec 010, research D8).
     firestore.settings = const Settings(
+      host: '127.0.0.1:9',
       persistenceEnabled: true,
       cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
     );
@@ -27,6 +33,8 @@ Future<void> main() async {
     await dependencies.auth.loadInitial();
     await dependencies.herd?.incoming.start();
     runApp(MyApp(dependencies: dependencies));
+    // Ninguém espera: a primeira tela não depende da internet.
+    unawaited(dependencies.update?.check());
   } on FirebaseException catch (error) {
     runApp(
       _StartupErrorApp(

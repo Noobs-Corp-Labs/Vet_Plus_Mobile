@@ -3,10 +3,13 @@ import 'dart:async';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/local_data_notice.dart';
+import 'package:vet_plus/components/update_offer.dart';
+import 'package:vet_plus/components/update_progress_bar.dart';
 import 'package:vet_plus/components/vet_primary_button.dart';
 import 'package:vet_plus/components/vet_secondary_button.dart';
 import 'package:vet_plus/models/auth_state.dart';
 import 'package:vet_plus/providers/animal_provider.dart';
+import 'package:vet_plus/providers/app_update_controller.dart';
 import 'package:vet_plus/repositories/herd_repository.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
 import 'package:vet_plus/screens/animal_list_screen.dart';
@@ -44,6 +47,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String? _version;
   HerdSyncStatus? _herdStatus;
   String? _herdError;
+
+  /// Se a pessoa procurou atualização nesta visita ao perfil.
+  bool _updateAsked = false;
 
   @override
   void initState() {
@@ -217,6 +223,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 style: theme.textTheme.bodySmall,
               ),
             ],
+            if (widget.dependencies.update case final update?)
+              ListenableBuilder(
+                listenable: update,
+                builder: (context, _) => _buildUpdate(context, update),
+              ),
             const SizedBox(height: 32),
             if (widget.dependencies.herd case final herd?)
               ..._buildHerdActions(context, herd),
@@ -228,6 +239,57 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _checkUpdate(AppUpdateController update) async {
+    setState(() => _updateAsked = true);
+    await update.check(asked: true);
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    if (update.stage == UpdateStage.available) {
+      await showUpdateOffer(context, widget.dependencies);
+    }
+  }
+
+  Widget _buildUpdate(BuildContext context, AppUpdateController update) {
+    if (update.isUpdating || update.stage == UpdateStage.failed) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: UpdateProgressBar(controller: update),
+      );
+    }
+    // Sem o pedido da pessoa, a procura feita ao abrir o app é silenciosa.
+    final stage = _updateAsked ? update.stage : UpdateStage.idle;
+    final checking = stage == UpdateStage.checking;
+    final status = switch (stage) {
+      UpdateStage.upToDate => 'Você já tem a versão mais nova.',
+      UpdateStage.checkFailed =>
+        'Não foi possível procurar agora. Confira a internet e tente de novo.',
+      _ => null,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 8),
+        VetSecondaryButton(
+          key: const Key('profile-check-update'),
+          label: checking ? 'PROCURANDO…' : 'PROCURAR ATUALIZAÇÃO',
+          onPressed: checking || _submitting
+              ? null
+              : () => _checkUpdate(update),
+        ),
+        if (status != null) ...[
+          const SizedBox(height: 8),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              status,
+              key: const Key('profile-update-status'),
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
+        ],
+      ],
     );
   }
 

@@ -39,6 +39,10 @@ jobs:
             echo "::error::A tag é $GITHUB_REF_NAME, mas o pubspec.yaml diz $version."
             exit 1
           fi
+          if ! grep -q '^- ' "release-notes/$version.md"; then
+            echo "::error::Falta release-notes/$version.md, com os itens do que mudou."
+            exit 1
+          fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -107,8 +111,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # O site e o app mostram os itens antes do primeiro título e conferem
+          # o SHA-256 (site/build.py). As notas geradas entram depois.
+          {
+            cat "release-notes/$VERSION.md"
+            printf '\nSHA-256 do APK: `%s`\n' "$APK_SHA256"
+          } > "$RUNNER_TEMP/notes.md"
           gh release create "$GITHUB_REF_NAME" "$APK" \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag --draft --generate-notes \
             --title "Vet Plus $VERSION" \
-            --notes "SHA-256 do APK: \`$APK_SHA256\`"
+            --notes-file "$RUNNER_TEMP/notes.md"

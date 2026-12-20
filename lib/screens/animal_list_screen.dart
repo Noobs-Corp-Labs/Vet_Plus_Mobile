@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/async_state_panel.dart';
 import 'package:vet_plus/components/animal_summary_card.dart';
+import 'package:vet_plus/components/update_offer.dart';
+import 'package:vet_plus/components/update_progress_bar.dart';
 import 'package:vet_plus/components/vet_text_field.dart';
 import 'package:vet_plus/models/animal.dart';
 import 'package:vet_plus/providers/animal_provider.dart';
@@ -177,6 +179,8 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
               onToggleFilters: _toggleFilters,
             ),
           ),
+          if (widget.dependencies.update case final update?)
+            UpdateProgressBar(controller: update),
           Expanded(
             child: AnimatedBuilder(
               animation: widget.provider,
@@ -197,7 +201,7 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
     );
     return IncomingFileOpener(
       dependencies: widget.dependencies,
-      child: scaffold,
+      child: UpdateOffer(dependencies: widget.dependencies, child: scaffold),
     );
   }
 

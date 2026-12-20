@@ -10,12 +10,15 @@ import 'package:vet_plus/screens/animal_list_screen.dart';
 import 'package:vet_plus/screens/herd_export_screen.dart';
 import 'package:vet_plus/screens/herd_import_screen.dart';
 import 'package:vet_plus/screens/login_screen.dart';
+import 'package:vet_plus/screens/profile_screen.dart';
+import 'package:vet_plus/services/app_update/app_update.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
 
 import 'support/app_pump.dart';
 import 'support/auth_test_doubles.dart';
 import 'support/herd_fakes.dart';
 import 'support/herd_samples.dart';
+import 'support/update_fakes.dart';
 
 /// Telas em 360 dp com fonte a 130%. Um overflow lança exceção no teste.
 void main() {
@@ -126,6 +129,50 @@ void main() {
       find.byKey(const Key('conflict-description-file')),
       findsOneWidget,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('oferta, autorização, download e erro da atualização', (
+    tester,
+  ) async {
+    final harness = HerdTestHarness();
+    await harness.auth.loadInitial();
+    final update = UpdateTestHarness()..installer.allowed = false;
+    update.source.published = publishedVersion(
+      '1.12.10',
+      notes: List.filled(4, 'Uma explicação comprida do que mudou no app.'),
+    );
+    final dependencies = update.addTo(harness.dependencies);
+    await update.controller.check();
+    await pumpNarrow(
+      tester,
+      AnimalListScreen(
+        provider: AnimalProvider(
+          animals: dependencies.animals,
+          breeds: dependencies.breeds,
+        ),
+        dependencies: dependencies,
+      ),
+    );
+    expect(find.byKey(const Key('update-export-hint')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const Key('update-accept')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('update-permission')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const Key('update-permission-open')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('update-progress')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    update.downloader.fail(UpdateError.corrupt);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('update-error')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await pumpNarrow(tester, ProfileScreen(dependencies: dependencies));
     expect(tester.takeException(), isNull);
   });
 
