@@ -17,7 +17,11 @@ Future<void> main() async {
   try {
     await Firebase.initializeApp();
     final firestore = FirebaseFirestore.instance;
+    // Para o Firestore, tudo que é gravado aqui está pendente de envio. Sem um
+    // servidor no endereço, o rebanho não sai do aparelho nem se a rede dele
+    // for ligada por engano (spec 010, research D8).
     firestore.settings = const Settings(
+      host: '127.0.0.1:9',
       persistenceEnabled: true,
       cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
     );
