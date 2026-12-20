@@ -188,7 +188,7 @@ class _OfferDialogState extends State<_OfferDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = Theme.of(context).extension<VetPlusTokens>()!;
+    final tokens = VetPlusTokens.of(context);
     final megabytes = (_version.size / (1024 * 1024)).ceil();
 
     return AlertDialog(
@@ -323,7 +323,7 @@ class _InstallDialogState extends State<_InstallDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = Theme.of(context).extension<VetPlusTokens>()!;
+    final tokens = VetPlusTokens.of(context);
     return PopScope(
       canPop: false,
       child: AlertDialog(

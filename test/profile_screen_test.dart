@@ -22,6 +22,7 @@ import 'package:vet_plus/services/session_storage.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
 import 'package:vet_plus/utils/date_text.dart';
 
+import 'support/appearance_fakes.dart';
 import 'support/app_pump.dart';
 import 'support/herd_fakes.dart';
 import 'support/herd_samples.dart';
@@ -157,6 +158,7 @@ AppDependencies _buildHarness({
     localProfiles: _FakeProfiles(profiles),
     animalStatuses: _ThrowingStatuses(),
     auth: controller,
+    appearance: fakeAppearance(),
   );
   return dependencies;
 }
@@ -347,6 +349,29 @@ void main() {
       await tester.tapKey('profile-undo-import');
       await tester.tapKey('undo-confirm');
       expect(find.text('Não deu.'), findsOneWidget);
+    });
+
+    testWidgets('a aparência é gravada no toque', (tester) async {
+      await pump(tester);
+      final appearance = harness.dependencies.appearance;
+      expect(appearance.mode, ThemeMode.system);
+      await tester.tapKey('profile-theme-dark');
+      expect(appearance.mode, ThemeMode.dark);
+      expect(find.byKey(const Key('profile-theme-error')), findsNothing);
+    });
+
+    testWidgets('falha ao gravar a aparência volta e avisa', (tester) async {
+      harness.auth.themePreferences.fails = true;
+      await pump(tester);
+      await tester.tapKey('profile-theme-dark');
+      // A gravação segue fora do relógio simulado do teste.
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      expect(harness.dependencies.appearance.mode, ThemeMode.system);
+      expect(
+        find.text('Não foi possível salvar a aparência. Tente de novo.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('IMPORTAR ARQUIVO abre a importação', (tester) async {

@@ -14,7 +14,6 @@ import 'package:vet_plus/screens/animal_events_screen.dart';
 import 'package:vet_plus/screens/create_animal_screen.dart';
 import 'package:vet_plus/screens/event_register_sheet.dart';
 import 'package:vet_plus/services/app_dependencies.dart';
-import 'package:vet_plus/theme/vet_plus_theme.dart';
 import 'package:vet_plus/utils/animal_age.dart';
 
 class AnimalDetailScreen extends StatefulWidget {
@@ -101,19 +100,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final scaffold = _buildScaffold(context);
-    // Os componentes do tema (StatusChip, VetSecondaryButton) lêem
-    // `VetPlusTokens` via `Theme.of(context).extension`. Em teste a tela é
-    // montada sob um MaterialApp sem o tema do app, então injetamos os tokens
-    // só quando ausentes (tema real do host intocado) — padrão de T017.
-    if (Theme.of(context).extension<VetPlusTokens>() != null) {
-      return scaffold;
-    }
-    return Theme(data: VetPlusTheme.light, child: scaffold);
-  }
-
-  Widget _buildScaffold(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(
         _animal.name,

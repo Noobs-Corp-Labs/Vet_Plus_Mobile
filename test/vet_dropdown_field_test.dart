@@ -4,7 +4,7 @@ import 'package:vet_plus/components/vet_dropdown_field.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
 
 const _hint = Color(0xFF6B6B6B);
-const _fieldBorder = Color(0xFF91A79A);
+const _fieldBorder = Color(0xFF7A9184);
 const _focusBorder = Color(0xFF1F6B49);
 
 const List<DropdownMenuItem<String>> _items = <DropdownMenuItem<String>>[

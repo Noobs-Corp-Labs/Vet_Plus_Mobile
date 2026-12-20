@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/models/breed.dart';
 
-import '../theme/vet_plus_theme.dart';
 import 'vet_dropdown_field.dart';
 
 /// Seletor de raça: delega ao [VetDropdownField] para herdar a identidade
@@ -25,7 +24,7 @@ class BreedSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dropdown = VetDropdownField<String>(
+    return VetDropdownField<String>(
       label: 'Raça',
       fieldKey: const Key('breed-selector'),
       value: value,
@@ -40,13 +39,5 @@ class BreedSelector extends StatelessWidget {
       onChanged: onChanged,
       validator: validator,
     );
-
-    // `VetDropdownField` exige `VetPlusTokens` do tema corrente (`!`). Quando o
-    // host monta sem o tema do app (ex.: teste com `MaterialApp` puro), aplica
-    // o tema padrão só em volta do campo — mesmo fallback de `status_chip.dart`.
-    if (Theme.of(context).extension<VetPlusTokens>() != null) {
-      return dropdown;
-    }
-    return Theme(data: VetPlusTheme.light, child: dropdown);
   }
 }

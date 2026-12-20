@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vet_plus/theme/vet_plus_theme.dart';
 import 'package:vet_plus/models/auth_state.dart';
 import 'package:vet_plus/models/user.dart';
 import 'package:vet_plus/screens/farm_registration_screen.dart';
@@ -24,7 +25,7 @@ Future<void> _pumpRegistration(
   AuthTestHarness harness,
 ) async {
   await tester.pumpWidget(
-    MaterialApp(home: RegistrationScreen(dependencies: harness.dependencies)),
+    MaterialApp(theme: VetPlusTheme.light, home: RegistrationScreen(dependencies: harness.dependencies)),
   );
 }
 

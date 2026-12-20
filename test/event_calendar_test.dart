@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/event_calendar.dart';
 import 'package:vet_plus/models/event.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
+import 'package:vet_plus/utils/event_types.dart';
 
 Event _event({
   required String id,
@@ -176,35 +177,94 @@ void main() {
     expect(next, 1);
   });
 
-  testWidgets('múltiplos eventos no dia usam a cor do primeiro', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(800, 1800);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
+  group('pontos do dia', () {
     final day = DateTime(2026, 12, 10);
-    final tokens = VetPlusTheme.light.extension<VetPlusTokens>()!;
 
-    await tester.pumpWidget(
-      harness(
-        events: [
-          _event(id: 'e1', type: 'Reprodutivo', date: day),
-          _event(id: 'e2', type: 'Saúde', date: day),
-        ],
-        displayedMonth: DateTime(2026, 12, 15),
-      ),
-    );
+    List<String> dots(WidgetTester tester) => [
+      for (final element in find.byType(Container).evaluate())
+        if (element.widget.key case ValueKey<String>(:final value)
+            when value.startsWith('calendar-dot-2026-12-10-'))
+          value.substring('calendar-dot-2026-12-10-'.length),
+    ];
 
-    final dot = tester.widget<Container>(
-      find.byKey(const Key('calendar-dot-2026-12-10')),
-    );
-    final decoration = dot.decoration as BoxDecoration;
-    expect(decoration.color, tokens.eventTypeVisuals['Reprodutivo']!.foreground);
-    expect(
-      decoration.color,
-      isNot(tokens.eventTypeVisuals['Saúde']!.foreground),
-    );
+    testWidgets('um por tipo, na ordem e na cor dos tipos', (tester) async {
+      await tester.pumpWidget(
+        harness(
+          events: [
+            _event(id: 'e1', type: 'Saúde', date: day),
+            _event(id: 'e2', type: 'Nutricional', date: day),
+            _event(id: 'e3', type: 'Saúde', date: day),
+          ],
+          displayedMonth: day,
+        ),
+      );
+
+      expect(dots(tester), ['nutricional', 'saude']);
+      final tokens = VetPlusTheme.light.extension<VetPlusTokens>()!;
+      final dot = tester.widget<Container>(
+        find.byKey(const Key('calendar-dot-2026-12-10-saude')),
+      );
+      expect(
+        (dot.decoration! as BoxDecoration).color,
+        tokens.eventTypeVisuals['Saúde']!.foreground,
+      );
+    });
+
+    testWidgets('tipo desconhecido conta como Geral, sem repetir', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        harness(
+          events: [
+            _event(id: 'e1', type: 'Geral', date: day),
+            _event(id: 'e2', type: 'Outro', date: day),
+          ],
+          displayedMonth: day,
+        ),
+      );
+      expect(dots(tester), ['geral']);
+    });
+
+    testWidgets('os seis tipos cabem em tela estreita', (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        harness(
+          events: [
+            for (final type in eventTypes)
+              _event(id: type.slug, type: type.value, date: day),
+          ],
+          displayedMonth: day,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(dots(tester), hasLength(6));
+      final first = tester.getRect(
+        find.byKey(const Key('calendar-dot-2026-12-10-nutricional')),
+      );
+      final last = tester.getRect(
+        find.byKey(const Key('calendar-dot-2026-12-10-status')),
+      );
+      expect(last.right - first.left, lessThanOrEqualTo(320 / 7));
+    });
+
+    testWidgets('o leitor de tela ouve os tipos e pode abrir o dia', (
+      tester,
+    ) async {
+      final taps = <DateTime>[];
+      await tester.pumpWidget(
+        harness(
+          events: [
+            _event(id: 'e1', type: 'Saúde', date: day),
+            _event(id: 'e2', type: 'Nutricional', date: day),
+          ],
+          displayedMonth: day,
+          onDayTap: taps.add,
+        ),
+      );
+      tester.semantics.tap(find.semantics.byLabel('10, Nutricional, Saúde'));
+      expect(taps, [day]);
+    });
   });
 }

@@ -25,6 +25,8 @@ import 'package:vet_plus/services/password_hasher.dart';
 import 'package:vet_plus/services/session_storage.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
 
+import 'support/appearance_fakes.dart';
+
 const _breedId = '507f1f77bcf86cd799439011';
 
 /// Base das idades determinísticas do detalhe (mock 09).
@@ -290,6 +292,7 @@ AppDependencies _dependencies(_FakeRepositories repositories) {
     farms: farms,
     animalStatuses: repositories,
     auth: _auth(repositories, farms),
+    appearance: fakeAppearance(),
   );
 }
 
@@ -594,6 +597,7 @@ void main() {
     final repositories = _FakeRepositories();
     await tester.pumpWidget(
       MaterialApp(
+        theme: VetPlusTheme.light,
         home: AnimalDetailScreen(
           animal: _animal('animal-1'),
           provider: _provider(repositories),
@@ -731,6 +735,7 @@ void main() {
     final repositories = _FakeRepositories();
     await tester.pumpWidget(
       MaterialApp(
+        theme: VetPlusTheme.light,
         home: CreateAnimalScreen(
           provider: _provider(repositories),
           statusProvider: AnimalStatusProvider(repositories),

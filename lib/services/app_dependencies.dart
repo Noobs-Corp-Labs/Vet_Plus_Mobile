@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import '../providers/app_update_controller.dart';
+import '../providers/appearance_controller.dart';
 import '../providers/auth_provider.dart';
 import '../repositories/farm_repository.dart';
 import '../repositories/firestore_herd_repository.dart';
@@ -9,10 +10,12 @@ import '../repositories/firestore_vet_plus_repository.dart';
 import '../repositories/local_profile_repository.dart';
 import '../repositories/vet_plus_repository.dart';
 import '../utils/app_info.dart';
+import 'android_system_theme.dart';
 import 'app_update/android_app_installer.dart';
 import 'app_update/firestore_update_preferences.dart';
 import 'app_update/http_update_source.dart';
 import 'auth_service.dart';
+import 'firestore_theme_preferences.dart';
 import 'herd_file_gateway.dart';
 import 'herd_services.dart';
 import 'password_hasher.dart';
@@ -26,6 +29,7 @@ class AppDependencies {
     required this.events,
     required this.farms,
     required this.auth,
+    required this.appearance,
     this.localProfiles,
     this.animalStatuses,
     this.herd,
@@ -66,6 +70,10 @@ class AppDependencies {
         files: AndroidHerdFileGateway(),
       ),
       auth: auth,
+      appearance: AppearanceController(
+        preferences: FirestoreThemePreferences(firestore),
+        system: AndroidSystemTheme(),
+      ),
       update: _update(firestore),
     );
   }
@@ -106,4 +114,5 @@ class AppDependencies {
   /// `null` quando este build não procura atualização.
   final AppUpdateController? update;
   final SessionController auth;
+  final AppearanceController appearance;
 }

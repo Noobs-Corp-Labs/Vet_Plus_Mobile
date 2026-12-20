@@ -20,7 +20,7 @@ class VetSecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = Theme.of(context).extension<VetPlusTokens>()!;
+    final tokens = VetPlusTokens.of(context);
     final textTheme = Theme.of(context).textTheme;
     final foreground = tokens.secondaryAction;
     final side = BorderSide(color: tokens.secondaryAction, width: 1);

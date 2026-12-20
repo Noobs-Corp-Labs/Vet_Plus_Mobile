@@ -9,7 +9,6 @@ import 'package:vet_plus/routes/incoming_file_opener.dart';
 import 'package:vet_plus/screens/animal_list_screen.dart';
 import 'package:vet_plus/screens/herd_import_screen.dart';
 import 'package:vet_plus/services/app_dependencies.dart';
-import 'package:vet_plus/theme/vet_plus_theme.dart';
 
 /// Etapa 2 do cadastro (mock 04): usuário criado, dados da fazenda.
 ///
@@ -99,17 +98,10 @@ class _FarmRegistrationScreenState extends State<FarmRegistrationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scaffold = IncomingFileOpener(
+    return IncomingFileOpener(
       dependencies: widget.dependencies,
       child: _buildScaffold(context),
     );
-    // Mesmo raciocínio de `registration_screen.dart`: em teste a tela pode ser
-    // montada sob um MaterialApp sem o tema do app; injeta os tokens só quando
-    // ausentes.
-    if (Theme.of(context).extension<VetPlusTokens>() != null) {
-      return scaffold;
-    }
-    return Theme(data: VetPlusTheme.light, child: scaffold);
   }
 
   Widget _buildScaffold(BuildContext context) => Scaffold(

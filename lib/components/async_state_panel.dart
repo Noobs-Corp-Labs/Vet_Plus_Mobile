@@ -47,18 +47,11 @@ class AsyncStatePanel extends StatelessWidget {
       AsyncStatePanelState.error => _buildError(context),
     };
 
-    // Os botões compartilhados (VetPrimaryButton/VetSecondaryButton) exigem
-    // `VetPlusTokens` no tema corrente. Telas montadas sem o tema do app
-    // (ex.: testes que só usam MaterialApp) quebrariam com `!`. Injeta os
-    // tokens localmente quando o host não os fornece.
-    return _withTokens(
-      context,
-      Center(
-        // Rola quando a área fica baixa (ex.: teclado aberto).
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: content,
-        ),
+    return Center(
+      // Rola quando a área fica baixa (ex.: teclado aberto).
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: content,
       ),
     );
   }
@@ -75,7 +68,7 @@ class AsyncStatePanel extends StatelessWidget {
   );
 
   Widget _buildSkeleton(BuildContext context) {
-    final tokens = _tokensOf(context);
+    final tokens = VetPlusTokens.of(context);
 
     return Column(
       key: const Key('async-state-skeleton'),
@@ -92,7 +85,7 @@ class AsyncStatePanel extends StatelessWidget {
   }
 
   Widget _buildEmpty(BuildContext context) {
-    final tokens = _tokensOf(context);
+    final tokens = VetPlusTokens.of(context);
     final textTheme = Theme.of(context).textTheme;
     final hasAction = emptyActionLabel != null && onEmptyAction != null;
 
@@ -143,7 +136,7 @@ class AsyncStatePanel extends StatelessWidget {
   }
 
   Widget _buildError(BuildContext context) {
-    final tokens = _tokensOf(context);
+    final tokens = VetPlusTokens.of(context);
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
 
@@ -161,9 +154,8 @@ class AsyncStatePanel extends StatelessWidget {
           Container(
             width: 80,
             height: 80,
-            decoration: const BoxDecoration(
-              // Cor do mock 07: não há token equivalente no tema.
-              color: Color(0xFFFBE4E1),
+            decoration: BoxDecoration(
+              color: tokens.errorCircle,
               shape: BoxShape.circle,
             ),
             child: Icon(Icons.error_outline, color: tokens.errorIcon, size: 40),
@@ -261,27 +253,4 @@ class _SkeletonCard extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Tokens do tema corrente, com fallback para o tema do app quando o host
-/// monta o widget sem [VetPlusTokens] (mesmo padrão de `status_chip.dart`).
-VetPlusTokens _tokensOf(BuildContext context) =>
-    Theme.of(context).extension<VetPlusTokens>() ??
-    VetPlusTheme.light.extension<VetPlusTokens>()!;
-
-/// Garante que [VetPlusTokens] esteja disponível para os descendentes.
-///
-/// Se o tema corrente já os expõe, devolve [child] sem envolver (nenhum
-/// rebuild extra). Caso contrário, usa o tema do app como fonte dos tokens.
-Widget _withTokens(BuildContext context, Widget child) {
-  final theme = Theme.of(context);
-  if (theme.extension<VetPlusTokens>() != null) {
-    return child;
-  }
-  return Theme(
-    data: theme.copyWith(
-      extensions: VetPlusTheme.light.extensions.values,
-    ),
-    child: child,
-  );
 }

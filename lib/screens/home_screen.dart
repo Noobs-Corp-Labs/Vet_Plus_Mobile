@@ -64,7 +64,7 @@ class _StatusScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = _tokensOf(context);
+    final tokens = VetPlusTokens.of(context);
 
     return Scaffold(
       body: Stack(
@@ -135,7 +135,7 @@ class _IncomingFileHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = _tokensOf(context);
+    final tokens = VetPlusTokens.of(context);
     return ListenableBuilder(
       listenable: incoming,
       builder: (context, _) => incoming.isWaiting
@@ -163,7 +163,7 @@ class _FirstOpenContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = _tokensOf(context);
+    final tokens = VetPlusTokens.of(context);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -198,7 +198,7 @@ class _BlockedContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = _tokensOf(context);
+    final tokens = VetPlusTokens.of(context);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -250,15 +250,6 @@ class _LocalDataCaption extends StatelessWidget {
     textAlign: TextAlign.center,
     style: Theme.of(
       context,
-    ).textTheme.bodySmall?.copyWith(color: _tokensOf(context).onHero),
+    ).textTheme.bodySmall?.copyWith(color: VetPlusTokens.of(context).onHero),
   );
 }
-
-/// Tokens do app a partir do tema corrente.
-///
-/// `HomeScreen` é montada fora de `MyApp` em testes que usam um `MaterialApp`
-/// puro (ex.: `local_profile_screen_test.dart`); nesse caso o tema não traz o
-/// [VetPlusTokens]. Cai no tema do app para que a tela não dependa do host.
-VetPlusTokens _tokensOf(BuildContext context) =>
-    Theme.of(context).extension<VetPlusTokens>() ??
-    VetPlusTheme.light.extension<VetPlusTokens>()!;

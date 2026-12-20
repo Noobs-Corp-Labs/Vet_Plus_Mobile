@@ -3,12 +3,13 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/async_state_panel.dart';
 import 'package:vet_plus/components/event_type_badge.dart';
+import 'package:vet_plus/components/event_type_chip.dart';
 import 'package:vet_plus/models/animal.dart';
 import 'package:vet_plus/models/event.dart';
 import 'package:vet_plus/providers/event_provider.dart';
-import 'package:vet_plus/theme/vet_plus_theme.dart';
 import 'package:vet_plus/utils/animal_status_display.dart';
 import 'package:vet_plus/utils/event_grouping.dart';
+import 'package:vet_plus/utils/event_types.dart';
 
 /// Lista de eventos do animal (mock 10).
 ///
@@ -40,16 +41,6 @@ class AnimalEventsScreen extends StatefulWidget {
 }
 
 class _AnimalEventsScreenState extends State<AnimalEventsScreen> {
-  /// Tipos crus exibidos nos chips (valor persistido → rótulo/rótulo curto).
-  static const _typeChips = <({String value, String label, String keySuffix})>[
-    (value: 'Nutricional', label: 'Nutricional', keySuffix: 'nutricional'),
-    (value: 'Reprodutivo', label: 'Reprodutivo', keySuffix: 'reprodutivo'),
-    (value: 'Saúde', label: 'Saúde', keySuffix: 'saude'),
-    (value: 'Performance', label: 'Performance', keySuffix: 'performance'),
-    (value: 'Geral', label: 'Geral', keySuffix: 'geral'),
-    (value: statusEventType, label: 'Status', keySuffix: 'status'),
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -62,18 +53,7 @@ class _AnimalEventsScreenState extends State<AnimalEventsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final scaffold = _buildScaffold(context);
-    // Os componentes lêem `VetPlusTokens` via `Theme.of(context).extension` com
-    // null-check. Em teste a tela é montada sob um MaterialApp sem o tema do
-    // app, então injetamos os tokens só quando ausentes (tema real intocado).
-    if (Theme.of(context).extension<VetPlusTokens>() != null) {
-      return scaffold;
-    }
-    return Theme(data: VetPlusTheme.light, child: scaffold);
-  }
-
-  Widget _buildScaffold(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: _buildTitle(context)),
     floatingActionButton: FloatingActionButton.extended(
       key: const Key('fab-new-event'),
@@ -129,18 +109,18 @@ class _AnimalEventsScreenState extends State<AnimalEventsScreen> {
       spacing: 8,
       runSpacing: 8,
       children: [
-        _TypeChip(
-          label: 'Todos',
-          chipKey: const Key('chip-type-todos'),
+        ChoiceChip(
+          key: const Key('chip-type-todos'),
+          label: const Text('Todos'),
           selected: provider.typeFilter == null,
-          onSelected: () => provider.typeFilter = null,
+          onSelected: (_) => provider.typeFilter = null,
         ),
-        for (final chip in _typeChips)
-          _TypeChip(
-            label: chip.label,
-            chipKey: Key('chip-type-${chip.keySuffix}'),
-            selected: provider.typeFilter == chip.value,
-            onSelected: () => provider.typeFilter = chip.value,
+        for (final type in eventTypes)
+          EventTypeChip(
+            key: Key('chip-type-${type.slug}'),
+            type: type.value,
+            selected: provider.typeFilter == type.value,
+            onSelected: () => provider.typeFilter = type.value,
           ),
       ],
     );
@@ -228,28 +208,6 @@ class _AnimalEventsScreenState extends State<AnimalEventsScreen> {
       '${value.day.toString().padLeft(2, '0')}/'
       '${value.month.toString().padLeft(2, '0')}/'
       '${value.year}';
-}
-
-class _TypeChip extends StatelessWidget {
-  const _TypeChip({
-    required this.label,
-    required this.chipKey,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final String label;
-  final Key chipKey;
-  final bool selected;
-  final VoidCallback onSelected;
-
-  @override
-  Widget build(BuildContext context) => ChoiceChip(
-    key: chipKey,
-    label: Text(label),
-    selected: selected,
-    onSelected: (_) => onSelected(),
-  );
 }
 
 class _EventCard extends StatelessWidget {

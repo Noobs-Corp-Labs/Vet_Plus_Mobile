@@ -34,7 +34,7 @@ class UpdateProgressBar extends StatelessWidget {
   );
 
   Widget _buildDownload(BuildContext context) {
-    final tokens = Theme.of(context).extension<VetPlusTokens>()!;
+    final tokens = VetPlusTokens.of(context);
     return _Strip(
       key: const Key('update-progress'),
       children: [
@@ -114,11 +114,11 @@ class _Strip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = Theme.of(context).extension<VetPlusTokens>()!;
+    final tokens = VetPlusTokens.of(context);
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         border: Border(bottom: BorderSide(color: tokens.fieldBorderSubtle)),
       ),
       padding: EdgeInsets.fromLTRB(

@@ -7,7 +7,6 @@ import 'package:vet_plus/models/auth_state.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
 import 'package:vet_plus/screens/home_screen.dart';
 import 'package:vet_plus/services/app_dependencies.dart';
-import 'package:vet_plus/theme/vet_plus_theme.dart';
 import 'package:vet_plus/utils/form_validators.dart';
 
 /// Tela de migração (FR-015): perfil gravado pela versão anterior, sem senha.
@@ -81,18 +80,7 @@ class _DefinePasswordScreenState extends State<DefinePasswordScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final scaffold = _buildScaffold(context);
-    // Mesmo raciocínio de `registration_screen.dart`: em teste a tela pode ser
-    // montada sob um MaterialApp sem o tema do app; injeta os tokens só quando
-    // ausentes.
-    if (Theme.of(context).extension<VetPlusTokens>() != null) {
-      return scaffold;
-    }
-    return Theme(data: VetPlusTheme.light, child: scaffold);
-  }
-
-  Widget _buildScaffold(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('Defina sua senha'),
       leading: IconButton(

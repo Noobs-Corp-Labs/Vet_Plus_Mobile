@@ -18,7 +18,7 @@ class LocalDataNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = _tokensOf(context);
+    final tokens = VetPlusTokens.of(context);
 
     if (compact) {
       return Row(
@@ -39,7 +39,7 @@ class LocalDataNotice extends StatelessWidget {
     return Card(
       key: key ?? const Key('local-data-notice'),
       elevation: 0,
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(tokens.radiusCard),
       ),
@@ -59,9 +59,3 @@ class LocalDataNotice extends StatelessWidget {
     );
   }
 }
-
-/// Tokens do tema corrente, com fallback para o tema do app quando o host
-/// monta o widget sem [VetPlusTokens] (mesmo padrão de `status_chip.dart`).
-VetPlusTokens _tokensOf(BuildContext context) =>
-    Theme.of(context).extension<VetPlusTokens>() ??
-    VetPlusTheme.light.extension<VetPlusTokens>()!;

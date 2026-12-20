@@ -1,10 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vet_plus/theme/vet_plus_theme.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
 
 void main() {
   testWidgets('resetTo descarta toda a pilha anterior', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: Text('inicio')));
+    await tester.pumpWidget(MaterialApp(theme: VetPlusTheme.light, home: const Text('inicio')));
     AppNavigation.push(tester.element(find.text('inicio')), const Text('login'));
     await tester.pumpAndSettle();
 

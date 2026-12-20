@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vet_plus/theme/vet_plus_theme.dart';
 import 'package:vet_plus/components/breed_selector.dart';
 import 'package:vet_plus/models/breed.dart';
 
@@ -24,6 +25,7 @@ void main() {
     String? selectedBreedId;
     await tester.pumpWidget(
       MaterialApp(
+        theme: VetPlusTheme.light,
         home: Scaffold(
           body: BreedSelector(
             breeds: [
@@ -54,6 +56,7 @@ void main() {
     String? selectedBreedId;
     await tester.pumpWidget(
       MaterialApp(
+        theme: VetPlusTheme.light,
         home: Scaffold(
           body: BreedSelector(
             breeds: const [],

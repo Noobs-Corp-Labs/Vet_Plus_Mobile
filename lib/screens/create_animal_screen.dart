@@ -13,7 +13,6 @@ import 'package:vet_plus/models/animal.dart';
 import 'package:vet_plus/providers/animal_provider.dart';
 import 'package:vet_plus/providers/animal_status_provider.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
-import 'package:vet_plus/theme/vet_plus_theme.dart';
 import 'package:vet_plus/utils/animal_status_display.dart';
 import 'package:vet_plus/utils/form_validators.dart';
 
@@ -278,15 +277,6 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
       ),
     );
 
-    // As telas de teste montam sob um `MaterialApp` puro, sem os tokens do
-    // app; os componentes padrão exigem `VetPlusTokens`. Injetamos o tema do
-    // app apenas quando ausente (o tema real do host fica intocado).
-    if (Theme.of(context).extension<VetPlusTokens>() != null) {
-      return DiscardGuard(isDirty: () => _isDirty, child: scaffold);
-    }
-    return Theme(
-      data: VetPlusTheme.light,
-      child: DiscardGuard(isDirty: () => _isDirty, child: scaffold),
-    );
+    return DiscardGuard(isDirty: () => _isDirty, child: scaffold);
   }
 }
