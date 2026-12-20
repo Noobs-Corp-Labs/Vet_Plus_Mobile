@@ -47,6 +47,15 @@ void main() {
     }
   });
 
+  testWidgets('escolher não muda o tamanho do botão', (tester) async {
+    final chip = find.byKey(const Key('saude'));
+    await pump(tester, VetPlusTheme.light, 'Geral');
+    final before = tester.getSize(chip);
+    await pump(tester, VetPlusTheme.light, 'Saúde');
+    await tester.pumpAndSettle();
+    expect(tester.getSize(chip), before);
+  });
+
   testWidgets('a escolha mantém o ícone e engrossa a borda', (tester) async {
     await pump(tester, VetPlusTheme.light, 'Saúde');
     ChoiceChip chip(String slug) => tester.widget(

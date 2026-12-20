@@ -30,7 +30,11 @@ class EventTypeChip extends StatelessWidget {
       labelStyle: TextStyle(
         color: Theme.of(context).colorScheme.onSurface,
       ),
-      side: BorderSide(color: visual.foreground, width: selected ? 2.5 : 1),
+      // A borda engrossa para fora (1 dp por dentro nos dois casos): escolher
+      // não muda a largura do botão nem a quebra das linhas.
+      side: selected
+          ? BorderSide(color: visual.foreground, width: 2.5, strokeAlign: 0.2)
+          : BorderSide(color: visual.foreground),
       // Alvo de toque >= 48dp.
       materialTapTargetSize: MaterialTapTargetSize.padded,
       onSelected: (_) => onSelected(),
