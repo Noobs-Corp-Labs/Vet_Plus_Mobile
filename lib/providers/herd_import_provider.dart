@@ -76,14 +76,10 @@ class HerdImportProvider extends ChangeNotifier {
     )) {
       throw const HerdFileException(HerdFileError.newerVersion);
     }
-    final plan = mergeHerds(
-      local: await _services.repository.readSnapshot(),
+    _plan = mergeHerds(
+      local: await _services.repository.readSnapshot(file.farm.id),
       file: file,
     );
-    if (plan.target == MergeTarget.otherHerd) {
-      throw const HerdFileException(HerdFileError.otherHerd);
-    }
-    _plan = plan;
   });
 
   /// Grava o resultado; `false` em caso de erro, com o motivo em [error].

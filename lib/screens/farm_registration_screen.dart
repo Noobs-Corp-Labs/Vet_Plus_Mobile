@@ -1,16 +1,17 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vet_plus/components/discard_guard.dart';
 import 'package:vet_plus/components/local_data_notice.dart';
 import 'package:vet_plus/components/vet_form_stage_indicator.dart';
 import 'package:vet_plus/components/vet_primary_button.dart';
 import 'package:vet_plus/components/vet_text_field.dart';
-import 'package:vet_plus/providers/animal_provider.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
 import 'package:vet_plus/routes/incoming_file_opener.dart';
 import 'package:vet_plus/screens/animal_list_screen.dart';
 import 'package:vet_plus/screens/herd_import_screen.dart';
 import 'package:vet_plus/services/app_dependencies.dart';
 
-/// Etapa 2 do cadastro (mock 04): usuário criado, dados da fazenda.
+/// Etapa 2 do cadastro (mock 04): usuário criado, dados da fazenda. Com
+/// [additional], cadastra outra fazenda, a partir do perfil (spec 012).
 ///
 /// Contrato: `contracts/ui-keys.md` (`farm-stage`, `farm-created-user`,
 /// `farm-name`, `farm-description`, `farm-description-counter`, `farm-submit`,
@@ -24,11 +25,13 @@ class FarmRegistrationScreen extends StatefulWidget {
   const FarmRegistrationScreen({
     required this.dependencies,
     required this.userName,
+    this.additional = false,
     super.key,
   });
 
   final AppDependencies dependencies;
   final String userName;
+  final bool additional;
 
   @override
   State<FarmRegistrationScreen> createState() => _FarmRegistrationScreenState();
@@ -84,13 +87,15 @@ class _FarmRegistrationScreenState extends State<FarmRegistrationScreen> {
     if (!ok) {
       return;
     }
+    if (widget.additional) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Fazenda cadastrada.')),
+      );
+    }
     AppNavigation.resetTo(
       context,
       AnimalListScreen(
-        provider: AnimalProvider(
-          animals: widget.dependencies.animals,
-          breeds: widget.dependencies.breeds,
-        ),
+        provider: widget.dependencies.createAnimalProvider(),
         dependencies: widget.dependencies,
       ),
     );
@@ -98,6 +103,15 @@ class _FarmRegistrationScreenState extends State<FarmRegistrationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.additional) {
+      // A lista, por baixo, já abre os arquivos recebidos.
+      return DiscardGuard(
+        isDirty: () =>
+            _nameController.text.trim().isNotEmpty ||
+            _descriptionController.text.trim().isNotEmpty,
+        child: _buildScaffold(context),
+      );
+    }
     return IncomingFileOpener(
       dependencies: widget.dependencies,
       child: _buildScaffold(context),
@@ -106,7 +120,9 @@ class _FarmRegistrationScreenState extends State<FarmRegistrationScreen> {
 
   Widget _buildScaffold(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Cadastrar fazenda'),
+      title: Text(
+        widget.additional ? 'Cadastrar outra fazenda' : 'Cadastrar fazenda',
+      ),
     ),
     body: SafeArea(
       child: Center(
@@ -121,16 +137,18 @@ class _FarmRegistrationScreenState extends State<FarmRegistrationScreen> {
                 spacing: 12,
                 children: [
                   const LocalDataNotice(),
-                  const VetFormStageIndicator(
-                    current: 2,
-                    total: 2,
-                    key: Key('farm-stage'),
-                  ),
-                  Text(
-                    'Usuário criado: ${widget.userName}',
-                    key: const Key('farm-created-user'),
-                    textAlign: TextAlign.center,
-                  ),
+                  if (!widget.additional) ...[
+                    const VetFormStageIndicator(
+                      current: 2,
+                      total: 2,
+                      key: Key('farm-stage'),
+                    ),
+                    Text(
+                      'Usuário criado: ${widget.userName}',
+                      key: const Key('farm-created-user'),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                   VetTextField(
                     key: const Key('farm-name'),
                     label: 'Nome da fazenda',
@@ -155,10 +173,13 @@ class _FarmRegistrationScreenState extends State<FarmRegistrationScreen> {
                   ),
                   VetPrimaryButton(
                     key: const Key('farm-submit'),
-                    label: 'FINALIZAR CADASTRO',
+                    label: widget.additional
+                        ? 'CADASTRAR FAZENDA'
+                        : 'FINALIZAR CADASTRO',
                     onPressed: _submitting ? null : _submit,
                   ),
-                  if (widget.dependencies.herd case final herd?)
+                  if (widget.dependencies.herd case final herd?
+                      when !widget.additional)
                     TextButton(
                       key: const Key('farm-import'),
                       onPressed: _submitting

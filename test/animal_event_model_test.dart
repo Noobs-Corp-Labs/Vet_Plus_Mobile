@@ -22,6 +22,7 @@ void main() {
     test('parses response id, nullable ear tag, date, and nested breed', () {
       final animal = Animal.fromJson({
         '_id': 'animal-1',
+        'farm_id': 'f1',
         'ear_tag': null,
         'breed': _breedJson(),
         'name': 'Mimosa',
@@ -57,6 +58,7 @@ void main() {
         'rows': [
           {
             '_id': 'animal-1',
+            'farm_id': 'f1',
             'ear_tag': 'BR123',
             'breed': _breedJson(),
             'name': 'Mimosa',

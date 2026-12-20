@@ -25,6 +25,7 @@ Animal _animal({
   String status = 'Disponivel',
 }) => Animal(
   id: 'animal-1',
+  farmId: 'f1',
   earTag: earTag,
   breed: _breed(),
   name: name,
@@ -41,12 +42,6 @@ Future<void> _pump(WidgetTester tester, Animal animal) async {
     ),
   );
   await tester.pumpAndSettle();
-}
-
-Color? _backgroundColorOf(WidgetTester tester, Finder finder) {
-  final container = tester.widget<Container>(finder);
-  final decoration = container.decoration;
-  return decoration is BoxDecoration ? decoration.color : null;
 }
 
 void main() {
@@ -102,16 +97,15 @@ void main() {
     expect(panelColors, contains(const Color(0xFFE5CDA6)));
   });
 
-  testWidgets('avatar mostra a inicial com avatarBackground', (tester) async {
+  testWidgets('o nome começa junto à borda, sem o quadrado da inicial', (
+    tester,
+  ) async {
     await _pump(tester, _animal());
 
-    expect(find.text('E'), findsOneWidget);
-
-    final avatar = find.ancestor(of: find.text('E'), matching: find.byType(Container));
-    final avatarContainer = tester.widget<Container>(avatar.first);
-
-    expect(_backgroundColorOf(tester, avatar.first), const Color(0xFFE3F3EA));
-    expect(avatarContainer.constraints?.maxWidth ?? 56, 56);
+    expect(find.text('E'), findsNothing);
+    final card = tester.getTopLeft(find.byType(AnimalSummaryCard));
+    final name = tester.getTopLeft(find.text('Estrela'));
+    expect(name.dx - card.dx, lessThanOrEqualTo(24));
   });
 
   testWidgets('usa tema do app quando o host não fornece tokens', (

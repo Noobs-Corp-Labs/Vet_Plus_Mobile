@@ -2,11 +2,14 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/async_state_panel.dart';
+import 'package:vet_plus/components/animal_filter_sheet.dart';
 import 'package:vet_plus/components/animal_summary_card.dart';
 import 'package:vet_plus/components/update_offer.dart';
 import 'package:vet_plus/components/update_progress_bar.dart';
 import 'package:vet_plus/components/vet_text_field.dart';
 import 'package:vet_plus/models/animal.dart';
+import 'package:vet_plus/models/animal_filters.dart';
+import 'package:vet_plus/models/farm.dart';
 import 'package:vet_plus/providers/animal_provider.dart';
 import 'package:vet_plus/providers/animal_status_provider.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
@@ -16,7 +19,10 @@ import 'package:vet_plus/screens/create_animal_screen.dart';
 import 'package:vet_plus/screens/profile_screen.dart';
 import 'package:vet_plus/services/app_dependencies.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
+import 'package:vet_plus/utils/animal_status_display.dart';
+import 'package:vet_plus/utils/count_text.dart';
 import 'package:vet_plus/utils/farm_initials.dart';
+import 'package:vet_plus/utils/person_label.dart';
 
 class AnimalListScreen extends StatefulWidget {
   const AnimalListScreen({
@@ -32,65 +38,12 @@ class AnimalListScreen extends StatefulWidget {
   State<AnimalListScreen> createState() => _AnimalListScreenState();
 }
 
-/// Chip de filtro exibido na linha alternável da lista (mock 06).
-class _StatusChipOption {
-  const _StatusChipOption({
-    required this.label,
-    required this.keyName,
-    this.value,
-  });
-
-  final String label;
-
-  /// Nome da Key: `chip-status-<keyName>` (contracts/ui-keys.md).
-  final String keyName;
-
-  /// Valor cru do status usado no filtro; `null` representa "Todos".
-  final String? value;
-
-  Key get key => Key('chip-status-$keyName');
-}
-
-/// Opções de filtro, na ordem do mock 06. Os rótulos pt-BR vêm de
-/// `displayAnimalStatus`; os valores crus são os gravados no banco e não
-/// mudam (constitution IV).
-const List<_StatusChipOption> _statusChips = [
-  _StatusChipOption(label: 'Todos', keyName: 'todos'),
-  _StatusChipOption(
-    label: 'Disponível',
-    keyName: 'disponivel',
-    value: 'Disponivel',
-  ),
-  _StatusChipOption(
-    label: 'Lactante',
-    keyName: 'lactante',
-    value: 'Lactante',
-  ),
-  _StatusChipOption(
-    label: 'Grávida',
-    keyName: 'gravida',
-    value: 'Gravida',
-  ),
-  _StatusChipOption(
-    label: 'Inseminada',
-    keyName: 'inseminada',
-    value: 'Inseminada',
-  ),
-  _StatusChipOption(
-    label: 'Fim da vida',
-    keyName: 'fim-da-vida',
-    value: 'Fim da Vida',
-  ),
-];
-
 class _AnimalListScreenState extends State<AnimalListScreen> {
  /// Altura do botão flutuante estendido (56) mais as margens.
  static const double _fabClearance = 88;
 
- /// Visibilidade da linha de chips (mock 06): visível por padrão e alternada
- /// pelo botão de filtros do cabeçalho (FR-001). Estado de sessão de tela —
- /// não persiste entre aberturas.
- bool _filtersVisible = true;
+  /// Fazendas com o grupo recolhido. Vale enquanto a lista está aberta.
+  final _collapsed = <String>{};
 
  @override
  void initState() {
@@ -121,7 +74,11 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
     ProfileScreen(dependencies: widget.dependencies),
   );
 
-  void _toggleFilters() => setState(() => _filtersVisible = !_filtersVisible);
+  void _openFilters() {
+    // Sem isto, o teclado da busca volta ao fechar o painel.
+    FocusManager.instance.primaryFocus?.unfocus();
+    unawaited(showAnimalFilterSheet(context, widget.provider));
+  }
 
   /// Envia o texto digitado para o provider. O `VetTextField` não expõe
   /// `onChanged`; o controller abaixo cumpre esse papel sem alterar o
@@ -143,7 +100,6 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
   @override
   Widget build(BuildContext context) {
     final tokens = VetPlusTokens.of(context);
-    final farmName = widget.dependencies.auth.farmName ?? '';
 
     final scaffold = Scaffold(
       // Com o teclado aberto o botão cobriria os resultados da busca.
@@ -172,11 +128,11 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
             listenable: widget.provider,
             builder: (context, _) => _ListHeader(
               tokens: tokens,
-              initials: farmInitials(farmName),
-              farmName: farmName,
-              hasActiveFilter: widget.provider.statusFilter != null,
+              farms: widget.provider.farms,
+              shownFarms: widget.provider.shownFarms,
+              activeFilters: widget.provider.filters.count,
               onProfilePressed: _openProfile,
-              onToggleFilters: _toggleFilters,
+              onOpenFilters: _openFilters,
             ),
           ),
           if (widget.dependencies.update case final update?)
@@ -214,7 +170,6 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
       return Column(
         children: [
           _buildSearch(tokens),
-          if (_filtersVisible) _buildFilters(context, tokens),
           const Expanded(
             child: AsyncStatePanel(
               state: AsyncStatePanelState.skeleton,
@@ -229,7 +184,6 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
       return Column(
         children: [
           _buildSearch(tokens),
-          if (_filtersVisible) _buildFilters(context, tokens),
           Expanded(
             child: AsyncStatePanel(
               state: AsyncStatePanelState.error,
@@ -241,14 +195,19 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
       );
     }
 
-    final visible = provider.visibleAnimals;
+    final groups = provider.groups;
+    final visible = groups.fold(0, (total, group) => total + group.animals.length);
 
     return Column(
       children: [
         _buildSearch(tokens),
-        if (_filtersVisible) _buildFilters(context, tokens),
-        _buildCount(context, tokens, visible.length),
-        Expanded(child: _buildListContent(context, tokens, visible)),
+        if (provider.filters.count > 0)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: _buildActiveFilters(tokens),
+          ),
+        _buildCount(context, tokens, visible),
+        Expanded(child: _buildListContent(context, tokens, groups)),
       ],
     );
   }
@@ -269,31 +228,55 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
     ),
   );
 
-  Widget _buildFilters(BuildContext context, VetPlusTokens tokens) {
-    final selected = widget.provider.statusFilter;
-
+  /// Filtros ativos; tocar em um o retira.
+  Widget _buildActiveFilters(VetPlusTokens tokens) {
+    final provider = widget.provider;
+    final filters = provider.filters;
+    Widget tag(String key, String label, AnimalFilters without) => Padding(
+      padding: EdgeInsets.only(right: tokens.spacingSm),
+      child: InputChip(
+        key: Key('active-filter-$key'),
+        label: Text(label),
+        tooltip: 'Retirar o filtro $label',
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+        onPressed: () => provider.filters = without,
+        onDeleted: () => provider.filters = without,
+        deleteButtonTooltipMessage: 'Retirar o filtro $label',
+      ),
+    );
     return SingleChildScrollView(
+      key: const Key('active-filters'),
       scrollDirection: Axis.horizontal,
       padding: EdgeInsets.fromLTRB(
         tokens.spacingMd,
         tokens.spacingSm,
-        tokens.spacingMd,
-        tokens.spacingXs,
+        tokens.spacingSm,
+        0,
       ),
       child: Row(
         children: [
-          for (final chip in _statusChips)
-            Padding(
-              padding: EdgeInsets.only(right: tokens.spacingSm),
-              child: ChoiceChip(
-                key: chip.key,
-                label: Text(chip.label),
-                selected: selected == chip.value,
-                // Alvo de toque ≥ 48dp (constitution VIII).
-                materialTapTargetSize: MaterialTapTargetSize.padded,
-                onSelected: (_) => widget.provider.statusFilter = chip.value,
+          for (final farm in provider.farms)
+            if (filters.farmIds.contains(farm.id))
+              tag(
+                'farm-${farm.id}',
+                provider.farmLabels[farm.id]!,
+                filters.toggleFarm(farm.id),
               ),
-            ),
+          for (final MapEntry(key: status, value: label)
+              in animalStatusLabels.entries)
+            if (filters.statuses.contains(status))
+              tag(
+                'status-${animalStatusSlug(status)}',
+                label,
+                filters.toggleStatus(status),
+              ),
+          for (final person in provider.people)
+            if (filters.personIds.contains(person.id))
+              tag(
+                'person-${person.id}',
+                personLabel(person, provider.owner),
+                filters.togglePerson(person.id),
+              ),
         ],
       ),
     );
@@ -313,25 +296,34 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
         tokens.spacingMd,
         tokens.spacingXs,
       ),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Text(
-          label,
-          key: const Key('animal-count'),
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              key: const Key('animal-count'),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
-          ),
-        ),
+          if (widget.provider.filters.count > 0)
+            TextButton(
+              key: const Key('active-filters-clear'),
+              onPressed: () => widget.provider.filters = const AnimalFilters(),
+              child: const Text('Limpar filtros'),
+            ),
+        ],
+      ),
     );
   }
 
   Widget _buildListContent(
     BuildContext context,
     VetPlusTokens tokens,
-    List<Animal> visible,
+    List<AnimalGroup> groups,
   ) {
-    if (visible.isEmpty) {
+    if (groups.every((group) => group.animals.isEmpty)) {
       // Lista física vazia: estado vazio do mock 07, com a ação de cadastro.
       if (widget.provider.animals.isEmpty) {
         return AsyncStatePanel(
@@ -347,14 +339,25 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
 
       // Há animais cadastrados, mas a busca/filtro não retornou nada: sem ação
       // de cadastro (FR-007).
-      return const AsyncStatePanel(
-        state: AsyncStatePanelState.empty,
-        emptyTitle: 'Nenhum animal encontrado.',
-        message: 'Ajuste a busca ou o filtro de status.',
-      );
+      if (groups.isEmpty) {
+        return const AsyncStatePanel(
+          state: AsyncStatePanelState.empty,
+          emptyTitle: 'Nenhum animal encontrado.',
+          message: 'Ajuste a busca ou os filtros.',
+        );
+      }
     }
 
-    return ListView.separated(
+    // Títulos e animais em uma só sequência, para construir apenas o que
+    // aparece (research D10 da spec 012).
+    final items = <Object>[
+      for (final group in groups) ...[
+        if (widget.provider.farms.length > 1) group,
+        if (!_collapsed.contains(group.farm.id)) ...group.animals,
+      ],
+    ];
+
+    return ListView.builder(
       // Embaixo, espaço para o último card subir acima de "Novo animal".
       padding: EdgeInsets.fromLTRB(
         tokens.spacingMd,
@@ -362,52 +365,136 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
         tokens.spacingMd,
         MediaQuery.paddingOf(context).bottom + _fabClearance,
       ),
-      itemCount: visible.length,
-      separatorBuilder: (_, __) => SizedBox(height: tokens.spacingSm),
+      itemCount: items.length,
       itemBuilder: (context, index) {
-        final animal = visible[index];
-        return InkWell(
-          borderRadius: BorderRadius.circular(tokens.radiusCard),
-          onTap: () => AppNavigation.push(
-            context,
-            AnimalDetailScreen(
-              animal: animal,
-              provider: widget.provider,
-              dependencies: widget.dependencies,
-            ),
-          ),
-          child: AnimalSummaryCard(animal: animal),
+        final item = items[index];
+        return Padding(
+          padding: EdgeInsets.only(bottom: tokens.spacingSm),
+          child: item is AnimalGroup
+              ? _buildGroupHeader(item)
+              : _buildCard(tokens, item as Animal),
         );
       },
+    );
+  }
+
+  Widget _buildCard(VetPlusTokens tokens, Animal animal) => InkWell(
+    borderRadius: BorderRadius.circular(tokens.radiusCard),
+    onTap: () => AppNavigation.push(
+      context,
+      AnimalDetailScreen(
+        animal: animal,
+        provider: widget.provider,
+        dependencies: widget.dependencies,
+      ),
+    ),
+    child: AnimalSummaryCard(animal: animal),
+  );
+
+  Widget _buildGroupHeader(AnimalGroup group) {
+    final id = group.farm.id;
+    return _GroupHeader(
+      key: Key('farm-group-$id'),
+      name: widget.provider.farmLabels[id]!,
+      count: group.animals.length,
+      expanded: !_collapsed.contains(id),
+      onToggle: () => setState(() {
+        if (!_collapsed.remove(id)) _collapsed.add(id);
+      }),
+    );
+  }
+}
+
+/// Título de uma fazenda na lista; tocar recolhe ou expande os animais dela.
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({
+    required this.name,
+    required this.count,
+    required this.expanded,
+    required this.onToggle,
+    super.key,
+  });
+
+  final String name;
+  final int count;
+  final bool expanded;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tokens = VetPlusTokens.of(context);
+    return MergeSemantics(
+      child: Semantics(
+        header: true,
+        expanded: expanded,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(tokens.radiusCard),
+          onTap: onToggle,
+          child: Padding(
+            padding: EdgeInsets.all(tokens.spacingSm),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        count == 0
+                            ? 'Nenhum animal nesta fazenda'
+                            : countText(count, 'animal', 'animais'),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(expanded ? Icons.expand_less : Icons.expand_more),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
 
 /// Cabeçalho verde da lista (mock 06): iniciais da fazenda (abre o perfil),
-/// título e nome da fazenda e botão de filtros.
+/// título, fazendas mostradas e botão de filtros.
 class _ListHeader extends StatelessWidget {
   const _ListHeader({
     required this.tokens,
-    required this.initials,
-    required this.farmName,
-    required this.hasActiveFilter,
+    required this.farms,
+    required this.shownFarms,
+    required this.activeFilters,
     required this.onProfilePressed,
-    required this.onToggleFilters,
+    required this.onOpenFilters,
   });
 
   final VetPlusTokens tokens;
-  final String initials;
-  final String farmName;
-
-  /// Marca o botão de filtros: a linha de chips pode estar escondida.
-  final bool hasActiveFilter;
+  final List<Farm> farms;
+  final List<Farm> shownFarms;
+  final int activeFilters;
   final VoidCallback onProfilePressed;
-  final VoidCallback onToggleFilters;
+  final VoidCallback onOpenFilters;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final onHeader = tokens.onHeader;
+    final single = shownFarms.singleOrNull;
+    final farmName = single != null
+        ? single.name
+        : shownFarms.length == farms.length
+        ? 'Todas as fazendas'
+        : '${shownFarms.length} fazendas';
 
     return Container(
       color: tokens.header,
@@ -441,13 +528,15 @@ class _ListHeader extends StatelessWidget {
                       color: onHeader.withValues(alpha: 0.18),
                       shape: BoxShape.circle,
                     ),
-                    child: Text(
-                      initials,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: onHeader,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    child: single == null
+                        ? Icon(Icons.person_outline, color: onHeader)
+                        : Text(
+                            farmInitials(single.name),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: onHeader,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                   ),
                 ),
               ),
@@ -464,7 +553,7 @@ class _ListHeader extends StatelessWidget {
                       color: onHeader,
                     ),
                   ),
-                  if (farmName.isNotEmpty)
+                  if (farms.isNotEmpty)
                     Text(
                       farmName,
                       maxLines: 1,
@@ -479,14 +568,16 @@ class _ListHeader extends StatelessWidget {
             IconButton(
               key: const Key('list-filters-toggle'),
               icon: Badge(
-                isLabelVisible: hasActiveFilter,
+                isLabelVisible: activeFilters > 0,
                 backgroundColor: tokens.headerMark,
                 smallSize: 10,
                 child: const Icon(Icons.filter_list),
               ),
-              tooltip: hasActiveFilter ? 'Filtros (1 ativo)' : 'Filtros',
+              tooltip: activeFilters == 0
+                  ? 'Filtros'
+                  : 'Filtros (${countText(activeFilters, 'ativo', 'ativos')})',
               color: onHeader,
-              onPressed: onToggleFilters,
+              onPressed: onOpenFilters,
             ),
           ],
         ),

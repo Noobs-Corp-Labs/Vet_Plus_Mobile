@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/auth_state.dart';
 import '../models/farm.dart';
+import '../models/herd.dart';
 import '../models/user.dart';
 import '../services/auth_service.dart';
 import '../services/local_store_exception.dart';
@@ -54,18 +55,24 @@ class SessionController extends ChangeNotifier {
   /// Nome do titular do perfil local, quando houver.
   String? get profileName => _snapshot?.profileName;
 
-  /// Nome da fazenda do perfil local, quando houver.
-  String? get farmName => _snapshot?.farmName;
+  /// Fazendas do aparelho, em ordem alfabética.
+  List<Farm> get farms => _snapshot?.farms ?? const [];
+
+  /// Pessoa deste aparelho, como aparece nos registros que faz.
+  Author? get owner => switch (_authService.currentProfile) {
+    null => null,
+    final profile => Author(id: profile.id, name: profile.name),
+  };
 
   /// Email do titular do perfil local, quando houver.
   ///
   /// Vem do perfil resolvido em [AuthService.currentProfile], que é o mesmo
-  /// documento de onde saem `profileName` e `farmName` do snapshot.
+  /// documento de onde sai o `profileName` do snapshot.
   String? get email => _authService.currentProfile?.email;
 
   /// Data de criação da conta do perfil local, quando houver.
   ///
-  /// Vem do mesmo documento de onde saem [profileName], [farmName] e [email].
+  /// Vem do mesmo documento de onde saem [profileName] e [email].
   /// O perfil guarda `created_at` como texto ISO-8601; aqui ele é convertido
   /// para [DateTime]. Retorna `null` quando o campo está ausente ou ilegível —
   /// perfis legados e fakes não trazem `created_at`.
@@ -76,9 +83,6 @@ class SessionController extends ChangeNotifier {
     }
     return DateTime.tryParse(raw);
   }
-
-  /// Descrição da fazenda do perfil local, quando houver.
-  String? get farmDescription => _snapshot?.farmDescription;
 
   /// Indica que o perfil local foi gravado pela versão anterior e ainda não
   /// tem senha (migração da tela dedicada).
@@ -152,13 +156,14 @@ class SessionController extends ChangeNotifier {
     return false;
   }
 
-  /// Executa a etapa 2 do cadastro (fazenda) e recarrega o estado do aparelho.
+  /// Cadastra uma fazenda, a da etapa 2 ou outra, e recarrega o estado do
+  /// aparelho.
   ///
   /// Retorna `false` quando não há perfil local para vincular a fazenda.
   Future<bool> completeFarm({required String name, String? description}) async {
     clearError();
-    final profileId = _authService.currentProfile?.id;
-    if (profileId == null) {
+    final owner = this.owner;
+    if (owner == null) {
       _errorMessage = 'Não foi possível concluir o cadastro.';
       notifyListeners();
       return false;
@@ -167,7 +172,7 @@ class SessionController extends ChangeNotifier {
     try {
       await _authService.completeFarm(
         FarmCreate(name: name, description: description),
-        profileId,
+        owner,
       );
       await loadInitial();
       return true;
@@ -180,7 +185,7 @@ class SessionController extends ChangeNotifier {
     return false;
   }
 
-  /// Recarrega a fazenda depois de uma importação, já com a sessão iniciada.
+  /// Recarrega as fazendas depois de uma importação, já com a sessão iniciada.
   Future<void> enterImportedHerd() async {
     await _authService.startSession();
     await loadInitial();
@@ -236,8 +241,7 @@ class SessionController extends ChangeNotifier {
     _snapshot = AuthSnapshot(
       status: SessionStatus.bloqueado,
       profileName: current?.profileName,
-      farmName: current?.farmName,
-      farmDescription: current?.farmDescription,
+      farms: current?.farms ?? const [],
       needsPasswordMigration: current?.needsPasswordMigration ?? false,
     );
     notifyListeners();
@@ -253,8 +257,8 @@ class SessionController extends ChangeNotifier {
     required String farmName,
   }) async {
     clearError();
-    final profile = _authService.currentProfile;
-    if (profile == null) {
+    final owner = this.owner;
+    if (owner == null) {
       _errorMessage = 'Não foi possível concluir a migração.';
       notifyListeners();
       return false;
@@ -264,7 +268,7 @@ class SessionController extends ChangeNotifier {
       final hashedPassword = await _hasher.hash(password);
       final hashedRecovery = await _hasher.hash(recoveryPhrase);
       await _authService.completeMigration(
-        profileId: profile.id,
+        owner: owner,
         farmName: farmName,
         password: hashedPassword,
         recovery: hashedRecovery,

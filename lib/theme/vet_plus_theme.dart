@@ -80,7 +80,6 @@ class VetPlusTokens extends ThemeExtension<VetPlusTokens> {
     required this.sealForeground,
     required this.onHighlight,
     required this.secondaryAction,
-    required this.avatarBackground,
     required this.fieldBorder,
     required this.fieldBorderSubtle,
     required this.labelText,
@@ -103,7 +102,6 @@ class VetPlusTokens extends ThemeExtension<VetPlusTokens> {
     required this.radiusButton,
     required this.radiusField,
     required this.radiusCard,
-    required this.radiusAvatar,
     required this.spacingXs,
     required this.spacingSm,
     required this.spacingMd,
@@ -124,7 +122,6 @@ class VetPlusTokens extends ThemeExtension<VetPlusTokens> {
   final Color sealForeground;
   final Color onHighlight;
   final Color secondaryAction;
-  final Color avatarBackground;
   final Color fieldBorder;
   final Color fieldBorderSubtle;
   final Color labelText;
@@ -147,7 +144,6 @@ class VetPlusTokens extends ThemeExtension<VetPlusTokens> {
   final double radiusButton;
   final double radiusField;
   final double radiusCard;
-  final double radiusAvatar;
   final double spacingXs;
   final double spacingSm;
   final double spacingMd;
@@ -181,7 +177,6 @@ class VetPlusTokens extends ThemeExtension<VetPlusTokens> {
     Color? sealForeground,
     Color? onHighlight,
     Color? secondaryAction,
-    Color? avatarBackground,
     Color? fieldBorder,
     Color? fieldBorderSubtle,
     Color? labelText,
@@ -204,7 +199,6 @@ class VetPlusTokens extends ThemeExtension<VetPlusTokens> {
     double? radiusButton,
     double? radiusField,
     double? radiusCard,
-    double? radiusAvatar,
     double? spacingXs,
     double? spacingSm,
     double? spacingMd,
@@ -224,7 +218,6 @@ class VetPlusTokens extends ThemeExtension<VetPlusTokens> {
     sealForeground: sealForeground ?? this.sealForeground,
     onHighlight: onHighlight ?? this.onHighlight,
     secondaryAction: secondaryAction ?? this.secondaryAction,
-    avatarBackground: avatarBackground ?? this.avatarBackground,
     fieldBorder: fieldBorder ?? this.fieldBorder,
     fieldBorderSubtle: fieldBorderSubtle ?? this.fieldBorderSubtle,
     labelText: labelText ?? this.labelText,
@@ -247,7 +240,6 @@ class VetPlusTokens extends ThemeExtension<VetPlusTokens> {
     radiusButton: radiusButton ?? this.radiusButton,
     radiusField: radiusField ?? this.radiusField,
     radiusCard: radiusCard ?? this.radiusCard,
-    radiusAvatar: radiusAvatar ?? this.radiusAvatar,
     spacingXs: spacingXs ?? this.spacingXs,
     spacingSm: spacingSm ?? this.spacingSm,
     spacingMd: spacingMd ?? this.spacingMd,
@@ -291,11 +283,6 @@ class VetPlusTokens extends ThemeExtension<VetPlusTokens> {
         other.secondaryAction,
         t,
       )!,
-      avatarBackground: Color.lerp(
-        avatarBackground,
-        other.avatarBackground,
-        t,
-      )!,
       fieldBorder: Color.lerp(fieldBorder, other.fieldBorder, t)!,
       fieldBorderSubtle: Color.lerp(
         fieldBorderSubtle,
@@ -330,7 +317,6 @@ class VetPlusTokens extends ThemeExtension<VetPlusTokens> {
       radiusButton: _lerpDouble(radiusButton, other.radiusButton, t),
       radiusField: _lerpDouble(radiusField, other.radiusField, t),
       radiusCard: _lerpDouble(radiusCard, other.radiusCard, t),
-      radiusAvatar: _lerpDouble(radiusAvatar, other.radiusAvatar, t),
       spacingXs: _lerpDouble(spacingXs, other.spacingXs, t),
       spacingSm: _lerpDouble(spacingSm, other.spacingSm, t),
       spacingMd: _lerpDouble(spacingMd, other.spacingMd, t),
@@ -389,7 +375,6 @@ class VetPlusTokens extends ThemeExtension<VetPlusTokens> {
           other.sealForeground == sealForeground &&
           other.onHighlight == onHighlight &&
           other.secondaryAction == secondaryAction &&
-          other.avatarBackground == avatarBackground &&
           other.fieldBorder == fieldBorder &&
           other.fieldBorderSubtle == fieldBorderSubtle &&
           other.labelText == labelText &&
@@ -412,7 +397,6 @@ class VetPlusTokens extends ThemeExtension<VetPlusTokens> {
           other.radiusButton == radiusButton &&
           other.radiusField == radiusField &&
           other.radiusCard == radiusCard &&
-          other.radiusAvatar == radiusAvatar &&
           other.spacingXs == spacingXs &&
           other.spacingSm == spacingSm &&
           other.spacingMd == spacingMd &&
@@ -434,7 +418,6 @@ class VetPlusTokens extends ThemeExtension<VetPlusTokens> {
     sealForeground,
     onHighlight,
     secondaryAction,
-    avatarBackground,
     fieldBorder,
     fieldBorderSubtle,
     labelText,
@@ -457,7 +440,6 @@ class VetPlusTokens extends ThemeExtension<VetPlusTokens> {
     radiusButton,
     radiusField,
     radiusCard,
-    radiusAvatar,
     spacingXs,
     spacingSm,
     spacingMd,
@@ -496,7 +478,6 @@ const VetPlusTokens _lightTokens = VetPlusTokens(
   sealForeground: Color(0xFF3A2A14),
   onHighlight: Color(0xFF0F3022),
   secondaryAction: Color(0xFF1F6B49),
-  avatarBackground: Color(0xFFE3F3EA),
   fieldBorder: Color(0xFF7A9184),
   fieldBorderSubtle: Color(0xFFDAE2DD),
   labelText: Color(0xFF1B2A22),
@@ -577,7 +558,6 @@ const VetPlusTokens _lightTokens = VetPlusTokens(
   radiusButton: 12,
   radiusField: 12,
   radiusCard: 16,
-  radiusAvatar: 12,
   spacingXs: 4,
   spacingSm: 8,
   spacingMd: 12,
@@ -601,7 +581,6 @@ const VetPlusTokens _darkTokens = VetPlusTokens(
   sealForeground: Color(0xFFF0DDBD),
   onHighlight: Color(0xFF0F3022),
   secondaryAction: Color(0xFF7FD6AC),
-  avatarBackground: Color(0xFF1E3A2D),
   fieldBorder: Color(0xFF6F877B),
   fieldBorderSubtle: Color(0xFF2B3B33),
   labelText: Color(0xFFE6EEE9),
@@ -682,7 +661,6 @@ const VetPlusTokens _darkTokens = VetPlusTokens(
   radiusButton: 12,
   radiusField: 12,
   radiusCard: 16,
-  radiusAvatar: 12,
   spacingXs: 4,
   spacingSm: 8,
   spacingMd: 12,

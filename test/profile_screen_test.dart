@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:vet_plus/models/auth_state.dart';
 import 'package:vet_plus/models/farm.dart';
+import 'package:vet_plus/models/herd.dart';
 import 'package:vet_plus/models/user.dart';
 import 'package:vet_plus/providers/auth_provider.dart';
 import 'package:vet_plus/repositories/farm_repository.dart';
@@ -54,19 +55,12 @@ class _FakeFarms implements FarmRepository {
   final List<Farm> farms = <Farm>[];
 
   @override
-  Future<Farm> createFarm(FarmCreate farm, String ownerProfileId) async {
+  Future<Farm> createFarm(FarmCreate farm, Author owner) async {
     throw UnimplementedError();
   }
 
   @override
-  Future<Farm?> getFarmForProfile(String ownerProfileId) async {
-    for (final farm in farms) {
-      if (farm.ownerProfileId == ownerProfileId) {
-        return farm;
-      }
-    }
-    return null;
-  }
+  Future<List<Farm>> listFarms(String profileId) async => farms;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -210,8 +204,6 @@ void main() {
     expect(find.text('ana@example.com'), findsOneWidget);
     expect(find.byKey(const Key('profile-created-at')), findsOneWidget);
     expect(find.textContaining('10/03/2025'), findsOneWidget);
-    expect(find.text('Fazenda Boa Vista'), findsOneWidget);
-    expect(find.text('Gado leiteiro.'), findsOneWidget);
     expect(find.byKey(const Key('profile-version')), findsOneWidget);
     expect(find.text('Versão 0.0.3'), findsOneWidget);
     expect(find.byKey(const Key('profile-block-app')), findsOneWidget);
@@ -282,16 +274,21 @@ void main() {
     expect(find.text('Olá, Ana'), findsOneWidget);
   });
 
-  group('rebanho (spec 009)', () {
+  group('fazendas', () {
     late HerdTestHarness harness;
 
     setUp(() async {
       harness = HerdTestHarness();
-      harness.auth.fakeFarms.farms.add(
-        const Farm(id: 'f1', name: 'Fazenda Boa Vista', ownerProfileId: 'p1'),
-      );
+      harness.auth.fakeFarms.farms.add(boaVista);
       await harness.dependencies.auth.loadInitial();
     });
+
+    UndoableImport import(DateTime at, {bool addedFarm = false}) =>
+        UndoableImport(
+          farmId: boaVista.id,
+          importedAt: at,
+          addedFarm: addedFarm,
+        );
 
     Future<void> pump(WidgetTester tester) =>
         pumpApp(tester, ProfileScreen(dependencies: harness.dependencies));
@@ -299,10 +296,10 @@ void main() {
     testWidgets('nunca exportado, depois mostra a data', (tester) async {
       harness.repository.snapshot = FakeDevice('ra', ana).snapshot;
       await pump(tester);
-      expect(find.text('Nunca exportado'), findsOneWidget);
+      expect(find.text('Nunca exportada'), findsOneWidget);
       expect(find.byKey(const Key('profile-undo-import')), findsNothing);
 
-      await tester.tapKey('profile-export');
+      await tester.tapKey('farm-export-fazenda1');
       await tester.typeIn('export-password', 'senha-longa');
       await tester.typeIn('export-password-confirm', 'senha-longa');
       await tester.tapKey('export-save');
@@ -313,12 +310,16 @@ void main() {
     });
 
     testWidgets('desfazer pede confirmação', (tester) async {
-      harness.repository.status = HerdSyncStatus(
-        undoableImportAt: DateTime(2026, 12, 19, 9, 5),
-      );
+      harness.repository.undoable = import(DateTime(2026, 12, 19, 9, 5));
       await pump(tester);
       await tester.tapKey('profile-undo-import');
-      expect(find.textContaining('19/12/2026 às 09:05'), findsOneWidget);
+      expect(
+        find.text(
+          '"Fazenda Boa Vista" volta a ser como era antes da '
+          'importação de 19/12/2026 às 09:05.',
+        ),
+        findsOneWidget,
+      );
       await tester.tapKey('undo-cancel');
       expect(harness.repository.undoCount, 0);
 
@@ -332,7 +333,7 @@ void main() {
       tester,
     ) async {
       harness.repository
-        ..status = HerdSyncStatus(undoableImportAt: DateTime(2026, 12, 19))
+        ..undoable = import(DateTime(2026, 12, 19), addedFarm: true)
         ..onChange = harness.auth.fakeFarms.farms.clear;
       await pump(tester);
       await tester.tapKey('profile-undo-import');
@@ -343,12 +344,110 @@ void main() {
 
     testWidgets('falha ao desfazer aparece no perfil', (tester) async {
       harness.repository
-        ..status = HerdSyncStatus(undoableImportAt: DateTime(2026, 12, 19))
+        ..undoable = import(DateTime(2026, 12, 19), addedFarm: true)
         ..failure = const LocalStoreException('Não deu.');
       await pump(tester);
       await tester.tapKey('profile-undo-import');
       await tester.tapKey('undo-confirm');
       expect(find.text('Não deu.'), findsOneWidget);
+    });
+
+    testWidgets('cada fazenda mostra seus dados e quem a criou', (
+      tester,
+    ) async {
+      harness.repository.overviews = [
+        const FarmOverview(farm: boaVista, animalCount: 12),
+        FarmOverview(
+          farm: const Farm(
+            id: 'fazenda2',
+            name: 'Sítio Aurora',
+            description: 'Gado de corte.',
+            ownerProfileId: 'p1',
+          ),
+          animalCount: 1,
+          lastExportAt: DateTime(2026, 12, 1),
+        ),
+      ];
+      await pump(tester);
+      expect(textIn('farm-card-fazenda1', '12 animais'), findsOneWidget);
+      expect(textIn('farm-card-fazenda1', 'Criada por Ana'), findsOneWidget);
+      expect(textIn('farm-card-fazenda1', 'Nunca exportada'), findsOneWidget);
+      expect(textIn('farm-card-fazenda2', 'Gado de corte.'), findsOneWidget);
+      expect(textIn('farm-card-fazenda2', '1 animal'), findsOneWidget);
+      expect(
+        textIn('farm-card-fazenda2', 'Criada por: Não informado'),
+        findsOneWidget,
+      );
+      expect(
+        textIn('farm-card-fazenda2', 'Última exportação em 01/12/2026'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('falha ao ler as fazendas permite tentar de novo', (
+      tester,
+    ) async {
+      harness.repository.failsToList = true;
+      await pump(tester);
+      expect(find.byKey(const Key('profile-farms-error')), findsOneWidget);
+      harness.repository.failsToList = false;
+      await tester.tapKey('profile-farms-retry');
+      expect(find.byKey(const Key('farm-card-fazenda1')), findsOneWidget);
+    });
+
+    testWidgets('remover pede duas confirmações e a palavra', (tester) async {
+      await pump(tester);
+      await tester.tapKey('farm-remove-fazenda1');
+      expect(find.textContaining('Tem certeza? Ela tem 12 animais'), findsOne);
+      expect(find.textContaining('nunca foi exportada'), findsOne);
+      await tester.tapKey('farm-remove-cancel');
+
+      await tester.tapKey('farm-remove-fazenda1');
+      await tester.tapKey('farm-remove-continue');
+      TextButton confirm() => tester.widget(
+        find.byKey(const Key('farm-delete-confirm')),
+      );
+      expect(confirm().onPressed, isNull);
+      await tester.typeIn('farm-delete-word', 'apagar');
+      expect(confirm().onPressed, isNull);
+      await tester.typeIn('farm-delete-word', ' deletar ');
+      expect(confirm().onPressed, isNotNull);
+      await tester.tapKey('farm-delete-cancel');
+      expect(harness.repository.removed, isEmpty);
+
+      await tester.tapKey('farm-remove-fazenda1');
+      await tester.tapKey('farm-remove-continue');
+      await tester.typeIn('farm-delete-word', 'Deletar');
+      await tester.tapKey('farm-delete-confirm');
+      expect(harness.repository.removed, ['fazenda1']);
+      expect(find.byType(AnimalListScreen), findsOneWidget);
+      expect(find.text('Fazenda removida deste aparelho.'), findsOneWidget);
+    });
+
+    testWidgets('sem nenhuma fazenda, volta ao cadastro dela', (tester) async {
+      harness.repository.onChange = harness.auth.fakeFarms.farms.clear;
+      await pump(tester);
+      await tester.tapKey('farm-remove-fazenda1');
+      await tester.tapKey('farm-remove-continue');
+      await tester.typeIn('farm-delete-word', 'DELETAR');
+      await tester.tapKey('farm-delete-confirm');
+      expect(find.byType(FarmRegistrationScreen), findsOneWidget);
+      expect(find.byKey(const Key('farm-stage')), findsOneWidget);
+    });
+
+    testWidgets('cadastra outra fazenda e volta à lista', (tester) async {
+      await pump(tester);
+      await tester.tapKey('profile-add-farm');
+      expect(find.text('Cadastrar outra fazenda'), findsOneWidget);
+      expect(find.byKey(const Key('farm-stage')), findsNothing);
+      expect(find.byKey(const Key('farm-import')), findsNothing);
+
+      await tester.typeIn('farm-name', 'Sítio Aurora');
+      await tester.tapKey('farm-submit');
+      expect(find.byType(AnimalListScreen), findsOneWidget);
+      expect(harness.auth.fakeFarms.farms, hasLength(2));
+      expect(harness.auth.fakeFarms.farms.last.createdBy?.name, 'Ana');
+      expect(find.text('Todas as fazendas'), findsOneWidget);
     });
 
     testWidgets('a aparência é gravada no toque', (tester) async {

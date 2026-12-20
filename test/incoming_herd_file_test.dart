@@ -4,7 +4,6 @@ import 'package:vet_plus/models/auth_state.dart';
 import 'package:vet_plus/screens/farm_registration_screen.dart';
 import 'package:vet_plus/screens/herd_import_screen.dart';
 import 'package:vet_plus/screens/home_screen.dart';
-import 'package:vet_plus/providers/animal_provider.dart';
 import 'package:vet_plus/screens/animal_list_screen.dart';
 
 import 'support/app_pump.dart';
@@ -19,10 +18,7 @@ void main() {
       HomeScreen(dependencies: harness.dependencies, status: status);
 
   Widget list() => AnimalListScreen(
-    provider: AnimalProvider(
-      animals: harness.dependencies.animals,
-      breeds: harness.dependencies.breeds,
-    ),
+    provider: harness.dependencies.createAnimalProvider(),
     dependencies: harness.dependencies,
   );
 

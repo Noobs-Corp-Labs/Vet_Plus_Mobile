@@ -21,7 +21,10 @@ void main() {
   });
 
   Future<void> pump(WidgetTester tester) =>
-      pumpApp(tester, HerdExportScreen(services: harness.services));
+      pumpApp(
+        tester,
+        HerdExportScreen(services: harness.services, farm: boaVista),
+      );
 
   Future<void> fillPassword(WidgetTester tester, [String? confirmation]) async {
     await tester.typeIn('export-password', 'senha-longa');

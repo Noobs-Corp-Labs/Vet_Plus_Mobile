@@ -7,7 +7,6 @@ import 'package:vet_plus/components/vet_primary_button.dart';
 import 'package:vet_plus/components/vet_secondary_button.dart';
 import 'package:vet_plus/models/herd.dart';
 import 'package:vet_plus/models/merge_plan.dart';
-import 'package:vet_plus/providers/animal_provider.dart';
 import 'package:vet_plus/providers/herd_import_provider.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
 import 'package:vet_plus/screens/animal_list_screen.dart';
@@ -92,10 +91,7 @@ class _HerdImportScreenState extends State<HerdImportScreen> {
       AppNavigation.resetTo<void>(
         context,
         AnimalListScreen(
-          provider: AnimalProvider(
-            animals: widget.dependencies.animals,
-            breeds: widget.dependencies.breeds,
-          ),
+          provider: widget.dependencies.createAnimalProvider(),
           dependencies: widget.dependencies,
         ),
       ),
@@ -207,10 +203,19 @@ class _HerdImportScreenState extends State<HerdImportScreen> {
   List<Widget> _summaryHeader(BuildContext context, MergePlan plan) {
     final theme = Theme.of(context);
     final exportedAt = plan.file.exportedAt;
-    final localFarm = plan.local?.farm;
     return [
       Text(plan.file.farm.name, style: theme.textTheme.titleLarge),
       if (exportedAt != null) Text('Exportado em ${dayTimeText(exportedAt)}'),
+      if (plan.hasNews)
+        _Notice(
+          switch (plan.target) {
+            MergeTarget.newFarm =>
+              'Esta fazenda será acrescentada. As outras não mudam.',
+            MergeTarget.sameHerd =>
+              'Esta fazenda será atualizada. As outras não mudam.',
+          },
+          key: const Key('import-farm-target'),
+        ),
       const SizedBox(height: 16),
       if (!plan.hasNews)
         Text(
@@ -229,12 +234,6 @@ class _HerdImportScreenState extends State<HerdImportScreen> {
         _Notice(
           'Arquivo parcial${_scopeText(scope)}: leva só parte do rebanho.',
           key: const Key('import-partial'),
-        ),
-      if (plan.target == MergeTarget.replaceEmptyFarm)
-        _Notice(
-          'A fazenda "${localFarm?.name}" deste aparelho não tem animais e será '
-          'substituída por "${plan.file.farm.name}".',
-          key: const Key('import-warning-farm'),
         ),
       if (plan.hasFutureDates)
         const _Notice(

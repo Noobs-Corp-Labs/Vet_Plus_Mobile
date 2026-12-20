@@ -20,6 +20,33 @@ Future<void> confirmLocalWrite({
   bool Function(Map<String, dynamic> data)? isApplied,
   Duration timeout = _defaultTimeout,
 }) async {
+  _reportFailure(write, description);
+  await verifyLocalDocumentExists(
+    reference.snapshots().map((snapshot) {
+      final data = snapshot.data();
+      return data != null && (isApplied?.call(data) ?? true);
+    }),
+    description,
+    timeout,
+  );
+}
+
+/// Como [confirmLocalWrite], para um lote que apaga [reference].
+Future<void> confirmLocalDelete({
+  required Future<void> write,
+  required DocumentReference<Map<String, dynamic>> reference,
+  required String description,
+  Duration timeout = _defaultTimeout,
+}) async {
+  _reportFailure(write, description);
+  await verifyLocalDocumentExists(
+    reference.snapshots().map((snapshot) => !snapshot.exists),
+    description,
+    timeout,
+  );
+}
+
+void _reportFailure(Future<void> write, String description) {
   unawaited(
     write.then<void>(
       (_) {},
@@ -29,14 +56,6 @@ Future<void> confirmLocalWrite({
         );
       },
     ),
-  );
-  await verifyLocalDocumentExists(
-    reference.snapshots().map((snapshot) {
-      final data = snapshot.data();
-      return data != null && (isApplied?.call(data) ?? true);
-    }),
-    description,
-    timeout,
   );
 }
 

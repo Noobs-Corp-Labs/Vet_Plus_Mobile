@@ -10,5 +10,8 @@ const Map<String, String> animalStatusLabels = {
   'Fim da Vida': 'Fim da vida',
 };
 
+/// Status sem espaços nem maiúsculas, para as Keys: `fim-da-vida`.
+String animalStatusSlug(String raw) => raw.toLowerCase().replaceAll(' ', '-');
+
 /// Retorna o rótulo de exibição do status; desconhecidos caem no valor original.
 String displayAnimalStatus(String raw) => animalStatusLabels[raw] ?? raw;

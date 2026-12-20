@@ -10,6 +10,8 @@ import 'package:vet_plus/services/local_store_exception.dart';
 import 'package:vet_plus/services/password_hasher.dart';
 import 'package:vet_plus/services/session_storage.dart';
 
+import 'support/herd_fakes.dart';
+
 /// T031 — SessionController: estados de abertura, bloqueio progressivo
 /// (FR-019) e surfaço de erro de cadastro em pt-BR.
 ///
@@ -147,7 +149,7 @@ void main() {
         status: SessionStatus.bloqueado,
         needsPasswordMigration: false,
         profileName: 'Maria Souza',
-        farmName: 'Fazenda Boa Vista',
+        farms: [boaVista],
       );
 
       await controller.loadInitial();
@@ -160,7 +162,7 @@ void main() {
         status: SessionStatus.autenticado,
         needsPasswordMigration: false,
         profileName: 'Maria Souza',
-        farmName: 'Fazenda Boa Vista',
+        farms: [boaVista],
       );
 
       await controller.loadInitial();

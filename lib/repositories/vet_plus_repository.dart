@@ -2,6 +2,7 @@ import '../models/animal.dart';
 import '../models/auth_state.dart';
 import '../models/breed.dart';
 import '../models/event.dart';
+import '../models/herd.dart';
 import '../models/user.dart';
 
 abstract interface class UserRepository {
@@ -13,11 +14,12 @@ abstract interface class UserRepository {
 }
 
 abstract interface class AnimalRepository {
+  /// De todas as fazendas do aparelho.
   Future<List<Animal>> listAnimals();
 
   Future<Animal> getAnimal(String identifier);
 
-  Future<Animal> createAnimal(AnimalCreate animal);
+  Future<Animal> createAnimal(AnimalCreate animal, {required String farmId});
 
   /// Substitui os dados editáveis do animal [id].
   ///
@@ -33,6 +35,9 @@ abstract interface class BreedRepository {
 
 abstract interface class EventRepository {
   Future<List<Event>> listForAnimal(String animalId);
+
+  /// Quem registrou eventos, por animal.
+  Future<Map<String, List<Authorship>>> authorshipsByAnimal();
 
   Future<Event> createEvent(EventCreate event);
 }

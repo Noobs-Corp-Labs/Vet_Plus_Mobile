@@ -23,6 +23,8 @@ class HomeScreen extends StatelessWidget {
   final AppDependencies dependencies;
   final SessionStatus status;
   final String? profileName;
+
+  /// Nome da fazenda, ou quantas há no aparelho.
   final String? farmName;
 
   @override

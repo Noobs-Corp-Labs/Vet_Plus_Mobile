@@ -5,6 +5,7 @@ import 'package:vet_plus/services/local_store_exception.dart';
 import 'package:vet_plus/services/password_hasher.dart';
 
 import 'support/auth_test_doubles.dart';
+import 'support/herd_samples.dart';
 
 void main() {
   test('migração interrompida no vínculo não grava a senha e pode ser refeita',
@@ -30,7 +31,7 @@ void main() {
       },
     );
     Future<void> migrate() => service.completeMigration(
-      profileId: 'p1',
+      owner: ana,
       farmName: 'Boa Vista',
       password: secret,
       recovery: secret,

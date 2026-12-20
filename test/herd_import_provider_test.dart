@@ -58,21 +58,16 @@ void main() {
     expect(provider.error, isNull);
   });
 
-  test('outro rebanho é recusado quando o aparelho tem animais', () async {
-    HerdSnapshot other(List<HerdAnimal> animals) => HerdSnapshot(
-      farm: const HerdFarm(id: 'outra', name: 'Outra'),
-      known: SeenNumbers.empty,
-      animals: animals,
-      events: const [],
-    );
-    harness.repository.snapshot = other(device.animals.values.toList());
+  test('a fazenda que o aparelho não tem é acrescentada', () async {
+    harness.repository.snapshot = FakeDevice(
+      'rx',
+      bia,
+      home: outraFazenda,
+    ).snapshot;
     await open();
-    expect(provider.plan, isNull);
-    expect(provider.error, HerdFileError.otherHerd.message);
-
-    harness.repository.snapshot = other(const []);
-    await provider.open(FakeHerdCodec.password);
-    expect(provider.plan!.target, MergeTarget.replaceEmptyFarm);
+    expect(provider.error, isNull);
+    expect(provider.plan!.target, MergeTarget.newFarm);
+    expect(provider.plan!.local, isNull);
   });
 
   test('raça desconhecida pede a atualização do app', () async {

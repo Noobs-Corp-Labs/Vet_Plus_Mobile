@@ -49,6 +49,13 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
   late String? _selectedBreedId = _animal?.breed.id;
   late String _status = _initialStatus;
 
+  /// Só no cadastro, e só com mais de uma fazenda no aparelho.
+  late final bool _asksFarm =
+      _animal == null && widget.provider.farms.length > 1;
+  late final String? _initialFarmId =
+      widget.provider.shownFarms.singleOrNull?.id;
+  late String? _farmId = _initialFarmId;
+
   Animal? get _animal => widget.animal;
   String get _initialStatus => _animal?.status ?? 'Disponivel';
 
@@ -58,7 +65,8 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
       _descriptionController.text.trim() != (_animal?.description ?? '') ||
       _birthDate != _animal?.birthDate ||
       _selectedBreedId != _animal?.breed.id ||
-      _status != _initialStatus;
+      _status != _initialStatus ||
+      _farmId != _initialFarmId;
 
   @override
   void initState() {
@@ -101,7 +109,7 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
     );
     final editing = _animal;
     final saved = editing == null
-        ? await widget.provider.createAnimal(data)
+        ? await widget.provider.createAnimal(data, farmId: _farmId)
         : await widget.provider.updateAnimal(editing.id, data);
     // O provider já recarregou a lista; no cadastro, também limpou os filtros
     // para o novo animal aparecer.
@@ -180,6 +188,27 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (_asksFarm) ...[
+                        VetDropdownField<String>(
+                          fieldKey: const Key('animal-farm'),
+                          label: 'Fazenda',
+                          value: _farmId,
+                          items: [
+                            for (final farm in widget.provider.farms)
+                              DropdownMenuItem(
+                                value: farm.id,
+                                child: Text(
+                                  widget.provider.farmLabels[farm.id]!,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                          ],
+                          onChanged: (value) => setState(() => _farmId = value),
+                          validator: (value) =>
+                              value == null ? 'Escolha a fazenda.' : null,
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       VetTextField(
                         key: const Key('animal-name'),
                         label: 'Nome',

@@ -10,7 +10,8 @@ import '../models/herd.dart';
 import '../models/user.dart';
 import '../services/local_store_exception.dart';
 import '../services/auth_service.dart';
-import 'device_sync_store.dart';
+import '../utils/farm_names.dart';
+import 'farm_sync_store.dart';
 import 'firestore_record_codec.dart';
 import 'firestore_local_document_verifier.dart';
 import 'farm_repository.dart';
@@ -28,11 +29,11 @@ class FirestoreVetPlusRepository
         EventRepository,
         FarmRepository {
   FirestoreVetPlusRepository(this._firestore)
-    : _device = DeviceSyncStore(_firestore);
+    : _sync = FarmSyncStore(_firestore);
 
   static const _cache = GetOptions(source: Source.cache);
   final FirebaseFirestore _firestore;
-  final DeviceSyncStore _device;
+  final FarmSyncStore _sync;
 
   CollectionReference<Map<String, dynamic>> get _profiles =>
       _firestore.collection('profiles');
@@ -76,11 +77,11 @@ class FirestoreVetPlusRepository
   }
 
   @override
-  Future<Farm> createFarm(FarmCreate farm, String ownerProfileId) async {
+  Future<Farm> createFarm(FarmCreate farm, Author owner) async {
     final reference = _farms.doc();
     final data = FirestoreRecordCodec.farmData(
       farm,
-      ownerProfileId,
+      owner,
       DateTime.now(),
     );
     await _writeAndVerify(reference, data, 'farm');
@@ -91,19 +92,21 @@ class FirestoreVetPlusRepository
   }
 
   @override
-  Future<Farm?> getFarmForProfile(String ownerProfileId) async {
+  Future<List<Farm>> listFarms(String ownerProfileId) async {
     final snapshot = await _readQuery(
-      _farms.where('owner_profile_id', isEqualTo: ownerProfileId).limit(1),
-      'farm',
+      _farms.where('owner_profile_id', isEqualTo: ownerProfileId),
+      'farms',
     );
-    if (snapshot.docs.isEmpty) {
-      return null;
-    }
-    final document = snapshot.docs.first;
-    return _decode(
-      () => FirestoreRecordCodec.farmFromDocument(document.id, document.data()),
-      'farm',
-    );
+    return sortedFarms([
+      for (final document in snapshot.docs)
+        _decode(
+          () => FirestoreRecordCodec.farmFromDocument(
+            document.id,
+            document.data(),
+          ),
+          'farm',
+        ),
+    ]);
   }
 
   @override
@@ -205,34 +208,17 @@ class FirestoreVetPlusRepository
     }
   }
 
-  /// Pessoa do aparelho (primeiro documento de `profiles`) e a fazenda dela.
-  ///
-  /// `farmId` é `null` quando o perfil ainda não tem fazenda; o resultado é
-  /// `null` quando não há perfil.
-  Future<({Author owner, String? farmId})?> _currentOwner() async {
+  /// Pessoa do aparelho (primeiro documento de `profiles`).
+  Future<Author> _readOwner() async {
     final profiles = await _readQuery(_profiles.limit(1), 'profiles');
-    if (profiles.docs.isEmpty) {
-      return null;
+    final profile = profiles.docs.firstOrNull;
+    if (profile == null) {
+      throw const LocalStoreException('Nenhum usuário neste dispositivo.');
     }
-    final profile = profiles.docs.first;
-    return (
-      owner: Author(
-        id: profile.id,
-        name: _requiredString(profile.data(), 'name', 'profile'),
-      ),
-      farmId: (await getFarmForProfile(profile.id))?.id,
+    return Author(
+      id: profile.id,
+      name: _requiredString(profile.data(), 'name', 'profile'),
     );
-  }
-
-  Future<({Author owner, String farmId})> _requireOwner() async {
-    final current = await _currentOwner();
-    final farmId = current?.farmId;
-    if (current == null || farmId == null) {
-      throw const LocalStoreException(
-        'Nenhuma fazenda encontrada neste dispositivo.',
-      );
-    }
-    return (owner: current.owner, farmId: farmId);
   }
 
   @override
@@ -291,28 +277,27 @@ class FirestoreVetPlusRepository
 
   @override
   Future<List<Animal>> listAnimals() async {
-    final farmId = (await _currentOwner())?.farmId;
-    if (farmId == null) {
-      return List.unmodifiable(const <Animal>[]);
-    }
-    final snapshot = await _readQuery(
-      _animals.where('farm_id', isEqualTo: farmId),
-      'animals',
-    );
-    final animals = <Animal>[];
-    for (final document in snapshot.docs) {
-      final data = document.data();
-      final breedId = _requiredString(data, 'breed_id', 'animal');
-      final breed = await getBreed(breedId);
-      animals.add(
-        _decode(
-          () =>
-              FirestoreRecordCodec.animalFromDocument(document.id, data, breed),
-          'animal',
-        ),
-      );
-    }
-    return List.unmodifiable(animals);
+    final owner = await _readOwner();
+    final farmIds = {for (final farm in await listFarms(owner.id)) farm.id};
+    final breeds = {for (final breed in await listBreeds()) breed.id: breed};
+    final snapshot = await _readQuery(_animals, 'animals');
+    return List.unmodifiable([
+      for (final document in snapshot.docs)
+        if (document.data() case final data
+            when farmIds.contains(data['farm_id']))
+          _decode(
+            () => FirestoreRecordCodec.animalFromDocument(
+              document.id,
+              data,
+              breeds[_requiredString(data, 'breed_id', 'animal')] ??
+                  (throw const LocalStoreException(
+                    'A raça não foi encontrada no dispositivo.',
+                  )),
+              owner,
+            ),
+            'animal',
+          ),
+    ]);
   }
 
   @override
@@ -325,18 +310,27 @@ class FirestoreVetPlusRepository
     }
     final data = snapshot.data()!;
     final breed = await getBreed(_requiredString(data, 'breed_id', 'animal'));
+    final owner = await _readOwner();
     return _decode(
-      () => FirestoreRecordCodec.animalFromDocument(snapshot.id, data, breed),
+      () => FirestoreRecordCodec.animalFromDocument(
+        snapshot.id,
+        data,
+        breed,
+        owner,
+      ),
       'animal',
     );
   }
 
   @override
-  Future<Animal> createAnimal(AnimalCreate animal) async {
-    final (:owner, :farmId) = await _requireOwner();
+  Future<Animal> createAnimal(
+    AnimalCreate animal, {
+    required String farmId,
+  }) async {
+    final owner = await _readOwner();
     final breed = await getBreed(animal.breedId);
-    final device = await _device.read();
-    final stamps = device.stamp(AnimalField.values, owner, DateTime.now());
+    final sync = await _sync.read(farmId);
+    final stamps = sync.stamp(AnimalField.values, owner, DateTime.now());
     final reference = _animals.doc();
     final data = {
       ...FirestoreRecordCodec.animalData(animal),
@@ -344,19 +338,23 @@ class FirestoreVetPlusRepository
       'farm_id': farmId,
     };
     final batch = _firestore.batch()..set(reference, data);
-    _device.addChange(batch, device, stamps.values);
+    _sync.addChange(batch, farmId, sync, stamps.values);
     await _commitAndVerify(batch, reference, 'animal');
     return _decode(
-      () => FirestoreRecordCodec.animalFromDocument(reference.id, data, breed),
+      () => FirestoreRecordCodec.animalFromDocument(
+        reference.id,
+        data,
+        breed,
+        owner,
+      ),
       'animal',
     );
   }
 
   @override
   Future<Animal> updateAnimal(String id, AnimalCreate animal) async {
-    final (:owner, :farmId) = await _requireOwner();
+    final owner = await _readOwner();
     final breed = await getBreed(animal.breedId);
-    final device = await _device.read();
     final reference = _animals.doc(id);
     final document = await _readDocument(reference, 'animal');
     if (!document.exists) {
@@ -364,11 +362,13 @@ class FirestoreVetPlusRepository
         'O animal não foi encontrado no dispositivo.',
       );
     }
+    final farmId = _requiredString(document.data()!, 'farm_id', 'animal');
+    final sync = await _sync.read(farmId);
     final current = _decode(
       () => HerdRecordCodec.animalFromDocument(
         id,
         document.data()!,
-        device: device,
+        sync: sync,
         owner: owner,
       ),
       'animal',
@@ -379,19 +379,18 @@ class FirestoreVetPlusRepository
         if (current.values[field] != values[field]) field,
     ];
     final data = FirestoreRecordCodec.animalData(animal);
+    var stampsData = HerdRecordCodec.stampsData(current.stamps);
     // Salvar sem mudar nada não conta como edição (FR-015).
     if (changed.isNotEmpty) {
       final now = DateTime.now();
-      final stamps = device.stamp(changed, owner, now);
+      final stamps = sync.stamp(changed, owner, now);
+      stampsData = HerdRecordCodec.stampsData({...current.stamps, ...stamps});
       final batch = _firestore.batch()
         // `update` preserva os campos que o formulário não edita (`farm_id`).
         ..update(reference, {
           ...data,
           if (animal.earTag == null) 'ear_tag': FieldValue.delete(),
-          'field_stamps': HerdRecordCodec.stampsData({
-            ...current.stamps,
-            ...stamps,
-          }),
+          'field_stamps': stampsData,
         });
       if (changed.contains(AnimalField.status)) {
         final event = _events.doc();
@@ -413,7 +412,7 @@ class FirestoreVetPlusRepository
           ),
         );
       }
-      _device.addChange(batch, device, stamps.values);
+      _sync.addChange(batch, farmId, sync, stamps.values);
       await _commitAndVerify(
         batch,
         reference,
@@ -424,7 +423,12 @@ class FirestoreVetPlusRepository
       );
     }
     return _decode(
-      () => FirestoreRecordCodec.animalFromDocument(id, data, breed),
+      () => FirestoreRecordCodec.animalFromDocument(
+        id,
+        {...data, 'farm_id': farmId, 'field_stamps': stampsData},
+        breed,
+        owner,
+      ),
       'animal',
     );
   }
@@ -435,19 +439,41 @@ class FirestoreVetPlusRepository
       _events.where('animal_id', isEqualTo: animalId),
       'animal events',
     );
-    final ownerName = (await _currentOwner())?.owner.name;
+    final owner = await _readOwner();
     return snapshot.docs
         .map(
           (document) => _decode(
             () => FirestoreRecordCodec.eventFromDocument(
               document.id,
               document.data(),
-              ownerName: ownerName,
+              owner: owner,
             ),
             'event',
           ),
         )
         .toList(growable: false);
+  }
+
+  @override
+  Future<Map<String, List<Authorship>>> authorshipsByAnimal() async {
+    final owner = await _readOwner();
+    final byAnimal = <String, List<Authorship>>{};
+    for (final document in (await _readQuery(_events, 'events')).docs) {
+      final data = document.data();
+      final animalId = _requiredString(data, 'animal_id', 'event');
+      byAnimal
+          .putIfAbsent(animalId, () => [])
+          .add(
+            Authorship(
+              _decode(() => HerdRecordCodec.authorOf(data), 'event') ?? owner,
+              switch (data['event_date']) {
+                final Timestamp at => at.toDate(),
+                _ => null,
+              },
+            ),
+          );
+    }
+    return byAnimal;
   }
 
   @override
@@ -459,7 +485,9 @@ class FirestoreVetPlusRepository
       );
     }
 
-    final (:owner, :farmId) = await _requireOwner();
+    final owner = await _readOwner();
+    // O evento é sempre da fazenda do animal.
+    final farmId = _requiredString(animal.data()!, 'farm_id', 'animal');
     final reference = _events.doc();
     final data = {
       ...FirestoreRecordCodec.eventData(event, DateTime.now()),
@@ -468,7 +496,7 @@ class FirestoreVetPlusRepository
       'farm_id': farmId,
     };
     final batch = _firestore.batch()..set(reference, data);
-    _device.addChange(batch, await _device.read());
+    _sync.addChange(batch, farmId, await _sync.read(farmId));
     await _commitAndVerify(batch, reference, 'event');
     return _decode(
       () => FirestoreRecordCodec.eventFromDocument(reference.id, data),

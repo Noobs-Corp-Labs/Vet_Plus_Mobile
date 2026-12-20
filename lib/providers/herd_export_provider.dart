@@ -12,9 +12,14 @@ enum ExportDestination { device, otherApp }
 
 /// Estado da tela de exportação (US1 da spec 009).
 class HerdExportProvider extends ChangeNotifier {
-  HerdExportProvider(this._services, [this._now = DateTime.now]);
+  HerdExportProvider(
+    this._services,
+    this._farmId, [
+    this._now = DateTime.now,
+  ]);
 
   final HerdServices _services;
+  final String _farmId;
   final DateTime Function() _now;
 
   HerdSnapshot? _herd;
@@ -70,9 +75,9 @@ class HerdExportProvider extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      _herd = await _services.repository.readSnapshot();
+      _herd = await _services.repository.readSnapshot(_farmId);
       if (_herd == null) {
-        _error = 'Nenhuma fazenda encontrada neste dispositivo.';
+        _error = 'A fazenda não está mais neste aparelho.';
       }
     } on LocalStoreException catch (error) {
       _error = error.message;
@@ -126,7 +131,7 @@ class HerdExportProvider extends ChangeNotifier {
         ExportDestination.otherApp => await _services.files.share(bytes, name),
       };
       if (delivered && !herd.isPartial) {
-        await _services.repository.markExported(now);
+        await _services.repository.markExported(_farmId, now);
       }
       return delivered;
     } on PlatformException {

@@ -1,4 +1,5 @@
 import 'package:vet_plus/models/farm.dart';
+import 'package:vet_plus/models/herd.dart';
 import 'package:vet_plus/models/auth_state.dart';
 import 'package:vet_plus/models/animal.dart';
 import 'package:vet_plus/models/breed.dart';
@@ -77,27 +78,24 @@ class FakeFarmRepository implements FarmRepository {
   int _seq = 0;
 
   @override
-  Future<Farm> createFarm(FarmCreate farm, String profileId) async {
+  Future<Farm> createFarm(FarmCreate farm, Author owner) async {
     _seq++;
     final created = Farm(
       id: 'f$_seq',
       name: farm.name,
       description: farm.description,
-      ownerProfileId: profileId,
+      ownerProfileId: owner.id,
+      createdBy: owner,
     );
     farms.add(created);
     return created;
   }
 
   @override
-  Future<Farm?> getFarmForProfile(String profileId) async {
-    for (final farm in farms) {
-      if (farm.ownerProfileId == profileId) {
-        return farm;
-      }
-    }
-    return null;
-  }
+  Future<List<Farm>> listFarms(String profileId) async => [
+    for (final farm in farms)
+      if (farm.ownerProfileId == profileId) farm,
+  ];
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -160,6 +158,9 @@ class FakeEventRepository implements EventRepository {
   dynamic noSuchMethod(Invocation invocation) {
     if (invocation.memberName == #listForAnimal) {
       return Future<List<Event>>.value(const <Event>[]);
+    }
+    if (invocation.memberName == #authorshipsByAnimal) {
+      return Future<Map<String, List<Authorship>>>.value(const {});
     }
     return super.noSuchMethod(invocation);
   }

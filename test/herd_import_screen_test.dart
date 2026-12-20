@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/discard_guard.dart';
-import 'package:vet_plus/models/farm.dart';
 import 'package:vet_plus/models/herd.dart';
 import 'package:vet_plus/screens/animal_list_screen.dart';
 import 'package:vet_plus/screens/herd_import_screen.dart';
@@ -41,11 +40,14 @@ void main() {
   testWidgets('recupera em um aparelho sem fazenda', (tester) async {
     await harness.dependencies.auth.loadInitial();
     harness.codec.herd = a.snapshot;
-    harness.repository.onChange = () => harness.auth.fakeFarms.farms.add(
-      Farm(id: farm.id, name: farm.name, ownerProfileId: 'p1'),
-    );
+    harness.repository.onChange = () =>
+        harness.auth.fakeFarms.farms.add(boaVista);
     await openFile(tester);
     expect(find.text('Fazenda Boa Vista'), findsOneWidget);
+    expect(
+      textIn('import-farm-target', 'será acrescentada'),
+      findsOneWidget,
+    );
     expect(textIn('import-count-new', '1'), findsOneWidget);
     expect(harness.repository.imported, isNull);
 
@@ -90,6 +92,10 @@ void main() {
     harness.repository.snapshot = a.snapshot;
     harness.codec.herd = b.snapshot;
     await openFile(tester);
+    expect(
+      textIn('import-farm-target', 'será atualizada'),
+      findsOneWidget,
+    );
     expect(textIn('import-count-conflicts', '1'), findsOneWidget);
     expect(find.text('1 conflito · 1 campo atualizado'), findsOneWidget);
 
@@ -129,18 +135,12 @@ void main() {
     expect(find.byKey(const Key('import-finish')), findsOneWidget);
   });
 
-  testWidgets('avisos: parcial, fazenda substituída, data e brinco', (
+  testWidgets('avisos: parcial, data e brinco', (
     tester,
   ) async {
     b
       ..create('lua', day(2), earTag: 'BR-1')
       ..create('sol', day(30), earTag: 'br-1');
-    harness.repository.snapshot = const HerdSnapshot(
-      farm: HerdFarm(id: 'vazia', name: 'Sítio Novo'),
-      known: SeenNumbers.empty,
-      animals: [],
-      events: [],
-    );
     harness.codec.herd = HerdSnapshot(
       farm: farm,
       known: b.known,
@@ -154,7 +154,6 @@ void main() {
       textIn('import-partial', 'de 01/12/2026 a 07/12/2026'),
       findsOneWidget,
     );
-    expect(textIn('import-warning-farm', 'Sítio Novo'), findsOneWidget);
     expect(find.byKey(const Key('import-warning-future')), findsOneWidget);
     expect(find.byKey(const Key('import-warning-ear-tag')), findsOneWidget);
   });

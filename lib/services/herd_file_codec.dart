@@ -18,10 +18,7 @@ enum HerdFileError {
     'novo.',
   ),
   wrongPassword('Senha incorreta ou arquivo alterado.'),
-  damaged('O arquivo está danificado. Peça uma nova exportação.'),
-  otherHerd(
-    'Este arquivo é de outro rebanho e não pode ser importado aqui.',
-  );
+  damaged('O arquivo está danificado. Peça uma nova exportação.');
 
   const HerdFileError(this.message);
 
@@ -226,6 +223,11 @@ _Json _herdToJson(HerdSnapshot herd, DateTime exportedAt) => {
     'id': herd.farm.id,
     'name': herd.farm.name,
     'description': herd.farm.description,
+    // Desde a 1.4.0; as versões anteriores ignoram.
+    'created_by': switch (herd.farm.createdBy) {
+      null => null,
+      final author => {'id': author.id, 'name': author.name},
+    },
   },
   'scope': switch (herd.scope) {
     null => null,
@@ -308,6 +310,10 @@ HerdSnapshot _herdFromJson(_Json json) {
       id: _id(farm['id']),
       name: _text(farm['name']),
       description: farm['description'] as String?,
+      createdBy: (farm['created_by'] as _Json?)?.let(
+        (author) =>
+            Author(id: _id(author['id']), name: _text(author['name'])),
+      ),
     ),
     known: known,
     animals: animals,

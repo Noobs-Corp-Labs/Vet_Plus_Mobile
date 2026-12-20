@@ -3,19 +3,17 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/animal.dart';
 import '../models/herd.dart';
 
-/// Estado desta cópia do app, gravado em `sync/device`.
-class DeviceSync {
-  const DeviceSync({
+/// Estado da cópia de uma fazenda neste aparelho, gravado em `farm_sync`.
+class FarmSync {
+  const FarmSync({
     required this.replica,
     required this.firstReplica,
     required this.known,
     this.lastExportAt,
-    this.undoImportId,
-    this.undoImportedAt,
   });
 
   /// O número 0 fica reservado para o que foi gravado antes da 1.1.0.
-  DeviceSync.first(String replica)
+  FarmSync.first(String replica)
     : this(
         replica: replica,
         firstReplica: replica,
@@ -28,8 +26,6 @@ class DeviceSync {
   final String firstReplica;
   final SeenNumbers known;
   final DateTime? lastExportAt;
-  final String? undoImportId;
-  final DateTime? undoImportedAt;
 
   /// Carimbos de [fields], cada um com o próprio número.
   Map<AnimalField, FieldStamp> stamp(
@@ -48,6 +44,19 @@ class DeviceSync {
         ),
     };
   }
+}
+
+/// Importação que ainda pode ser desfeita, gravada em `sync/device`.
+class ImportUndo {
+  const ImportUndo({
+    required this.importId,
+    required this.importedAt,
+    required this.farmId,
+  });
+
+  final String importId;
+  final DateTime importedAt;
+  final String farmId;
 }
 
 /// Converte o rebanho entre o Firestore e os objetos comparáveis.
@@ -77,17 +86,27 @@ abstract final class HerdRecordCodec {
     );
   }
 
-  static DeviceSync deviceFromDocument(Map<String, dynamic> data) {
-    final undo = data['undo'] as Map?;
-    return DeviceSync(
-      replica: data['r'] as String,
-      firstReplica: data['first_r'] as String,
-      known: knownFromData(data['known']),
-      lastExportAt: (data['last_export_at'] as Timestamp?)?.toDate(),
-      undoImportId: undo?['import_id'] as String?,
-      undoImportedAt: (undo?['imported_at'] as Timestamp?)?.toDate(),
-    );
-  }
+  static FarmSync farmSyncFromDocument(Map<String, dynamic> data) => FarmSync(
+    replica: data['r'] as String,
+    firstReplica: data['first_r'] as String,
+    known: knownFromData(data['known']),
+    lastExportAt: (data['last_export_at'] as Timestamp?)?.toDate(),
+  );
+
+  static ImportUndo? undoFromDevice(Map<String, dynamic>? data) =>
+      switch (data?['undo']) {
+        {
+          'import_id': final String importId,
+          'imported_at': final Timestamp importedAt,
+          'farm_id': final String farmId,
+        } =>
+          ImportUndo(
+            importId: importId,
+            importedAt: importedAt.toDate(),
+            farmId: farmId,
+          ),
+        _ => null,
+      };
 
   /// Valores comparáveis do formulário, com o mesmo padrão de status da
   /// gravação.
@@ -104,7 +123,7 @@ abstract final class HerdRecordCodec {
   static HerdAnimal animalFromDocument(
     String id,
     Map<String, dynamic> data, {
-    required DeviceSync device,
+    required FarmSync sync,
     required Author owner,
   }) {
     final stamps = data['field_stamps'] as Map?;
@@ -119,9 +138,9 @@ abstract final class HerdRecordCodec {
       stamps: {
         for (final field in AnimalField.values)
           field: switch (stamps?[field.key]) {
-            final Map<Object?, Object?> stamp => _stampFromData(stamp),
+            final Map<Object?, Object?> stamp => stampFromData(stamp),
             _ => FieldStamp(
-              replica: device.firstReplica,
+              replica: sync.firstReplica,
               number: 0,
               by: owner,
             ),
@@ -168,16 +187,17 @@ abstract final class HerdRecordCodec {
       final Timestamp value => value.toDate(),
       _ => null,
     },
-    author: switch (data['author_id']) {
-      final String authorId => Author(
-        id: authorId,
-        name: data['author_name'] as String,
-      ),
-      _ => owner,
-    },
+    author: authorOf(data) ?? owner,
     statusFrom: data['status_from'] as String?,
     statusTo: data['status_to'] as String?,
   );
+
+  /// Quem registrou o evento; `null` nos gravados antes da 1.1.0.
+  static Author? authorOf(Map<String, dynamic> data) =>
+      switch (data['author_id']) {
+        final String id => Author(id: id, name: data['author_name'] as String),
+        _ => null,
+      };
 
   static Map<String, Object?> eventData(HerdEvent event, String farmId) => {
     'animal_id': event.animalId,
@@ -193,7 +213,7 @@ abstract final class HerdRecordCodec {
     'farm_id': farmId,
   };
 
-  static FieldStamp _stampFromData(Map<Object?, Object?> data) => FieldStamp(
+  static FieldStamp stampFromData(Map<Object?, Object?> data) => FieldStamp(
     replica: data['r']! as String,
     number: data['n']! as int,
     at: data['at'] as int?,
