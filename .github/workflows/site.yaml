@@ -13,15 +13,30 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: site
-  cancel-in-progress: false
-
 jobs:
+  # O GitHub Pages ignora, com "sucesso", o que é publicado a partir de uma tag,
+  # como no evento de release (actions/deploy-pages#383). A publicação é refeita
+  # a partir da master.
+  redispatch:
+    name: Chamar pela master
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run site.yaml --repo "$GITHUB_REPOSITORY" --ref master
+
   publish:
     name: Publicar
+    if: github.ref == 'refs/heads/master'
+    concurrency:
+      group: site
+      cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -30,10 +45,8 @@ jobs:
       pages: write
       id-token: write
     steps:
-      # No evento de release, a referência padrão seria a da tag.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: master
           persist-credentials: false
 
       - name: Montar
@@ -43,32 +56,19 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$RUNNER_TEMP/release.json"
           python3 site/build.py --release "$RUNNER_TEMP/release.json" --out "$RUNNER_TEMP/site"
 
-      - id: artifact
-        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ${{ runner.temp }}/site
 
-      # O actions/deploy-pages identifica a publicação pelo commit. Publicar uma
-      # release no commit que já está no ar seria ignorado, com "sucesso".
       - id: deployment
-        name: Publicar
-        timeout-minutes: 5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      # O "sucesso" acima não garante que o site mudou. O cache dura 10 minutos.
+      - name: Conferir o site no ar
+        timeout-minutes: 12
         env:
-          GH_TOKEN: ${{ github.token }}
-          ARTIFACT_ID: ${{ steps.artifact.outputs.artifact_id }}
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
-          build="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          oidc=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL" | jq -r .value)
-          echo "::add-mask::$oidc"
-          gh api "repos/$GITHUB_REPOSITORY/pages/deployments" \
-            -F artifact_id="$ARTIFACT_ID" \
-            -f environment=github-pages \
-            -f pages_build_version="$build" \
-            -f oidc_token="$oidc" > "$RUNNER_TEMP/deployment.json"
-          url=$(jq -r .page_url "$RUNNER_TEMP/deployment.json")
-          echo "page_url=$url" >> "$GITHUB_OUTPUT"
-          # Só termina quando o site entrega o version.json deste build.
-          until curl -sSf "${url%/}/version.json?$build" | cmp -s - "$RUNNER_TEMP/site/version.json"; do
-            gh api "repos/$GITHUB_REPOSITORY/pages/deployments/$build" --jq .status || true
-            sleep 10
+          until curl -sSf "${PAGE_URL%/}/version.json" | cmp - "$RUNNER_TEMP/site/version.json"; do
+            sleep 15
           done
