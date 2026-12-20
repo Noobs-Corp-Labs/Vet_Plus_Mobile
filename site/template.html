@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vet Plus: seu rebanho no bolso</title>
+<meta name="description" content="Aplicativo gratuito para Android que guarda os animais, os eventos e o calendário do seu rebanho leiteiro, mesmo sem internet.">
+<meta property="og:title" content="Vet Plus: seu rebanho no bolso">
+<meta property="og:description" content="Animais, eventos e calendário do rebanho leiteiro no celular, mesmo sem internet. Baixe para Android.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="{{site_url}}">
+<meta property="og:image" content="{{site_url}}images/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="theme-color" content="#4FBF8B">
+<link rel="icon" href="images/icon.png">
+<link rel="preload" href="fonts/kadwa-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<img class="art" src="images/art-1280.webp" width="1280" height="720" fetchpriority="high"
+  srcset="images/art-960.webp 960w, images/art-1280.webp 1280w, images/art-1920.webp 1920w" sizes="100vw"
+  alt="Vet Plus: ilustração de um bezerro malhado no pasto, ao lado de um computador com o símbolo do aplicativo.">
+
+<main>
+  <div class="card download">
+    <div>
+      <h1>Seu rebanho no bolso, mesmo sem internet.</h1>
+      <p id="platform">Para celulares com Android {{android}} ou superior.</p>
+    </div>
+    <div>
+      <a class="button" href="{{apk_url}}">Baixar para Android</a>
+      <p class="facts">Versão {{version}} · {{date}} · {{size}}</p>
+    </div>
+  </div>
+
+  <section>
+    <h2>O que mudou na versão {{version}}</h2>
+    <ul>
+{{notes}}
+    </ul>
+  </section>
+
+  <section>
+    <h2>O que o Vet Plus faz</h2>
+    <ul class="features">
+      <li>
+        <img src="images/tela-animais.webp" width="600" height="1225" loading="lazy" alt="Lista com cinco animais, com status, raça e código de orelha.">
+        <h3>Todos os animais em uma lista</h3>
+        <p>Nome, raça, código de orelha e status. Busque pelo nome ou filtre por lactante, grávida e inseminada.</p>
+      </li>
+      <li>
+        <img src="images/tela-animal.webp" width="600" height="1225" loading="lazy" alt="Ficha de um animal com o calendário do mês e os dias com eventos marcados.">
+        <h3>Ficha e calendário</h3>
+        <p>Veja a idade, o histórico e em que dias algo aconteceu com cada animal.</p>
+      </li>
+      <li>
+        <img src="images/tela-eventos.webp" width="600" height="1225" loading="lazy" alt="Histórico de eventos de um animal, com tipo, data e quem registrou.">
+        <h3>Histórico com autor</h3>
+        <p>Registre saúde, nutrição, reprodução e produção. Troque o rebanho com outra pessoa por um arquivo com senha.</p>
+      </li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Como instalar</h2>
+    <ol>
+      <li>Toque em <strong>Baixar para Android</strong> e espere o download terminar.</li>
+      <li>Abra o arquivo baixado. Se o Android pedir, autorize o navegador a instalar apps e volte.</li>
+      <li>Toque em <strong>Instalar</strong> e depois em <strong>Abrir</strong>.</li>
+    </ol>
+  </section>
+
+  <section class="two">
+    <div class="card">
+      <h2>Já tem o Vet Plus?</h2>
+      <p>Instale por cima. <strong>Não desinstale</strong>: isso apaga os dados que você não exportou.</p>
+    </div>
+    <div class="card">
+      <h2>Seus dados são seus</h2>
+      <p>O rebanho fica somente no seu aparelho. Não há cadastro na internet, propaganda nem rastreamento. Para ter uma cópia, use <strong>Exportar rebanho</strong> no perfil.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <a href="{{releases_url}}">Versões anteriores</a>
+  <details>
+    <summary>Conferir o arquivo</summary>
+    <p>SHA-256 de vet-plus-{{version}}.apk:<br><code>{{sha256}}</code></p>
+  </details>
+</footer>
+
+<script>
+if (!/Android/i.test(navigator.userAgent)) {
+  document.getElementById("platform").textContent =
+    "O Vet Plus funciona em celulares Android. Abra este endereço no celular.";
+}
+</script>
+</body>
+</html>
