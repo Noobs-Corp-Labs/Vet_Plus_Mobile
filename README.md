@@ -61,3 +61,9 @@ flutter run -d emulator-5554 --dart-define=VET_PLUS_UPDATE_URL=http://10.0.2.2:8
 ```
 
 O endereço pode ser `http` e apontar para qualquer instalador somente fora do build de produção.
+
+O teste de integração da oferta traz o próprio servidor e só roda com este endereço:
+
+```
+flutter test integration_test/app_update_test.dart -d emulator-5554 --dart-define=VET_PLUS_UPDATE_URL=http://127.0.0.1:8123/version.json
+```

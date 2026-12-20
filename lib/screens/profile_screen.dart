@@ -268,7 +268,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _ => null,
     };
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 8),
         VetSecondaryButton(
