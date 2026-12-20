@@ -43,9 +43,32 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$RUNNER_TEMP/release.json"
           python3 site/build.py --release "$RUNNER_TEMP/release.json" --out "$RUNNER_TEMP/site"
 
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+      - id: artifact
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ${{ runner.temp }}/site
 
+      # O actions/deploy-pages identifica a publicação pelo commit. Publicar uma
+      # release no commit que já está no ar seria ignorado, com "sucesso".
       - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        name: Publicar
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.artifact.outputs.artifact_id }}
+        run: |
+          build="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          oidc=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL" | jq -r .value)
+          echo "::add-mask::$oidc"
+          gh api "repos/$GITHUB_REPOSITORY/pages/deployments" \
+            -F artifact_id="$ARTIFACT_ID" \
+            -f environment=github-pages \
+            -f pages_build_version="$build" \
+            -f oidc_token="$oidc" > "$RUNNER_TEMP/deployment.json"
+          url=$(jq -r .page_url "$RUNNER_TEMP/deployment.json")
+          echo "page_url=$url" >> "$GITHUB_OUTPUT"
+          # Só termina quando o site entrega o version.json deste build.
+          until curl -sSf "${url%/}/version.json?$build" | cmp -s - "$RUNNER_TEMP/site/version.json"; do
+            gh api "repos/$GITHUB_REPOSITORY/pages/deployments/$build" --jq .status || true
+            sleep 10
+          done
