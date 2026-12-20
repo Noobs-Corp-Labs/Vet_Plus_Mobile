@@ -56,8 +56,11 @@ O workflow `site.yaml` publica <https://noobs-corp-labs.github.io/Vet_Plus_Mobil
 
 1. Em **Settings → Pages → Build and deployment**, em **Source**, escolha
    **GitHub Actions**.
-2. Em **Settings → Environments → github-pages → Deployment branches and tags**,
-   adicione a tag `*.*.*`. Sem isso, publicar uma release não atualiza o site.
+
+O site é sempre publicado a partir da `master`. Ao publicar uma release, o
+workflow **Site** roda duas vezes: a primeira só chama a segunda. Ela termina
+quando o site já mostra a versão nova. Se falhar, rode **Site** de novo em
+**Actions → Site → Run workflow**, na `master`.
 
 ## A cada versão
 
