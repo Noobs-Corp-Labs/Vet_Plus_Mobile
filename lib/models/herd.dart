@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'breed.dart';
+
 /// Quem registrou ou editou. Nunca inclui o e-mail (FR-003 da spec 009).
 class Author {
   const Author({required this.id, required this.name});
@@ -157,7 +159,9 @@ class SeenNumbers {
   );
 
   SeenNumbers withStamps(Iterable<FieldStamp> stamps) {
-    final extra = {for (final key in _extra.keys) key: {..._extra[key]!}};
+    final extra = {
+      for (final key in _extra.keys) key: {..._extra[key]!},
+    };
     for (final stamp in stamps) {
       extra.putIfAbsent(stamp.replica, () => {}).add(stamp.number);
     }
@@ -262,6 +266,7 @@ class HerdSnapshot {
     required this.events,
     this.scope,
     this.exportedAt,
+    this.breeds = const [],
   });
 
   final HerdFarm farm;
@@ -274,6 +279,9 @@ class HerdSnapshot {
 
   /// Preenchido quando veio de um arquivo.
   final DateTime? exportedAt;
+
+  /// Raças completas usadas pelos animais exportados. Só o arquivo preenche.
+  final List<Breed> breeds;
 
   bool get isPartial => scope != null;
 }

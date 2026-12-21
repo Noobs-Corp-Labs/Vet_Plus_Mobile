@@ -31,12 +31,14 @@ class AuthService {
     required FarmRepository farms,
     required SessionStorage session,
     required PasswordHasher hasher,
-    Future<StoredCredentials?> Function(String profileId)? loadStoredCredentials,
+    Future<StoredCredentials?> Function(String profileId)?
+    loadStoredCredentials,
     Future<void> Function(
       String profileId,
       HashedSecret password,
       HashedSecret recovery,
-    )? saveCredentials,
+    )?
+    saveCredentials,
     Future<void> Function(String farmId)? linkRecords,
   }) : _users = users,
        _profiles = profiles,
@@ -235,7 +237,8 @@ class AuthService {
     required HashedSecret recovery,
   }) async {
     final existing = (await _farms.listFarms(owner.id)).firstOrNull;
-    final farmId = existing?.id ??
+    final farmId =
+        existing?.id ??
         (await _farms.createFarm(FarmCreate(name: farmName), owner)).id;
 
     final linkRecords = _linkRecords;
@@ -263,7 +266,7 @@ class AuthService {
       throw UnimplementedError(
         'AuthService sem linkRecords ligado (AppDependencies.fromFirestore).',
       );
-  }
+    }
     await linkRecords(farmId);
   }
 
@@ -309,11 +312,11 @@ class AuthService {
     // Invalida o cache: o próximo login precisa reler o hash novo do doc.
     _storedCredentials = null;
     return true;
-}
+  }
 }
 
 /// Segredos brutos de um perfil, lidos do documento cru de `profiles`.
-  ///
+///
 /// `password` ou `recovery` são `null` quando o documento não tem o campo de
 /// hash correspondente (por exemplo, perfis da versão anterior, sem senha).
 class StoredCredentials {

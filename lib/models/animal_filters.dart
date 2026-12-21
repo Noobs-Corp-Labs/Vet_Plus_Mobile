@@ -41,9 +41,7 @@ class AnimalFilters {
       copyWith(personIds: _toggled(personIds, id));
 
   static Set<String> _toggled(Set<String> values, String value) =>
-      values.contains(value)
-      ? values.difference({value})
-      : {...values, value};
+      values.contains(value) ? values.difference({value}) : {...values, value};
 
   @override
   bool operator ==(Object other) =>

@@ -5,6 +5,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/models/auth_state.dart';
+import 'package:vet_plus/models/breed_catalog.dart';
+import 'package:vet_plus/repositories/breed_catalog_store.dart';
 import 'package:vet_plus/repositories/farm_sync_migration.dart';
 import 'package:vet_plus/repositories/local_reference_data_seeder.dart';
 import 'package:vet_plus/screens/animal_list_screen.dart';
@@ -15,6 +17,8 @@ import 'package:vet_plus/services/app_dependencies.dart';
 import 'package:vet_plus/services/local_store_exception.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
 import 'package:vet_plus/utils/farm_names.dart';
+
+const _breedAsset = 'assets/data/breeds.json';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,12 +39,15 @@ Future<void> main() async {
     await dependencies.appearance.load();
     themeMode = dependencies.appearance.mode;
     await LocalReferenceDataSeeder(firestore).seedIfMissing();
+    await BreedCatalogStore(FirestoreBreedStorage(firestore))
+        .apply(BreedCatalog.parse(await rootBundle.loadString(_breedAsset)));
     await migrateDeviceSyncToFarm(firestore);
     await dependencies.auth.loadInitial();
     await dependencies.herd?.incoming.start();
     runApp(MyApp(dependencies: dependencies));
     // Ninguém espera: a primeira tela não depende da internet.
     unawaited(dependencies.update?.check());
+    unawaited(dependencies.breedUpdate?.check());
   } on FirebaseException catch (error) {
     runApp(
       StartupErrorApp(

@@ -6,10 +6,7 @@ import '../services/theme_preferences.dart';
 
 /// Tema escolhido para o app, um por aparelho (spec 011).
 class AppearanceController extends ChangeNotifier {
-  AppearanceController({
-    required this._preferences,
-    required this._system,
-  });
+  AppearanceController({required this._preferences, required this._system});
 
   final ThemePreferences _preferences;
   final SystemThemeNotifier _system;

@@ -139,11 +139,7 @@ abstract final class HerdRecordCodec {
         for (final field in AnimalField.values)
           field: switch (stamps?[field.key]) {
             final Map<Object?, Object?> stamp => stampFromData(stamp),
-            _ => FieldStamp(
-              replica: sync.firstReplica,
-              number: 0,
-              by: owner,
-            ),
+            _ => FieldStamp(replica: sync.firstReplica, number: 0, by: owner),
           },
       },
     );
@@ -217,10 +213,7 @@ abstract final class HerdRecordCodec {
     replica: data['r']! as String,
     number: data['n']! as int,
     at: data['at'] as int?,
-    by: Author(
-      id: data['by_id']! as String,
-      name: data['by_name']! as String,
-    ),
+    by: Author(id: data['by_id']! as String, name: data['by_name']! as String),
     resolvedAt: data['resolved_at'] as int?,
   );
 

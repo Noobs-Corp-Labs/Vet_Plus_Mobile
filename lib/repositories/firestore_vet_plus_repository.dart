@@ -79,11 +79,7 @@ class FirestoreVetPlusRepository
   @override
   Future<Farm> createFarm(FarmCreate farm, Author owner) async {
     final reference = _farms.doc();
-    final data = FirestoreRecordCodec.farmData(
-      farm,
-      owner,
-      DateTime.now(),
-    );
+    final data = FirestoreRecordCodec.farmData(farm, owner, DateTime.now());
     await _writeAndVerify(reference, data, 'farm');
     return _decode(
       () => FirestoreRecordCodec.farmFromDocument(reference.id, data),

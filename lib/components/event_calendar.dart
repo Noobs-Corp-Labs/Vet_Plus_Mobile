@@ -82,7 +82,17 @@ class EventCalendar extends StatelessWidget {
           Row(
             children: [
               for (var column = 0; column < 7; column++)
-                Expanded(child: _cell(tokens, leading, daysInMonth, today, typesByDay, row, column)),
+                Expanded(
+                  child: _cell(
+                    tokens,
+                    leading,
+                    daysInMonth,
+                    today,
+                    typesByDay,
+                    row,
+                    column,
+                  ),
+                ),
             ],
           ),
       ],
@@ -162,11 +172,8 @@ class EventCalendar extends StatelessWidget {
     if (!inMonth) {
       // Células de preenchimento: esmaecidas e sem toque.
       final previewDay = dayNumber < 1
-          ? DateTime(
-              displayedMonth.year,
-              displayedMonth.month,
-              0,
-            ).day + dayNumber
+          ? DateTime(displayedMonth.year, displayedMonth.month, 0).day +
+                dayNumber
           : dayNumber - daysInMonth;
       return SizedBox(
         height: _cellHeight,
@@ -213,15 +220,14 @@ class EventCalendar extends StatelessWidget {
             '$dayNumber',
             style: TextStyle(
               fontSize: 13,
-              fontWeight: hasEvent || isToday ? FontWeight.w700 : FontWeight.w500,
+              fontWeight: hasEvent || isToday
+                  ? FontWeight.w700
+                  : FontWeight.w500,
               color: isToday ? tokens.onHighlight : tokens.strongText,
             ),
           ),
         ),
-        SizedBox(
-          height: 8,
-          child: hasEvent ? _dots(tokens, day, types) : null,
-        ),
+        SizedBox(height: 8, child: hasEvent ? _dots(tokens, day, types) : null),
       ],
     );
     final cell = SizedBox(
@@ -238,10 +244,7 @@ class EventCalendar extends StatelessWidget {
 
     // Para quem ouve a tela, os pontos viram os nomes dos tipos.
     return Semantics(
-      label: [
-        '$dayNumber',
-        for (final type in types) type.value,
-      ].join(', '),
+      label: ['$dayNumber', for (final type in types) type.value].join(', '),
       button: tappable,
       onTap: tappable ? () => onDayTap!(day) : null,
       excludeSemantics: true,

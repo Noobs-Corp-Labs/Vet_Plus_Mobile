@@ -22,8 +22,11 @@ void main() {
       expect(displayAnimalStatus('Fim da Vida'), 'Fim da vida');
     });
 
-    test('fallback devolve o valor original quando o status é desconhecido', () {
-      expect(displayAnimalStatus('StatusInexistente'), 'StatusInexistente');
-    });
+    test(
+      'fallback devolve o valor original quando o status é desconhecido',
+      () {
+        expect(displayAnimalStatus('StatusInexistente'), 'StatusInexistente');
+      },
+    );
   });
 }

@@ -1,3 +1,5 @@
+import '../models/breed.dart';
+import '../models/breed_catalog.dart';
 import '../models/herd.dart';
 import '../models/merge_plan.dart';
 
@@ -11,6 +13,7 @@ const _futureTolerance = Duration(hours: 24);
 MergePlan mergeHerds({
   required HerdSnapshot? local,
   required HerdSnapshot file,
+  List<Breed> deviceBreeds = const [],
 }) {
   assert(local == null || local.farm.id == file.farm.id, 'Outra fazenda.');
   final localAnimals = {
@@ -39,10 +42,15 @@ MergePlan mergeHerds({
     if (diffs.any((diff) => diff.outcome != FieldOutcome.keepLocal)) {
       changes.add(AnimalChange(local: current, file: animal, diffs: diffs));
     } else {
-      final combined = _combine(current, animal, (_) => false, localKnown, file.known);
+      final combined = _combine(
+        current,
+        animal,
+        (_) => false,
+        localKnown,
+        file.known,
+      );
       if (AnimalField.values.any(
-        (field) =>
-            !combined.stamps[field]!.sameChange(current.stamps[field]!),
+        (field) => !combined.stamps[field]!.sameChange(current.stamps[field]!),
       )) {
         restamped.add(combined);
       }
@@ -68,6 +76,12 @@ MergePlan mergeHerds({
         : localKnown.union(file.known),
     hasFutureDates: _hasFutureDates(file, fileStamps),
     repeatedEarTags: _repeatedEarTags(localAnimals, newAnimals, changes),
+    breedChanges: BreedMerge.apply(
+      deviceBreeds,
+      file.breeds,
+      source: BreedSource.file,
+      retireMissing: false,
+    ),
   );
 }
 
@@ -172,8 +186,7 @@ HerdAnimal _combine(
   SeenNumbers localKnown,
   SeenNumbers fileKnown,
 ) {
-  bool fromFile(AnimalField field) =>
-      local.values[field] == file.values[field]
+  bool fromFile(AnimalField field) => local.values[field] == file.values[field]
       ? _preferFileStamp(
           local.stamps[field]!,
           file.stamps[field]!,

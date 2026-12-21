@@ -98,6 +98,9 @@ class FirestoreRecordCodec {
     'adaptation': breed.adaptation,
     'health': breed.health,
     'efficiency': breed.efficiency,
+    'version': breed.version,
+    'offered': breed.offered,
+    'source': breed.source.name,
   };
 
   static Breed breedFromDocument(String id, Map<String, dynamic> data) => Breed(
@@ -112,6 +115,9 @@ class FirestoreRecordCodec {
     adaptation: _map(data['adaptation']),
     health: _map(data['health']),
     efficiency: _map(data['efficiency']),
+    version: data['version'] as int? ?? 1,
+    offered: data['offered'] as bool? ?? true,
+    source: data['source'] == 'file' ? BreedSource.file : BreedSource.list,
   );
 
   static Map<String, Object?> animalData(AnimalCreate animal) => {

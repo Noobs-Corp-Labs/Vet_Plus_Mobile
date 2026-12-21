@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vet_plus/components/password_requirements.dart';
 import 'package:vet_plus/components/vet_primary_button.dart';
 import 'package:vet_plus/components/vet_text_field.dart';
 import 'package:vet_plus/components/vet_form_stage_indicator.dart';
@@ -115,10 +116,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   VetPasswordField(
                     fieldKey: const Key('registration-password'),
                     label: 'Senha',
-                    helperText: FormValidators.passwordHelp,
                     controller: _passwordController,
                     validator: FormValidators.validatePassword,
                   ),
+                  PasswordRequirements(controller: _passwordController),
                   VetPasswordField(
                     fieldKey: const Key('registration-confirm-password'),
                     label: 'Confirmar senha',

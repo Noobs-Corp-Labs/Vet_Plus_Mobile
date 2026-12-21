@@ -4,8 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vet_plus/components/event_type_badge.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
 
-Widget _host(Widget child) =>
-    MaterialApp(theme: VetPlusTheme.light, home: Scaffold(body: child));
+Widget _host(Widget child) => MaterialApp(
+  theme: VetPlusTheme.light,
+  home: Scaffold(body: child),
+);
 
 /// Cor do círculo (primeiro `Container` com `BoxDecoration.shape == circle`).
 Color? _circleColor(WidgetTester tester) {

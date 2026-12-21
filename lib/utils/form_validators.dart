@@ -16,29 +16,41 @@ abstract final class FormValidators {
     return null;
   }
 
+  /// Os requisitos da senha. A regra e a lista mostrada na tela leem estes
+  /// mesmos itens, então nunca divergem.
+  static final List<PasswordRequirement> passwordRequirements = [
+    PasswordRequirement(
+      id: 'length',
+      label: 'Pelo menos 8 caracteres',
+      error: 'A senha deve ter pelo menos 8 caracteres.',
+      isMet: (password) => password.length >= 8,
+    ),
+    PasswordRequirement(
+      id: 'digit',
+      label: 'Pelo menos 1 número',
+      error: 'A senha deve conter pelo menos um número.',
+      isMet: RegExp(r'\d').hasMatch,
+    ),
+    PasswordRequirement(
+      id: 'upper',
+      label: 'Pelo menos 1 letra maiúscula',
+      error: 'A senha deve conter pelo menos uma letra maiúscula.',
+      isMet: RegExp(r'[A-Z]').hasMatch,
+    ),
+  ];
+
   static String? validatePassword(String? value) {
     final password = value ?? '';
-    if (password.length < 8) {
-      return 'A senha deve ter pelo menos 8 caracteres.';
-    }
-    if (!RegExp(r'\d').hasMatch(password)) {
-      return 'A senha deve conter pelo menos um número.';
-    }
-    if (!RegExp(r'[A-Z]').hasMatch(password)) {
-      return 'A senha deve conter pelo menos uma letra maiúscula.';
+    for (final requirement in passwordRequirements) {
+      if (!requirement.isMet(password)) return requirement.error;
     }
     return null;
   }
 
   /// Senha do arquivo do rebanho: só o tamanho é exigido (FR-004 da spec 009).
-  static String? validateFilePassword(String? value) =>
-      (value ?? '').length < 8
+  static String? validateFilePassword(String? value) => (value ?? '').length < 8
       ? 'A senha deve ter pelo menos 8 caracteres.'
       : null;
-
-  /// Regras de senha, mostradas como ajuda antes de qualquer erro.
-  static const passwordHelp =
-      'Mínimo de 8 caracteres, com 1 número e 1 letra maiúscula.';
 
   static const recoveryWordHelp =
       'De 4 a 50 caracteres. Serve para redefinir a senha; guarde-a.';
@@ -84,4 +96,20 @@ abstract final class FormValidators {
     }
     return null;
   }
+}
+
+/// Um requisito da senha: o texto da linha, o erro do validador e o teste.
+class PasswordRequirement {
+  const PasswordRequirement({
+    required this.id,
+    required this.label,
+    required this.error,
+    required this.isMet,
+  });
+
+  /// Sufixo da Key da linha: `password-requirement-<id>`.
+  final String id;
+  final String label;
+  final String error;
+  final bool Function(String password) isMet;
 }

@@ -14,6 +14,7 @@ import 'package:vet_plus/providers/animal_provider.dart';
 import 'package:vet_plus/providers/animal_status_provider.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
 import 'package:vet_plus/utils/animal_status_display.dart';
+import 'package:vet_plus/utils/date_text.dart';
 import 'package:vet_plus/utils/form_validators.dart';
 
 /// Formulário do animal (mock 08): cadastro e, com [animal], edição.
@@ -104,7 +105,7 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
       breedId: _selectedBreedId!,
       name: _nameController.text.trim(),
       description: _descriptionController.text.trim(),
-      birthDate: _birthDate!,
+      birthDate: noonOf(_birthDate!),
       status: _status,
     );
     final editing = _animal;
@@ -116,17 +117,6 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
     if (mounted && saved != null) {
       AppNavigation.pop(context, saved);
     }
-  }
-
-  /// Há 30 anos (FR-008 da spec 006), ou a data já gravada, se for anterior:
-  /// o campo não pode mostrar uma data diferente da que será salva.
-  DateTime get _firstBirthDate {
-    final now = DateTime.now();
-    final limit = DateTime(now.year - 30, now.month, now.day);
-    final current = _animal?.birthDate;
-    return current != null && current.isBefore(limit)
-        ? DateUtils.dateOnly(current)
-        : limit;
   }
 
   /// Status do catálogo, mais o do animal caso tenha saído do catálogo: o
@@ -235,7 +225,7 @@ class _CreateAnimalScreenState extends State<CreateAnimalScreen> {
                         fieldKey: const Key('animal-birth-date'),
                         label: 'Data de nascimento',
                         initialDate: _birthDate,
-                        firstDate: _firstBirthDate,
+                        firstDate: firstCalendarDate,
                         lastDate: DateTime(
                           DateTime.now().year,
                           DateTime.now().month,

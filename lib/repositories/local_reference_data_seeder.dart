@@ -6,14 +6,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../models/animal_status.dart';
-import '../models/breed.dart';
-import 'firestore_record_codec.dart';
 import 'firestore_local_document_verifier.dart';
 
 class LocalReferenceDataSeeder {
   LocalReferenceDataSeeder(this._firestore);
 
-  static const _breedAsset = 'assets/data/breeds.json';
   static const _statusAsset = 'assets/data/animal_statuses.json';
   static const _revision = 1;
   static const _statusIds = [
@@ -25,52 +22,6 @@ class LocalReferenceDataSeeder {
   ];
 
   final FirebaseFirestore _firestore;
-
-  static List<Breed> decodeBreeds(String source) {
-    final decoded = jsonDecode(source);
-    if (decoded is! List || decoded.isEmpty) {
-      throw const FormatException('Breed catalog must be a non-empty array.');
-    }
-    final ids = <String>{};
-    return decoded
-        .map((record) {
-          if (record is! Map<String, dynamic>) {
-            throw const FormatException('Each breed must be a JSON object.');
-          }
-          final id = record['_id'];
-          if (id is! String || id.trim().isEmpty || !ids.add(id)) {
-            throw const FormatException(
-              'Breed IDs must be non-empty and unique.',
-            );
-          }
-          if (['name', 'type', 'temperament'].any(
-            (field) =>
-                record[field] is! String || (record[field] as String).isEmpty,
-          )) {
-            throw const FormatException('Breed text fields are required.');
-          }
-          final colors = record['predominant_colors'];
-          if (colors is! List || colors.any((color) => color is! String)) {
-            throw const FormatException(
-              'Breed predominant_colors must be strings.',
-            );
-          }
-          if ([
-            'morphology',
-            'production',
-            'reproduction',
-            'adaptation',
-            'health',
-            'efficiency',
-          ].any((field) => record[field] is! Map)) {
-            throw const FormatException(
-              'Breed characteristics must be objects.',
-            );
-          }
-          return Breed.fromJson(record);
-        })
-        .toList(growable: false);
-  }
 
   static List<AnimalStatus> decodeAnimalStatuses(String source) {
     final decoded = jsonDecode(source);
@@ -104,21 +55,10 @@ class LocalReferenceDataSeeder {
     final revisions = Map<String, dynamic>.from(
       metadata.docs.isEmpty ? <String, dynamic>{} : metadata.docs.first.data(),
     );
-    final breeds = decodeBreeds(await rootBundle.loadString(_breedAsset));
     final statuses = decodeAnimalStatuses(
       await rootBundle.loadString(_statusAsset),
     );
 
-    await _seedRecords(
-      marker: marker,
-      revisions: revisions,
-      revisionField: 'breed_revision',
-      collection: _firestore.collection('breeds'),
-      records: breeds,
-      id: (breed) => breed.id,
-      data: FirestoreRecordCodec.breedData,
-      description: 'breed',
-    );
     await _seedRecords(
       marker: marker,
       revisions: revisions,

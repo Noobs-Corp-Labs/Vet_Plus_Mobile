@@ -18,7 +18,14 @@ void main() {
     });
 
     test('recusa o que não é x.y.z', () {
-      for (final text in ['', '1.2', 'v1.2.0', '1.2.0-beta', '1.2.0.1', '-1.0.0']) {
+      for (final text in [
+        '',
+        '1.2',
+        'v1.2.0',
+        '1.2.0-beta',
+        '1.2.0.1',
+        '-1.0.0',
+      ]) {
         expect(AppVersion.tryParse(text), isNull, reason: text);
       }
     });
@@ -43,12 +50,18 @@ void main() {
         'sem versão': versionJson()..remove('version'),
         'versão inválida': {...versionJson(), 'version': '1.2'},
         'sem arquivo': versionJson()..remove('apk'),
-        'tamanho zero': {...versionJson(), 'apk': {...apk, 'size': 0}},
+        'tamanho zero': {
+          ...versionJson(),
+          'apk': {...apk, 'size': 0},
+        },
         'grande demais': {
           ...versionJson(),
           'apk': {...apk, 'size': 200 * 1024 * 1024 + 1},
         },
-        'sha curto': {...versionJson(), 'apk': {...apk, 'sha256': 'abc'}},
+        'sha curto': {
+          ...versionJson(),
+          'apk': {...apk, 'sha256': 'abc'},
+        },
         for (final url in [
           'http://github.com/Noobs-Corp-Labs/Vet_Plus_Mobile/releases/download/1.2.0/a.apk',
           'https://github.com.exemplo.com/Noobs-Corp-Labs/Vet_Plus_Mobile/releases/download/a.apk',
@@ -56,10 +69,17 @@ void main() {
           'https://github.com/Noobs-Corp-Labs/Vet_Plus_Mobile/releases/download/../../../../outro/a.apk',
           'https://a@github.com/Noobs-Corp-Labs/Vet_Plus_Mobile/releases/download/a.apk',
         ])
-          url: {...versionJson(), 'apk': {...apk, 'url': url}},
+          url: {
+            ...versionJson(),
+            'apk': {...apk, 'url': url},
+          },
       };
       for (final MapEntry(:key, :value) in invalid.entries) {
-        expect(PublishedVersion.tryParse(jsonEncode(value)), isNull, reason: key);
+        expect(
+          PublishedVersion.tryParse(jsonEncode(value)),
+          isNull,
+          reason: key,
+        );
       }
       expect(PublishedVersion.tryParse('<html>'), isNull);
       expect(PublishedVersion.tryParse('[]'), isNull);

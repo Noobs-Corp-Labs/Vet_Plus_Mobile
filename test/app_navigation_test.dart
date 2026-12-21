@@ -5,8 +5,13 @@ import 'package:vet_plus/routes/app_navigation.dart';
 
 void main() {
   testWidgets('resetTo descarta toda a pilha anterior', (tester) async {
-    await tester.pumpWidget(MaterialApp(theme: VetPlusTheme.light, home: const Text('inicio')));
-    AppNavigation.push(tester.element(find.text('inicio')), const Text('login'));
+    await tester.pumpWidget(
+      MaterialApp(theme: VetPlusTheme.light, home: const Text('inicio')),
+    );
+    AppNavigation.push(
+      tester.element(find.text('inicio')),
+      const Text('login'),
+    );
     await tester.pumpAndSettle();
 
     final context = tester.element(find.text('login'));

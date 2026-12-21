@@ -117,9 +117,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 12),
                       TextButton(
                         key: const Key('login-forgot'),
-                        onPressed: _submitting
-                            ? null
-                            : _openRecovery,
+                        onPressed: _submitting ? null : _openRecovery,
                         child: const Text('Esqueci minha senha'),
                       ),
                     ],

@@ -73,18 +73,21 @@ void main() {
       expect(controller.stage, UpdateStage.available);
     });
 
-    test('o perfil oferece na hora, mesmo com a consulta já em curso', () async {
-      harness.preferences.declined = (
-        version: const AppVersion(1, 2, 0),
-        day: '2026-12-20',
-      );
-      harness.source.gate = Completer();
-      unawaited(controller.check());
-      final asked = controller.check(asked: true);
-      harness.source.gate!.complete();
-      await asked;
-      expect(controller.stage, UpdateStage.available);
-    });
+    test(
+      'o perfil oferece na hora, mesmo com a consulta já em curso',
+      () async {
+        harness.preferences.declined = (
+          version: const AppVersion(1, 2, 0),
+          day: '2026-12-20',
+        );
+        harness.source.gate = Completer();
+        unawaited(controller.check());
+        final asked = controller.check(asked: true);
+        harness.source.gate!.complete();
+        await asked;
+        expect(controller.stage, UpdateStage.available);
+      },
+    );
 
     test('app aberto de um dia para o outro procura de novo', () async {
       await controller.check();

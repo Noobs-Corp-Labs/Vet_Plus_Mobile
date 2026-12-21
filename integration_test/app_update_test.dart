@@ -30,11 +30,7 @@ void main() {
             'published_at': '2026-12-20T14:00:00Z',
             'notes': ['Novidade do teste.'],
             'min_android_sdk': 24,
-            'apk': {
-              'url': '$_url.apk',
-              'size': 1024,
-              'sha256': 'a' * 64,
-            },
+            'apk': {'url': '$_url.apk', 'size': 1024, 'sha256': 'a' * 64},
           }),
         );
         await request.response.close();

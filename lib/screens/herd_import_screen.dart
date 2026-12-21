@@ -6,7 +6,9 @@ import 'package:vet_plus/components/vet_password_field.dart';
 import 'package:vet_plus/components/vet_primary_button.dart';
 import 'package:vet_plus/components/vet_secondary_button.dart';
 import 'package:vet_plus/models/herd.dart';
+import 'package:vet_plus/models/breed.dart';
 import 'package:vet_plus/models/merge_plan.dart';
+import 'package:vet_plus/utils/plain_text.dart';
 import 'package:vet_plus/providers/herd_import_provider.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
 import 'package:vet_plus/screens/animal_list_screen.dart';
@@ -84,9 +86,8 @@ class _HerdImportScreenState extends State<HerdImportScreen> {
     if (!mounted) {
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Importação concluída.')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Importação concluída.')));
     unawaited(
       AppNavigation.resetTo<void>(
         context,
@@ -207,15 +208,12 @@ class _HerdImportScreenState extends State<HerdImportScreen> {
       Text(plan.file.farm.name, style: theme.textTheme.titleLarge),
       if (exportedAt != null) Text('Exportado em ${dayTimeText(exportedAt)}'),
       if (plan.hasNews)
-        _Notice(
-          switch (plan.target) {
-            MergeTarget.newFarm =>
-              'Esta fazenda será acrescentada. As outras não mudam.',
-            MergeTarget.sameHerd =>
-              'Esta fazenda será atualizada. As outras não mudam.',
-          },
-          key: const Key('import-farm-target'),
-        ),
+        _Notice(switch (plan.target) {
+          MergeTarget.newFarm =>
+            'Esta fazenda será acrescentada. As outras não mudam.',
+          MergeTarget.sameHerd =>
+            'Esta fazenda será atualizada. As outras não mudam.',
+        }, key: const Key('import-farm-target')),
       const SizedBox(height: 16),
       if (!plan.hasNews)
         Text(
@@ -229,6 +227,16 @@ class _HerdImportScreenState extends State<HerdImportScreen> {
         _Count('Animais com conflito', plan.conflictCount, 'conflicts'),
         _Count('Eventos acrescentados', plan.newEvents.length, 'events'),
       ],
+      if (plan.breedChanges.added.isNotEmpty)
+        _Notice(
+          _breedsText('Raças acrescentadas', plan.breedChanges.added),
+          key: const Key('import-breeds-added'),
+        ),
+      if (plan.breedChanges.updated.isNotEmpty)
+        _Notice(
+          _breedsText('Raças atualizadas', plan.breedChanges.updated),
+          key: const Key('import-breeds-updated'),
+        ),
       const SizedBox(height: 8),
       if (plan.file.scope case final scope?)
         _Notice(
@@ -267,9 +275,7 @@ class _HerdImportScreenState extends State<HerdImportScreen> {
     return ListTile(
       key: Key('import-animal-${change.id}'),
       contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-      leading: Icon(
-        conflicts > 0 ? Icons.call_split : Icons.download_outlined,
-      ),
+      leading: Icon(conflicts > 0 ? Icons.call_split : Icons.download_outlined),
       title: Text(change.local.name),
       subtitle: Text(
         [
@@ -342,12 +348,22 @@ class _HerdImportScreenState extends State<HerdImportScreen> {
     final to = scope.to;
     final animals = scope.animalIds?.length;
     return [
-      if (from != null && to != null)
-        ' de ${dayText(from)} a ${dayText(to)}',
+      if (from != null && to != null) ' de ${dayText(from)} a ${dayText(to)}',
       if (animals != null)
         ' de ${countText(animals, 'animal escolhido', 'animais escolhidos')}',
     ].join(',');
   }
+}
+
+/// `Raças acrescentadas: A, B, C, D, E e mais 3`: até cinco nomes, em ordem
+/// alfabética.
+String _breedsText(String label, List<Breed> breeds) {
+  final names = [for (final breed in breeds) breed.name]
+    ..sort((a, b) => plainText(a).compareTo(plainText(b)));
+  const shown = 5;
+  final list = names.take(shown).join(', ');
+  final rest = names.length - shown;
+  return rest > 0 ? '$label: $list e mais $rest' : '$label: $list';
 }
 
 class _Count extends StatelessWidget {

@@ -12,11 +12,7 @@ enum ExportDestination { device, otherApp }
 
 /// Estado da tela de exportação (US1 da spec 009).
 class HerdExportProvider extends ChangeNotifier {
-  HerdExportProvider(
-    this._services,
-    this._farmId, [
-    this._now = DateTime.now,
-  ]);
+  HerdExportProvider(this._services, this._farmId, [this._now = DateTime.now]);
 
   final HerdServices _services;
   final String _farmId;

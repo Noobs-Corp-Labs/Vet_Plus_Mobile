@@ -232,8 +232,7 @@ class _FakeRepositories
   }
 
   @override
-  Future<Map<String, List<Authorship>>> authorshipsByAnimal() async =>
-      const {};
+  Future<Map<String, List<Authorship>>> authorshipsByAnimal() async => const {};
 
   @override
   Future<Event> createEvent(EventCreate event) async =>
@@ -308,7 +307,6 @@ class _FakeLocalProfileRepository implements LocalProfileRepository {
     ),
   ];
 }
-
 
 AnimalProvider _provider(
   _FakeRepositories repositories, [
@@ -464,6 +462,7 @@ void main() {
     String name = 'Mimosa',
     String? earTag,
     String? status,
+    String? typedBirth,
   }) async {
     await tester.enterText(find.byKey(const Key('animal-name')), name);
     await tester.enterText(
@@ -473,12 +472,20 @@ void main() {
     if (earTag != null) {
       await tester.enterText(find.byKey(const Key('animal-ear-tag')), earTag);
     }
-    await tester.tap(find.byKey(const Key('animal-birth-date-calendar')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('15'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
+    if (typedBirth != null) {
+      await tester.enterText(
+        find.byKey(const Key('animal-birth-date')),
+        typedBirth,
+      );
+      await tester.pump();
+    } else {
+      await tester.tap(find.byKey(const Key('animal-birth-date-calendar')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('15'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+    }
     await tester.ensureVisible(
       find.byType(DropdownButtonFormField<String>).first,
     );
@@ -534,10 +541,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final repositories = _FakeRepositories()
-      ..animals = [
-        _named('animal-1', 'zebra'),
-        _named('animal-2', 'Abelha'),
-      ];
+      ..animals = [_named('animal-1', 'zebra'), _named('animal-2', 'Abelha')];
     await pumpList(tester, repositories);
 
     final names = tester
@@ -551,10 +555,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final repositories = _FakeRepositories()
-      ..animals = [
-        _named('animal-1', 'Cafuçu'),
-        _named('animal-2', 'Mimosa'),
-      ];
+      ..animals = [_named('animal-1', 'Cafuçu'), _named('animal-2', 'Mimosa')];
     await pumpList(tester, repositories);
 
     // Sem acento acha o nome acentuado (FR-002).
@@ -999,6 +1000,33 @@ void main() {
     expect(repositories.submittedAnimal?.earTag, 'BR001');
   });
 
+  testWidgets('create form accepts a birth date as old as 01/01/0001', (
+    WidgetTester tester,
+  ) async {
+    final repositories = _FakeRepositories()..animals = [];
+    await pumpCreate(tester, repositories, _provider(repositories));
+
+    await fillValidForm(tester, repositories, typedBirth: '01010001');
+
+    // Gravada ao meio-dia local, para caber no Timestamp em qualquer fuso.
+    expect(repositories.submittedAnimal?.birthDate, DateTime(1, 1, 1, 12));
+  });
+
+  testWidgets('create form refuses a birth date before 01/01/0001', (
+    WidgetTester tester,
+  ) async {
+    final repositories = _FakeRepositories()..animals = [];
+    await pumpCreate(tester, repositories, _provider(repositories));
+
+    await fillValidForm(tester, repositories, typedBirth: '01010000');
+
+    expect(repositories.submittedAnimal, isNull);
+    expect(
+      find.textContaining('Informe uma data entre 01/01/0001'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('create form rejects a name longer than 100 characters', (
     WidgetTester tester,
   ) async {
@@ -1049,26 +1077,25 @@ void main() {
     expect(provider.animals, isEmpty);
   });
 
-  testWidgets(
-    'create form resets search and status filters after saving',
-    (WidgetTester tester) async {
-      final repositories = _FakeRepositories()
-        ..animals = [_named('animal-1', 'Mimosa', earTag: 'BR123')];
-      final provider = _provider(repositories)
-        ..filters = const AnimalFilters(statuses: {'Lactante'})
-        ..query = 'zzz';
-      await pumpListWithCreate(tester, repositories, provider);
+  testWidgets('create form resets search and status filters after saving', (
+    WidgetTester tester,
+  ) async {
+    final repositories = _FakeRepositories()
+      ..animals = [_named('animal-1', 'Mimosa', earTag: 'BR123')];
+    final provider = _provider(repositories)
+      ..filters = const AnimalFilters(statuses: {'Lactante'})
+      ..query = 'zzz';
+    await pumpListWithCreate(tester, repositories, provider);
 
-      await fillValidForm(tester, repositories, earTag: 'br999');
+    await fillValidForm(tester, repositories, earTag: 'br999');
 
-      expect(provider.query, '');
-      expect(provider.filters.count, 0);
-      expect(
-        provider.visibleAnimals.map((animal) => animal.name),
-        contains('Mimosa'),
-      );
-    },
-  );
+    expect(provider.query, '');
+    expect(provider.filters.count, 0);
+    expect(
+      provider.visibleAnimals.map((animal) => animal.name),
+      contains('Mimosa'),
+    );
+  });
 
   testWidgets('"Novo animal" não cobre o último card nem a ação do vazio', (
     tester,
@@ -1172,7 +1199,7 @@ void main() {
       expect(repositories.updatedId, 'a1');
       expect(repositories.submittedAnimal!.status, 'Gravida');
       expect(repositories.submittedAnimal!.earTag, isNull);
-      expect(repositories.submittedAnimal!.birthDate, DateTime(2023, 2, 3));
+      expect(repositories.submittedAnimal!.birthDate, DateTime(2023, 2, 3, 12));
 
       expect(find.byType(AnimalDetailScreen), findsOneWidget);
       expect(find.text('Mimosa II'), findsOneWidget);
@@ -1184,9 +1211,7 @@ void main() {
       expect(find.text('Mimosa II'), findsOneWidget);
     });
 
-    testWidgets('sem mudança sai direto; com mudança pergunta', (
-      tester,
-    ) async {
+    testWidgets('sem mudança sai direto; com mudança pergunta', (tester) async {
       await openEdit(tester, _FakeRepositories());
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();

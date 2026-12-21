@@ -27,9 +27,11 @@ void main() {
     final records = FirestoreVetPlusRepository(firestore);
 
     Future<Map<String, Map<String, dynamic>>> read(String collection) async => {
-      for (final document in (await firestore.collection(collection).get(
-        const GetOptions(source: Source.cache),
-      )).docs)
+      for (final document
+          in (await firestore
+                  .collection(collection)
+                  .get(const GetOptions(source: Source.cache)))
+              .docs)
         document.id: document.data(),
     };
 
@@ -178,9 +180,12 @@ void main() {
     expect((await read('farms')).keys.toSet(), {farm.id, outraFazenda.id});
 
     // Quem registrou e quantos animais em cada fazenda.
-    expect((await records.authorshipsByAnimal())['serena']!.map(
-      (item) => item.author,
-    ), contains(bia));
+    expect(
+      (await records.authorshipsByAnimal())['serena']!.map(
+        (item) => item.author,
+      ),
+      contains(bia),
+    );
     expect(
       [
         for (final overview in await herds.listOverviews())

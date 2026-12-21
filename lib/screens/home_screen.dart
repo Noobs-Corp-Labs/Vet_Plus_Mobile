@@ -152,9 +152,8 @@ class _IncomingFileHint extends StatelessWidget {
                 text,
                 key: const Key('home-incoming-file'),
                 textAlign: TextAlign.center,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(color: tokens.onHero),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(color: tokens.onHero),
               ),
             )
           : const SizedBox.shrink(),
@@ -215,17 +214,15 @@ class _BlockedContent extends StatelessWidget {
           'Olá, ${profileName ?? ''}',
           key: const Key('home-greeting'),
           textAlign: TextAlign.center,
-          style: Theme.of(
-            context,
-          ).textTheme.titleLarge?.copyWith(color: tokens.onHero),
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(color: tokens.onHero),
         ),
         SizedBox(height: tokens.spacingXs),
         Text(
           farmName ?? '',
           textAlign: TextAlign.center,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium?.copyWith(color: tokens.onHero),
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: tokens.onHero),
         ),
         SizedBox(height: tokens.spacingXl),
         VetPrimaryButton(
@@ -255,8 +252,7 @@ class _LocalDataCaption extends StatelessWidget {
     'Seus dados ficam somente neste aparelho.',
     key: const Key('home-local-data'),
     textAlign: TextAlign.center,
-    style: Theme.of(
-      context,
-    ).textTheme.bodySmall?.copyWith(color: VetPlusTokens.of(context).onHero),
+    style: Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: VetPlusTokens.of(context).onHero),
   );
 }

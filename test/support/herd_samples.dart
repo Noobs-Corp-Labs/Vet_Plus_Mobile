@@ -1,3 +1,4 @@
+import 'package:vet_plus/models/breed.dart';
 import 'package:vet_plus/models/herd.dart';
 
 const ana = Author(id: 'ana', name: 'Ana');
@@ -16,6 +17,9 @@ class FakeDevice {
   Map<String, HerdAnimal> animals = {};
   Map<String, HerdEvent> events = {};
 
+  /// Raças que o arquivo leva, como na exportação.
+  List<Breed> breeds = const [];
+
   FieldStamp _stamp(DateTime at) {
     final stamp = FieldStamp(
       replica: replica,
@@ -30,7 +34,11 @@ class FakeDevice {
   void create(String id, DateTime at, {String? earTag}) {
     animals[id] = HerdAnimal(
       id: id,
-      values: {...sampleValues, AnimalField.name: id, AnimalField.earTag: earTag},
+      values: {
+        ...sampleValues,
+        AnimalField.name: id,
+        AnimalField.earTag: earTag,
+      },
       stamps: {for (final field in AnimalField.values) field: _stamp(at)},
     );
   }
@@ -61,6 +69,7 @@ class FakeDevice {
     known: known,
     animals: animals.values.toList(),
     events: events.values.toList(),
+    breeds: breeds,
   );
 
   Map<AnimalField, String?> valuesOf(String id) => animals[id]!.values;

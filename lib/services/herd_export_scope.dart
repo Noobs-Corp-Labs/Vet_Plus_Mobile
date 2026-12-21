@@ -29,11 +29,18 @@ HerdSnapshot selectScope(HerdSnapshot herd, ExportScope scope) {
       )
       .toList(growable: false);
 
+  final used = {
+    for (final animal in animals) animal.values[AnimalField.breedId],
+  };
   return HerdSnapshot(
     farm: herd.farm,
     known: herd.known,
     animals: animals,
     events: events,
     scope: scope,
+    breeds: [
+      for (final breed in herd.breeds)
+        if (used.contains(breed.id)) breed,
+    ],
   );
 }

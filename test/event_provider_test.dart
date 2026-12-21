@@ -32,8 +32,7 @@ class _FakeEventRepository implements EventRepository {
   }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 Event _event({
@@ -109,11 +108,10 @@ void main() {
 
       provider.dayFilter = DateTime(2026, 12, 10, 15, 0);
 
-      expect(
-        provider.visibleEvents.map((event) => event.id),
-        ['c', 'a'],
-        reason: 'only Dec 10 (any hour), ordered by eventDate DESC',
-      );
+      expect(provider.visibleEvents.map((event) => event.id), [
+        'c',
+        'a',
+      ], reason: 'only Dec 10 (any hour), ordered by eventDate DESC');
 
       provider.dayFilter = null;
       expect(provider.visibleEvents.map((event) => event.id), ['b', 'c', 'a']);
@@ -157,10 +155,11 @@ void main() {
       );
       await provider.loadForAnimal('animal-1');
 
-      expect(
-        provider.visibleEvents.map((event) => event.id),
-        ['new', 'mid', 'old'],
-      );
+      expect(provider.visibleEvents.map((event) => event.id), [
+        'new',
+        'mid',
+        'old',
+      ]);
     });
   });
 
@@ -203,10 +202,10 @@ void main() {
       expect(provider.createError, isNull);
       // The reset is direct (no extra notification), so both new events are
       // visible right after the create finishes.
-      expect(
-        provider.visibleEvents.map((event) => event.id),
-        ['created-1', 'a'],
-      );
+      expect(provider.visibleEvents.map((event) => event.id), [
+        'created-1',
+        'a',
+      ]);
       // Sanity: the mock record was appended through loadForAnimal.
       expect(notifications, greaterThan(0));
     });

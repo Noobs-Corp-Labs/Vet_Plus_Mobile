@@ -1,3 +1,4 @@
+import 'breed_catalog.dart';
 import 'herd.dart';
 
 /// Destino do arquivo neste aparelho (`contracts/merge.md`).
@@ -67,6 +68,7 @@ class MergePlan {
     required this.known,
     required this.hasFutureDates,
     required this.repeatedEarTags,
+    this.breedChanges = const BreedMergeResult(),
   });
 
   final MergeTarget target;
@@ -84,6 +86,9 @@ class MergePlan {
   final bool hasFutureDates;
   final List<String> repeatedEarTags;
 
+  /// Raças do arquivo que o aparelho ainda não tem ou tem em versão menor.
+  final BreedMergeResult breedChanges;
+
   int get conflictCount =>
       changes.where((change) => change.conflicts.isNotEmpty).length;
 
@@ -98,7 +103,9 @@ class MergePlan {
       target != MergeTarget.sameHerd ||
       newAnimals.isNotEmpty ||
       changes.isNotEmpty ||
-      newEvents.isNotEmpty;
+      newEvents.isNotEmpty ||
+      breedChanges.added.isNotEmpty ||
+      breedChanges.updated.isNotEmpty;
 }
 
 /// O que deve ser gravado em um único lote.

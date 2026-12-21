@@ -227,10 +227,7 @@ class _Options extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       _Title(title),
-      Wrap(
-        spacing: VetPlusTokens.of(context).spacingSm,
-        children: children,
-      ),
+      Wrap(spacing: VetPlusTokens.of(context).spacingSm, children: children),
     ],
   );
 }
@@ -244,10 +241,7 @@ class _Title extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = VetPlusTokens.of(context);
     return Padding(
-      padding: EdgeInsets.only(
-        top: tokens.spacingMd,
-        bottom: tokens.spacingXs,
-      ),
+      padding: EdgeInsets.only(top: tokens.spacingMd, bottom: tokens.spacingXs),
       child: Text(text, style: Theme.of(context).textTheme.titleMedium),
     );
   }

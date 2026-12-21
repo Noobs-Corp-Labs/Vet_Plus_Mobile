@@ -27,9 +27,7 @@ class EventTypeChip extends StatelessWidget {
       selected: selected,
       showCheckmark: false,
       selectedColor: visual.background,
-      labelStyle: TextStyle(
-        color: Theme.of(context).colorScheme.onSurface,
-      ),
+      labelStyle: TextStyle(color: Theme.of(context).colorScheme.onSurface),
       // A borda engrossa para fora (1 dp por dentro nos dois casos): escolher
       // não muda a largura do botão nem a quebra das linhas.
       side: selected

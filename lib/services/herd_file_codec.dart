@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 import 'package:cryptography/dart.dart';
 
+import '../models/breed_catalog.dart';
 import '../models/event.dart';
 import '../models/herd.dart';
 
@@ -50,9 +51,8 @@ class HerdFileCodec {
   /// mais nova.
   static void checkSignature(Uint8List bytes) {
     if (bytes.length <= _signature.length ||
-        !Iterable<int>.generate(
-          _signature.length,
-        ).every((i) => bytes[i] == _signature[i])) {
+        !Iterable<int>.generate(_signature.length)
+            .every((i) => bytes[i] == _signature[i])) {
       throw const HerdFileException(HerdFileError.notVetPlus);
     }
     if (bytes[_signature.length] > _version) {
@@ -148,9 +148,8 @@ Future<HerdSnapshot> _decode(
     throw const HerdFileException(HerdFileError.damaged);
   }
   final header = Uint8List.sublistView(bytes, 0, _headerLength);
-  final iterations = ByteData.sublistView(
-    header,
-  ).getUint32(_signature.length + 1);
+  final iterations = ByteData.sublistView(header)
+      .getUint32(_signature.length + 1);
   if (iterations < minIterations || iterations > _maxIterations) {
     throw const HerdFileException(HerdFileError.damaged);
   }
@@ -248,8 +247,7 @@ _Json _herdToJson(HerdSnapshot herd, DateTime exportedAt) => {
     for (final animal in herd.animals)
       {
         'id': animal.id,
-        for (final field in AnimalField.values)
-          field.key: animal.values[field],
+        for (final field in AnimalField.values) field.key: animal.values[field],
         'stamps': {
           for (final field in AnimalField.values)
             field.key: _stampToJson(animal.stamps[field]!),
@@ -271,6 +269,9 @@ _Json _herdToJson(HerdSnapshot herd, DateTime exportedAt) => {
         'status_to': event.statusTo,
       },
   ],
+  // Desde a 1.5.0; as versões anteriores ignoram (contracts/vtp-breeds.md).
+  if (herd.breeds.isNotEmpty)
+    'breeds': [for (final breed in herd.breeds) breed.toJson()],
 };
 
 HerdSnapshot _herdFromJson(_Json json) {
@@ -303,6 +304,12 @@ HerdSnapshot _herdFromJson(_Json json) {
     'evento sem animal',
   );
 
+  final breeds = [
+    for (final item in (json['breeds'] as List? ?? const []))
+      parseBreedStrict(item, idPattern: fileBreedId),
+  ];
+  checkUniqueBreeds(breeds);
+
   final farm = json['farm'] as _Json;
   final scope = json['scope'] as _Json?;
   return HerdSnapshot(
@@ -311,13 +318,13 @@ HerdSnapshot _herdFromJson(_Json json) {
       name: _text(farm['name']),
       description: farm['description'] as String?,
       createdBy: (farm['created_by'] as _Json?)?.let(
-        (author) =>
-            Author(id: _id(author['id']), name: _text(author['name'])),
+        (author) => Author(id: _id(author['id']), name: _text(author['name'])),
       ),
     ),
     known: known,
     animals: animals,
     events: events,
+    breeds: breeds,
     exportedAt: DateTime.parse(json['exported_at'] as String),
     scope: scope == null
         ? null
@@ -343,8 +350,7 @@ HerdAnimal _animalFromJson(_Json json, SeenNumbers known) {
   final animal = HerdAnimal(
     id: _id(json['id']),
     values: {
-      for (final field in AnimalField.values)
-        field: json[field.key] as String?,
+      for (final field in AnimalField.values) field: json[field.key] as String?,
     },
     stamps: {
       for (final field in AnimalField.values)

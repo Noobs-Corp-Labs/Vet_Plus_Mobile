@@ -12,6 +12,10 @@ Object? _freezeJson(Object? value) {
   return value;
 }
 
+/// De onde veio a raça guardada no aparelho: da lista (base ou publicada) ou
+/// de um arquivo `.vtp`. Só uma lista pode retirar uma raça `list`.
+enum BreedSource { list, file }
+
 class Breed {
   Breed({
     required this.id,
@@ -25,6 +29,9 @@ class Breed {
     required Map<String, Object?> adaptation,
     required Map<String, Object?> health,
     required Map<String, Object?> efficiency,
+    this.version = 1,
+    this.offered = true,
+    this.source = BreedSource.list,
   }) : predominantColors = List.unmodifiable(predominantColors),
        morphology = _freezeJson(morphology) as Map<String, Object?>,
        production = _freezeJson(production) as Map<String, Object?>,
@@ -45,6 +52,30 @@ class Breed {
   final Map<String, Object?> health;
   final Map<String, Object?> efficiency;
 
+  /// Número de versão da raça (≥ 1). Só vale a de número maior.
+  final int version;
+
+  /// `false` quando a lista deixou de oferecer a raça; os animais a mantêm.
+  final bool offered;
+  final BreedSource source;
+
+  Breed copyWith({int? version, bool? offered, BreedSource? source}) => Breed(
+    id: id,
+    name: name,
+    type: type,
+    predominantColors: predominantColors,
+    temperament: temperament,
+    morphology: morphology,
+    production: production,
+    reproduction: reproduction,
+    adaptation: adaptation,
+    health: health,
+    efficiency: efficiency,
+    version: version ?? this.version,
+    offered: offered ?? this.offered,
+    source: source ?? this.source,
+  );
+
   factory Breed.fromJson(Map<String, dynamic> json) => Breed(
     id: json['_id'] as String,
     name: json['name'] as String,
@@ -59,6 +90,7 @@ class Breed {
     adaptation: Map<String, Object?>.from(json['adaptation'] as Map),
     health: Map<String, Object?>.from(json['health'] as Map),
     efficiency: Map<String, Object?>.from(json['efficiency'] as Map),
+    version: json['version'] as int? ?? 1,
   );
 
   Map<String, Object?> toJson() => {
@@ -73,5 +105,6 @@ class Breed {
     'adaptation': adaptation,
     'health': health,
     'efficiency': efficiency,
+    'version': version,
   };
 }

@@ -15,8 +15,7 @@ import 'herd_repository.dart';
 typedef _Document = QueryDocumentSnapshot<Map<String, dynamic>>;
 
 class FirestoreHerdRepository implements HerdRepository {
-  FirestoreHerdRepository(this._firestore)
-    : _sync = FarmSyncStore(_firestore);
+  FirestoreHerdRepository(this._firestore) : _sync = FarmSyncStore(_firestore);
 
   static const _cache = GetOptions(source: Source.cache);
 
@@ -54,6 +53,9 @@ class FirestoreHerdRepository implements HerdRepository {
         ),
     ];
     final animalIds = {for (final animal in animals) animal.id};
+    final usedBreeds = {
+      for (final animal in animals) animal.values[AnimalField.breedId],
+    };
     return HerdSnapshot(
       farm: HerdFarm(
         id: farm.id,
@@ -67,6 +69,15 @@ class FirestoreHerdRepository implements HerdRepository {
         animals.expand((animal) => animal.stamps.values),
       ),
       animals: animals,
+      breeds: [
+        for (final document
+            in (await _firestore.collection('breeds').get(_cache)).docs)
+          if (usedBreeds.contains(document.id))
+            FirestoreRecordCodec.breedFromDocument(
+              document.id,
+              document.data(),
+            ),
+      ],
       events: [
         for (final document in await _readOfFarm(_events, farm.id))
           if (animalIds.contains(document.data()['animal_id']))
@@ -186,6 +197,13 @@ class FirestoreHerdRepository implements HerdRepository {
       batch.set(
         _events.doc(event.id),
         HerdRecordCodec.eventData(event, farmId),
+      );
+    }
+    // Raças são dados de referência: o desfazer não as retira.
+    for (final breed in plan.breedChanges.writes) {
+      batch.set(
+        _firestore.collection('breeds').doc(breed.id),
+        FirestoreRecordCodec.breedData(breed),
       );
     }
     _sync

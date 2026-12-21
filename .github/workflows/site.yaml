@@ -7,7 +7,7 @@ on:
     types: [published, unpublished, edited, deleted]
   push:
     branches: [master]
-    paths: ['site/**', '.github/workflows/site.yaml']
+    paths: ['site/**', 'assets/data/breeds.json', '.github/workflows/site.yaml']
   workflow_dispatch:
 
 permissions:

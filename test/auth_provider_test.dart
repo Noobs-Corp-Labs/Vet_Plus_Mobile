@@ -172,31 +172,33 @@ void main() {
   });
 
   group('bloqueio progressivo (FR-019)', () {
-    test('5 erros seguidos bloqueiam por 30s; acerto zera o contador',
-        () async {
-      stub.snapshot = const AuthSnapshot(
-        status: SessionStatus.bloqueado,
-        needsPasswordMigration: false,
-      );
-      stub.loginResult = false;
+    test(
+      '5 erros seguidos bloqueiam por 30s; acerto zera o contador',
+      () async {
+        stub.snapshot = const AuthSnapshot(
+          status: SessionStatus.bloqueado,
+          needsPasswordMigration: false,
+        );
+        stub.loginResult = false;
 
-      for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 5; i++) {
+          expect(await controller.login('errada'), isFalse);
+        }
+
+        expect(controller.failedAttempts, 5);
+        expect(controller.lockoutRemaining(), greaterThan(Duration.zero));
+
+        // Ainda bloqueado: nova tentativa é recusada sem consultar o serviço.
         expect(await controller.login('errada'), isFalse);
-      }
 
-      expect(controller.failedAttempts, 5);
-      expect(controller.lockoutRemaining(), greaterThan(Duration.zero));
+        clock = clock.add(const Duration(seconds: 31));
+        expect(controller.lockoutRemaining(), Duration.zero);
 
-      // Ainda bloqueado: nova tentativa é recusada sem consultar o serviço.
-      expect(await controller.login('errada'), isFalse);
-
-      clock = clock.add(const Duration(seconds: 31));
-      expect(controller.lockoutRemaining(), Duration.zero);
-
-      stub.loginResult = true;
-      expect(await controller.login('correta'), isTrue);
-      expect(controller.failedAttempts, 0);
-    });
+        stub.loginResult = true;
+        expect(await controller.login('correta'), isTrue);
+        expect(controller.failedAttempts, 0);
+      },
+    );
   });
 
   test('erro de cadastro vira mensagem pt-BR e retorna false', () async {

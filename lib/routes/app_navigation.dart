@@ -14,9 +14,8 @@ abstract final class AppNavigation {
   static Future<T?> pushReplacement<T extends Object?>(
     BuildContext context,
     Widget screen,
-  ) =>
-      Navigator.of(context)
-          .pushReplacement<T, void>(MaterialPageRoute<T>(builder: (_) => screen));
+  ) => Navigator.of(context)
+      .pushReplacement<T, void>(MaterialPageRoute<T>(builder: (_) => screen));
 
   /// Abre [screen] como raiz, descartando toda a pilha anterior.
   ///
@@ -25,11 +24,10 @@ abstract final class AppNavigation {
   static Future<T?> resetTo<T extends Object?>(
     BuildContext context,
     Widget screen,
-  ) =>
-      Navigator.of(context).pushAndRemoveUntil<T>(
-        MaterialPageRoute<T>(builder: (_) => screen),
-        (_) => false,
-      );
+  ) => Navigator.of(context).pushAndRemoveUntil<T>(
+    MaterialPageRoute<T>(builder: (_) => screen),
+    (_) => false,
+  );
 
   static void pop(BuildContext context, [Object? result]) {
     final navigator = Navigator.of(context);

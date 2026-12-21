@@ -30,8 +30,11 @@ import 'support/herd_samples.dart';
 
 class _FakeUsers implements UserRepository {
   @override
-  Future<UserResponse> register(UserRegistration registration,
-      {required HashedSecret password, required HashedSecret recovery}) async {
+  Future<UserResponse> register(
+    UserRegistration registration, {
+    required HashedSecret password,
+    required HashedSecret recovery,
+  }) async {
     throw UnimplementedError();
   }
 
@@ -170,12 +173,14 @@ void main() {
 
   testWidgets('exibe o perfil completo do mock 12', (tester) async {
     final farms = _FakeFarms()
-      ..farms.add(const Farm(
-        id: 'f1',
-        name: 'Fazenda Boa Vista',
-        description: 'Gado leiteiro.',
-        ownerProfileId: 'p1',
-      ));
+      ..farms.add(
+        const Farm(
+          id: 'f1',
+          name: 'Fazenda Boa Vista',
+          description: 'Gado leiteiro.',
+          ownerProfileId: 'p1',
+        ),
+      );
     final session = _FakeSession();
     final dependencies = _buildHarness(
       now: () => DateTime(2026, 12, 19),
@@ -209,17 +214,16 @@ void main() {
     expect(find.byKey(const Key('profile-block-app')), findsOneWidget);
   });
 
-  testWidgets('omite a criação da conta quando o perfil não tem a data',
-      (tester) async {
+  testWidgets('omite a criação da conta quando o perfil não tem a data', (
+    tester,
+  ) async {
     final dependencies = _buildHarness(
       now: () => DateTime(2026, 12, 19),
       profiles: [_profile()],
       farms: _FakeFarms()
-        ..farms.add(const Farm(
-          id: 'f1',
-          name: 'Fazenda Boa Vista',
-          ownerProfileId: 'p1',
-        )),
+        ..farms.add(
+          const Farm(id: 'f1', name: 'Fazenda Boa Vista', ownerProfileId: 'p1'),
+        ),
       session: _FakeSession(),
     );
 
@@ -234,14 +238,13 @@ void main() {
     expect(find.byKey(const Key('profile-created-at')), findsNothing);
   });
 
-  testWidgets('BLOQUEAR APP encerra a sessão e volta à tela de retorno',
-      (tester) async {
+  testWidgets('BLOQUEAR APP encerra a sessão e volta à tela de retorno', (
+    tester,
+  ) async {
     final farms = _FakeFarms()
-      ..farms.add(const Farm(
-        id: 'f1',
-        name: 'Fazenda Boa Vista',
-        ownerProfileId: 'p1',
-      ));
+      ..farms.add(
+        const Farm(id: 'f1', name: 'Fazenda Boa Vista', ownerProfileId: 'p1'),
+      );
     final session = _FakeSession()..profileId = 'p1';
     final dependencies = _buildHarness(
       now: () => DateTime(2026, 12, 19),
@@ -404,9 +407,8 @@ void main() {
 
       await tester.tapKey('farm-remove-fazenda1');
       await tester.tapKey('farm-remove-continue');
-      TextButton confirm() => tester.widget(
-        find.byKey(const Key('farm-delete-confirm')),
-      );
+      TextButton confirm() =>
+          tester.widget(find.byKey(const Key('farm-delete-confirm')));
       expect(confirm().onPressed, isNull);
       await tester.typeIn('farm-delete-word', 'apagar');
       expect(confirm().onPressed, isNull);

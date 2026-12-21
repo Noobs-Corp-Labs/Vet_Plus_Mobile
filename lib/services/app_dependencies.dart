@@ -5,6 +5,7 @@ import '../providers/animal_provider.dart';
 import '../providers/app_update_controller.dart';
 import '../providers/appearance_controller.dart';
 import '../providers/auth_provider.dart';
+import '../repositories/breed_catalog_store.dart';
 import '../repositories/farm_repository.dart';
 import '../repositories/firestore_herd_repository.dart';
 import '../repositories/firestore_vet_plus_repository.dart';
@@ -17,6 +18,8 @@ import 'app_update/android_app_installer.dart';
 import 'app_update/firestore_update_preferences.dart';
 import 'app_update/http_update_source.dart';
 import 'auth_service.dart';
+import 'breed_update/breed_update.dart';
+import 'breed_update/http_breed_source.dart';
 import 'firestore_theme_preferences.dart';
 import 'herd_file_gateway.dart';
 import 'herd_services.dart';
@@ -36,6 +39,7 @@ class AppDependencies {
     this.animalStatuses,
     this.herd,
     this.update,
+    this.breedUpdate,
     this.listPreferences,
   });
 
@@ -78,6 +82,7 @@ class AppDependencies {
         system: AndroidSystemTheme(),
       ),
       update: _update(firestore),
+      breedUpdate: _breedUpdate(firestore),
       listPreferences: FirestoreAnimalListPreferences(firestore),
     );
   }
@@ -106,6 +111,22 @@ class AppDependencies {
     );
   }
 
+  static const _breedsUrl = String.fromEnvironment('VET_PLUS_BREEDS_URL');
+  static const _officialBreedsUrl =
+      'https://noobs-corp-labs.github.io/Vet_Plus_Mobile/breeds.json';
+
+  /// O "Vet Plus Dev" também só procura a lista com um endereço próprio.
+  static BreedUpdateController? _breedUpdate(FirebaseFirestore firestore) {
+    if (!kReleaseMode && _breedsUrl.isEmpty) return null;
+    return BreedUpdateController(
+      source: HttpBreedSource(
+        Uri.parse(_breedsUrl.isEmpty ? _officialBreedsUrl : _breedsUrl),
+        officialOnly: kReleaseMode,
+      ),
+      store: BreedCatalogStore(FirestoreBreedStorage(firestore)),
+    );
+  }
+
   final UserRepository users;
   final AnimalRepository animals;
   final BreedRepository breeds;
@@ -118,6 +139,9 @@ class AppDependencies {
 
   /// `null` quando este build não procura atualização.
   final AppUpdateController? update;
+
+  /// `null` quando este build não procura a lista de raças.
+  final BreedUpdateController? breedUpdate;
   final SessionController auth;
   final AppearanceController appearance;
 

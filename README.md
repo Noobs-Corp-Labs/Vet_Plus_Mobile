@@ -24,7 +24,8 @@ superior · [Todas as versões](https://github.com/Noobs-Corp-Labs/Vet_Plus_Mobi
 - **Cópia e troca:** exporta o rebanho, ou parte dele, em um arquivo `.vtp` com senha. Serve para recuperar
   os dados ou juntar os registros de quem cuida do mesmo rebanho, com autoria e conferência dos conflitos.
 - **Aparência:** tema claro, escuro ou igual ao do celular.
-- **Atualização:** com internet, avisa quando sai uma versão nova e baixa o instalador.
+- **Atualização:** com internet, avisa quando sai uma versão nova e baixa o instalador. A lista de raças
+  também se atualiza sozinha pelo site; sem internet, vale a que o aparelho já tem.
 
 ## Desenvolvimento
 
@@ -54,6 +55,18 @@ Os dados ficam no cache local do Firestore, com a rede desligada.
    de release.
 3. Confira e publique o rascunho. O site passa a oferecer a versão nova sozinho.
 
+### Publicar uma raça
+
+A lista de raças é o arquivo `assets/data/breeds.json`: ele vai dentro do APK e o site o serve em
+`/breeds.json`, de onde os aparelhos com internet o baixam sozinhos.
+
+1. Edite o arquivo. Cada raça tem `version`; suba a da raça que mudou e a `version` da lista (e a
+   `updated_at`). Uma raça nova começa em `version: 1`. Uma raça que sai da lista deixa de ser oferecida,
+   mas os animais que a usam a mantêm.
+2. Confira: `python site/validate_breeds.py assets/data/breeds.json` (o CI também confere as versões
+   contra a `master`).
+3. Abra a pull request. Depois do merge, o site publica a lista nova; não precisa de versão do app.
+
 ## Segurança e dados locais
 
 O login por senha é uma **trava de uso do app**, não criptografia dos dados.
@@ -67,9 +80,10 @@ O login por senha é uma **trava de uso do app**, não criptografia dos dados.
 - **Exportar rebanho**, no perfil, gera um arquivo `.vtp` protegido por uma senha escolhida na hora
   (AES-256-GCM, com chave derivada por PBKDF2-HMAC-SHA256). Ele serve para recuperar o rebanho ou
   juntá-lo ao de outra pessoa, por **Importar arquivo**. O app não envia nada sozinho.
-- A internet só é usada para atualizar o app: ele lê o `version.json` do site do Vet Plus e, se a
-  pessoa aceitar, baixa o instalador da release no GitHub, conferido por SHA-256 e pela assinatura.
-  Nenhum dado do rebanho, da pessoa ou do aparelho é enviado.
+- A internet só é usada para atualizar o app e a lista de raças: ele lê o `version.json` e o
+  `breeds.json` do site do Vet Plus e, se a pessoa aceitar a atualização, baixa o instalador da release
+  no GitHub, conferido por SHA-256 e pela assinatura. Nenhum dado do rebanho, da pessoa ou do aparelho
+  é enviado.
 - Sem a senha, o arquivo não pode ser aberto por ninguém. Quem tem o arquivo e a senha vê todo o
   conteúdo dele.
 

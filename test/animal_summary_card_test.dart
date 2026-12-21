@@ -82,17 +82,11 @@ void main() {
     await _pump(tester, _animal());
 
     final sealText = find.text('Holandesa');
-    final panel = find.ancestor(
-      of: sealText,
-      matching: find.byType(Container),
-    );
-    final panelColors = tester
-        .widgetList<Container>(panel)
-        .map((container) {
-          final decoration = container.decoration;
-          return decoration is BoxDecoration ? decoration.color : null;
-        })
-        .toList();
+    final panel = find.ancestor(of: sealText, matching: find.byType(Container));
+    final panelColors = tester.widgetList<Container>(panel).map((container) {
+      final decoration = container.decoration;
+      return decoration is BoxDecoration ? decoration.color : null;
+    }).toList();
 
     expect(panelColors, contains(const Color(0xFFE5CDA6)));
   });

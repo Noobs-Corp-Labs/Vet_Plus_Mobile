@@ -16,6 +16,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent
+# A mesma lista que vai dentro do APK é a que o site serve em /breeds.json.
+BREEDS = SITE.parent / "assets" / "data" / "breeds.json"
 SITE_URL = "https://noobs-corp-labs.github.io/Vet_Plus_Mobile/"
 REPOSITORY_URL = "https://github.com/Noobs-Corp-Labs/Vet_Plus_Mobile"
 MIN_ANDROID_SDK = 24
@@ -98,6 +100,7 @@ def build(release: dict, out: Path) -> None:
     for folder in ("images", "fonts"):
         shutil.copytree(SITE / folder, out / folder, dirs_exist_ok=True)
     shutil.copy(SITE / "style.css", out)
+    shutil.copy(BREEDS, out / "breeds.json")
     (out / "index.html").write_text(page, encoding="utf-8")
     (out / "version.json").write_text(
         json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8"

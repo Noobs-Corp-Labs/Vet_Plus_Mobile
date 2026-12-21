@@ -12,6 +12,7 @@ import '../services/herd_file_codec.dart';
 import '../services/herd_merge.dart';
 import '../services/herd_services.dart';
 import '../services/local_store_exception.dart';
+import '../utils/plain_text.dart';
 
 /// Estado da importação: arquivo, senha, resumo e gravação (spec 009).
 class HerdImportProvider extends ChangeNotifier {
@@ -69,16 +70,30 @@ class HerdImportProvider extends ChangeNotifier {
   Future<void> open(String password) => _run(() async {
     final file = await _services.codec.decode(_bytes!, password);
     final breeds = await _breeds.listBreeds();
-    _breedNames = {for (final Breed(:id, :name) in breeds) id: name};
-    // Raça que este app não conhece deixaria a lista de animais sem abrir.
+    _breedNames = {
+      for (final Breed(:id, :name) in breeds) id: name,
+      for (final Breed(:id, :name) in file.breeds) id: name,
+    };
+    // Raça que nem o aparelho nem o arquivo conhecem deixaria a lista de
+    // animais sem abrir (arquivo de versão mais nova, ou forjado).
     if (!file.animals.every(
       (animal) => _breedNames.containsKey(animal.values[AnimalField.breedId]),
     )) {
       throw const HerdFileException(HerdFileError.newerVersion);
     }
+    // Duas raças de ids diferentes com o mesmo nome deixariam o seletor
+    // ambíguo.
+    final names = {for (final breed in breeds) plainText(breed.name): breed.id};
+    for (final breed in file.breeds) {
+      final owner = names[plainText(breed.name)];
+      if (owner != null && owner != breed.id) {
+        throw const HerdFileException(HerdFileError.damaged);
+      }
+    }
     _plan = mergeHerds(
       local: await _services.repository.readSnapshot(file.farm.id),
       file: file,
+      deviceBreeds: breeds,
     );
   });
 

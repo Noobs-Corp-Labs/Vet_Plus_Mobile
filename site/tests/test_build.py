@@ -99,6 +99,11 @@ class Page(unittest.TestCase):
         self.assertIn(info["apk"]["url"], self.page)
         self.assertIn(info["apk"]["sha256"], self.page)
 
+    def test_serves_the_same_breed_list_as_the_app(self):
+        published = (self.out / "breeds.json").read_bytes()
+        shipped = (SITE.parent / "assets" / "data" / "breeds.json").read_bytes()
+        self.assertEqual(published, shipped)
+
 
 if __name__ == "__main__":
     unittest.main()

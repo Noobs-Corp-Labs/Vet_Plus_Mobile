@@ -6,6 +6,7 @@ import 'package:vet_plus/screens/animal_list_screen.dart';
 import 'package:vet_plus/screens/herd_import_screen.dart';
 
 import 'support/app_pump.dart';
+import 'support/breed_fakes.dart';
 import 'support/herd_fakes.dart';
 import 'support/herd_samples.dart';
 
@@ -44,10 +45,7 @@ void main() {
         harness.auth.fakeFarms.farms.add(boaVista);
     await openFile(tester);
     expect(find.text('Fazenda Boa Vista'), findsOneWidget);
-    expect(
-      textIn('import-farm-target', 'será acrescentada'),
-      findsOneWidget,
-    );
+    expect(textIn('import-farm-target', 'será acrescentada'), findsOneWidget);
     expect(textIn('import-count-new', '1'), findsOneWidget);
     expect(harness.repository.imported, isNull);
 
@@ -92,10 +90,7 @@ void main() {
     harness.repository.snapshot = a.snapshot;
     harness.codec.herd = b.snapshot;
     await openFile(tester);
-    expect(
-      textIn('import-farm-target', 'será atualizada'),
-      findsOneWidget,
-    );
+    expect(textIn('import-farm-target', 'será atualizada'), findsOneWidget);
     expect(textIn('import-count-conflicts', '1'), findsOneWidget);
     expect(find.text('1 conflito · 1 campo atualizado'), findsOneWidget);
 
@@ -121,9 +116,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester.tapKey('import-confirm');
-    expect(harness.repository.choices, {
-      ('estrela', AnimalField.status): true,
-    });
+    expect(harness.repository.choices, {('estrela', AnimalField.status): true});
   });
 
   testWidgets('sem novidades', (tester) async {
@@ -135,9 +128,7 @@ void main() {
     expect(find.byKey(const Key('import-finish')), findsOneWidget);
   });
 
-  testWidgets('avisos: parcial, data e brinco', (
-    tester,
-  ) async {
+  testWidgets('avisos: parcial, data e brinco', (tester) async {
     b
       ..create('lua', day(2), earTag: 'BR-1')
       ..create('sol', day(30), earTag: 'br-1');
@@ -169,9 +160,8 @@ void main() {
         child: Builder(
           builder: (context) => TextButton(
             key: const Key('abrir'),
-            onPressed: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute<void>(builder: (_) => screen('r.vtp'))),
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: (_) => screen('r.vtp'))),
             child: const Text('abrir'),
           ),
         ),
@@ -187,5 +177,45 @@ void main() {
     await tester.tapKey('import-cancel');
     expect(find.byKey(const Key('abrir')), findsOneWidget);
     expect(harness.files.discarded, ['r.vtp']);
+  });
+
+  group('raças no resumo', () {
+    Future<void> openWith(WidgetTester tester, List<String> names) async {
+      a.breeds = [
+        for (final name in names)
+          testBreed(name.toLowerCase(), name: name, version: 2),
+      ];
+      harness.codec.herd = a.snapshot;
+      await openFile(tester);
+    }
+
+    testWidgets('lista as raças acrescentadas e as atualizadas', (
+      tester,
+    ) async {
+      await openWith(tester, ['Sindi', 'Holandesa', 'Girolando']);
+      expect(
+        textIn('import-breeds-added', 'Raças acrescentadas: Girolando, Sindi'),
+        findsOneWidget,
+      );
+      expect(
+        textIn('import-breeds-updated', 'Raças atualizadas: Holandesa'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('mais de cinco nomes resumem o resto', (tester) async {
+      await openWith(tester, ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']);
+      expect(
+        textIn('import-breeds-added', 'A, B, C, D, E e mais 3'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('sem raças a acrescentar a seção não aparece', (tester) async {
+      harness.codec.herd = a.snapshot;
+      await openFile(tester);
+      expect(find.byKey(const Key('import-breeds-added')), findsNothing);
+      expect(find.byKey(const Key('import-breeds-updated')), findsNothing);
+    });
   });
 }

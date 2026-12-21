@@ -55,7 +55,8 @@ class EventProvider extends ChangeNotifier {
   List<Author> get people => [
     for (final person in Authorship.newestByPerson([
       for (final event in _events)
-        if (event.author case final author?) Authorship(author, event.eventDate),
+        if (event.author case final author?)
+          Authorship(author, event.eventDate),
     ]).values)
       person.author,
   ]..sort((a, b) => plainText(a.name).compareTo(plainText(b.name)));

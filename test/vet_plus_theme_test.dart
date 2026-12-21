@@ -32,10 +32,7 @@ void main() {
         theme.floatingActionButtonTheme.foregroundColor,
         const Color(0xFFF6F8F5),
       );
-      expect(
-        theme.floatingActionButtonTheme.shape,
-        isA<StadiumBorder>(),
-      );
+      expect(theme.floatingActionButtonTheme.shape, isA<StadiumBorder>());
       expect(theme.textTheme.bodyMedium!.fontFamily, 'Kadawa');
     });
 
@@ -72,7 +69,9 @@ void main() {
   });
 
   group('VetPlusTokens', () {
-    testWidgets('fica disponível em Theme.of(context).extension', (tester) async {
+    testWidgets('fica disponível em Theme.of(context).extension', (
+      tester,
+    ) async {
       VetPlusTokens? resolved;
 
       await tester.pumpWidget(
@@ -210,7 +209,9 @@ void main() {
   });
 
   test('fora do tema, nenhuma cor é escrita no código', () {
-    final color = RegExp(r'\bColors\.(?!transparent)|\bColor(\.from\w+)?\((0x|\d)');
+    final color = RegExp(
+      r'\bColors\.(?!transparent)|\bColor(\.from\w+)?\((0x|\d)',
+    );
     final found = [
       for (final file in Directory('lib').listSync(recursive: true))
         if (file is File &&

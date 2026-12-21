@@ -11,7 +11,10 @@ void main() {
 
   group('PasswordHasher', () {
     test('deriva HashedSecret com hash, salt, kdf e iterações', () async {
-      final HashedSecret secret = await hasher.hash('GoodPass1', iterations: 1000);
+      final HashedSecret secret = await hasher.hash(
+        'GoodPass1',
+        iterations: 1000,
+      );
 
       expect(secret.base64Hash, isNotEmpty);
       expect(secret.base64Salt, isNotEmpty);
@@ -20,7 +23,10 @@ void main() {
     });
 
     test('verify aceita a senha correta e recusa outra', () async {
-      final HashedSecret secret = await hasher.hash('GoodPass1', iterations: 1000);
+      final HashedSecret secret = await hasher.hash(
+        'GoodPass1',
+        iterations: 1000,
+      );
 
       expect(await hasher.verify('GoodPass1', secret), isTrue);
       expect(await hasher.verify('OutraSenha9', secret), isFalse);
