@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 import 'package:cryptography/dart.dart';
 
+import '../models/breed_catalog.dart';
 import '../models/event.dart';
 import '../models/herd.dart';
 
@@ -268,6 +269,9 @@ _Json _herdToJson(HerdSnapshot herd, DateTime exportedAt) => {
         'status_to': event.statusTo,
       },
   ],
+  // Desde a 1.5.0; as versões anteriores ignoram (contracts/vtp-breeds.md).
+  if (herd.breeds.isNotEmpty)
+    'breeds': [for (final breed in herd.breeds) breed.toJson()],
 };
 
 HerdSnapshot _herdFromJson(_Json json) {
@@ -300,6 +304,12 @@ HerdSnapshot _herdFromJson(_Json json) {
     'evento sem animal',
   );
 
+  final breeds = [
+    for (final item in (json['breeds'] as List? ?? const []))
+      parseBreedStrict(item, idPattern: fileBreedId),
+  ];
+  checkUniqueBreeds(breeds);
+
   final farm = json['farm'] as _Json;
   final scope = json['scope'] as _Json?;
   return HerdSnapshot(
@@ -314,6 +324,7 @@ HerdSnapshot _herdFromJson(_Json json) {
     known: known,
     animals: animals,
     events: events,
+    breeds: breeds,
     exportedAt: DateTime.parse(json['exported_at'] as String),
     scope: scope == null
         ? null

@@ -6,6 +6,7 @@ import 'package:vet_plus/screens/animal_list_screen.dart';
 import 'package:vet_plus/screens/herd_import_screen.dart';
 
 import 'support/app_pump.dart';
+import 'support/breed_fakes.dart';
 import 'support/herd_fakes.dart';
 import 'support/herd_samples.dart';
 
@@ -176,5 +177,45 @@ void main() {
     await tester.tapKey('import-cancel');
     expect(find.byKey(const Key('abrir')), findsOneWidget);
     expect(harness.files.discarded, ['r.vtp']);
+  });
+
+  group('raças no resumo', () {
+    Future<void> openWith(WidgetTester tester, List<String> names) async {
+      a.breeds = [
+        for (final name in names)
+          testBreed(name.toLowerCase(), name: name, version: 2),
+      ];
+      harness.codec.herd = a.snapshot;
+      await openFile(tester);
+    }
+
+    testWidgets('lista as raças acrescentadas e as atualizadas', (
+      tester,
+    ) async {
+      await openWith(tester, ['Sindi', 'Holandesa', 'Girolando']);
+      expect(
+        textIn('import-breeds-added', 'Raças acrescentadas: Girolando, Sindi'),
+        findsOneWidget,
+      );
+      expect(
+        textIn('import-breeds-updated', 'Raças atualizadas: Holandesa'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('mais de cinco nomes resumem o resto', (tester) async {
+      await openWith(tester, ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']);
+      expect(
+        textIn('import-breeds-added', 'A, B, C, D, E e mais 3'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('sem raças a acrescentar a seção não aparece', (tester) async {
+      harness.codec.herd = a.snapshot;
+      await openFile(tester);
+      expect(find.byKey(const Key('import-breeds-added')), findsNothing);
+      expect(find.byKey(const Key('import-breeds-updated')), findsNothing);
+    });
   });
 }

@@ -5,9 +5,11 @@ import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vet_plus/models/herd.dart';
+import 'package:vet_plus/models/breed.dart';
 import 'package:vet_plus/services/herd_export_scope.dart';
 import 'package:vet_plus/services/herd_file_codec.dart';
 
+import 'support/breed_fakes.dart';
 import 'support/herd_samples.dart';
 
 const _codec = HerdFileCodec(iterations: 10);
@@ -244,5 +246,85 @@ void main() {
         );
       });
     }
+  });
+
+  group('raças no arquivo', () {
+    Map<String, dynamic> breedJson(String id, String name, {int version = 1}) =>
+        testBreed(id, name: name, version: version).toJson()
+          ..['temperament'] = 'Calmo';
+
+    test('vão no arquivo e voltam completas', () async {
+      final withBreeds = FakeDevice('ra', ana)
+        ..create('estrela', DateTime(2026, 12, 1))
+        ..breeds = [testBreed('girolando', name: 'Girolando', version: 3)];
+      final herd = await _codec.decode(
+        await _codec.encode(withBreeds.snapshot, _password, exportedAt),
+        _password,
+      );
+      expect(herd.breeds.single.id, 'girolando');
+      expect(herd.breeds.single.version, 3);
+      expect(herd.breeds.single.name, 'Girolando');
+    });
+
+    test('o arquivo sem a seção continua válido', () async {
+      expect((await _codec.decode(bytes, _password)).breeds, isEmpty);
+      final json = _json();
+      expect(json.containsKey('breeds'), isFalse);
+    });
+
+    test('arquivo da 1.4.1 com raça desconhecida abre, sem a seção', () async {
+      final herd = await const HerdFileCodec().decode(
+        File('test/fixtures/herd-1.4.1-unknown-breed.vtp').readAsBytesSync(),
+        'arquivo123',
+      );
+      expect(
+        herd.animals.single.values[AnimalField.breedId],
+        'raca-desconhecida',
+      );
+      expect(herd.breeds, isEmpty);
+    });
+
+    test('o formato continua na versão 1', () async {
+      expect(bytes[8], 1);
+    });
+
+    Future<void> refuses(List<Object?> breeds) async => expectLater(
+      _codec.decode(await _seal({..._json(), 'breeds': breeds}), _password),
+      _fails(HerdFileError.damaged),
+    );
+
+    test('recusa raça inválida, ids e nomes repetidos', () async {
+      await refuses([breedJson('a', 'A')..remove('version')]);
+      await refuses([breedJson('a', 'A', version: 0)]);
+      await refuses([breedJson('a', 'A')..['nome'] = 'x']);
+      await refuses([breedJson('a b', 'A')]);
+      await refuses([breedJson('a', 'A'), breedJson('a', 'B')]);
+      await refuses([breedJson('a', 'Guzerá'), breedJson('b', 'GUZERA')]);
+    });
+
+    test('aceita um id do arquivo fora do padrão da lista oficial', () async {
+      final herd = await _codec.decode(
+        await _seal({
+          ..._json(),
+          'breeds': [breedJson('Gir_Leiteiro', 'Gir')],
+        }),
+        _password,
+      );
+      expect(herd.breeds.single.id, 'Gir_Leiteiro');
+    });
+
+    test('a exportação parcial leva só as raças dos animais do recorte', () {
+      final device2 = FakeDevice('ra', ana)
+        ..create('estrela', DateTime(2026, 12, 1))
+        ..breeds = [
+          testBreed('holandesa', name: 'Holandesa'),
+          testBreed('sindi', name: 'Sindi'),
+        ];
+      final partial = selectScope(
+        device2.snapshot,
+        const ExportScope(animalIds: {'estrela'}),
+      );
+      expect(partial.breeds.map((Breed b) => b.id), ['holandesa']);
+    });
   });
 }

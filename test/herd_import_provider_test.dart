@@ -7,6 +7,7 @@ import 'package:vet_plus/providers/herd_import_provider.dart';
 import 'package:vet_plus/services/herd_file_codec.dart';
 import 'package:vet_plus/services/local_store_exception.dart';
 
+import 'support/breed_fakes.dart';
 import 'support/herd_fakes.dart';
 import 'support/herd_samples.dart';
 
@@ -110,5 +111,46 @@ void main() {
     await provider.pick();
     provider.dispose();
     expect(harness.files.discarded, ['rebanho.vtp']);
+  });
+
+  group('raças do arquivo', () {
+    void useBreed(String id, String name, {int version = 1}) {
+      device
+        ..edit('estrela', AnimalField.breedId, id, DateTime(2026, 12, 2))
+        ..breeds = [testBreed(id, name: name, version: version)];
+      harness.codec.herd = device.snapshot;
+    }
+
+    test('raça desconhecida que vem no arquivo é acrescentada', () async {
+      useBreed('girolando', 'Girolando');
+      await open();
+      expect(provider.error, isNull);
+      expect(provider.plan!.breedChanges.added.single.id, 'girolando');
+      expect(provider.plan!.breedChanges.updated, isEmpty);
+      expect(provider.plan!.hasNews, isTrue);
+      expect(provider.breedName('girolando'), 'Girolando');
+    });
+
+    test(
+      'versão maior atualiza; igual ou menor mantém a do aparelho',
+      () async {
+        // O aparelho de teste tem a Holandesa na versão 1.
+        useBreed('holandesa', 'Holandesa', version: 2);
+        await open();
+        expect(provider.plan!.breedChanges.updated.single.version, 2);
+
+        useBreed('holandesa', 'Holandesa', version: 1);
+        await open();
+        expect(provider.plan!.breedChanges.added, isEmpty);
+        expect(provider.plan!.breedChanges.updated, isEmpty);
+      },
+    );
+
+    test('nome repetido com outro id recusa o arquivo', () async {
+      useBreed('outra-holandesa', 'HOLANDESA');
+      await open();
+      expect(provider.plan, isNull);
+      expect(provider.error, HerdFileError.damaged.message);
+    });
   });
 }

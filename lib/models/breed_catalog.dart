@@ -171,7 +171,13 @@ class BreedMerge {
         added.add(write);
         writes.add(write);
       } else if (breed.version > existing.version) {
-        final write = breed.copyWith(offered: true, source: source);
+        // Uma raça da lista continua da lista se um arquivo só a atualiza.
+        final write = breed.copyWith(
+          offered: true,
+          source: existing.source == BreedSource.list
+              ? BreedSource.list
+              : source,
+        );
         updated.add(write);
         writes.add(write);
       } else if (source == BreedSource.list &&
