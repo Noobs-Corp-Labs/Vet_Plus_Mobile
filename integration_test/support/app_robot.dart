@@ -47,9 +47,34 @@ extension AppRobot on WidgetTester {
   ];
 
   Future<void> tapOn(Finder finder) async {
-    await waitFor(finder);
-    await ensureVisible(finder);
+    // A tela pode crescer enquanto carrega e empurrar o item para fora.
     await pumpAndSettle();
+    var scrolled = false;
+    if (finder.evaluate().isEmpty) {
+      // Listas longas só constroem o que está perto da tela: rola até achar.
+      final scrollable = find.byType(Scrollable).hitTestable();
+      if (scrollable.evaluate().isNotEmpty) {
+        try {
+          await scrollUntilVisible(
+            finder,
+            300,
+            scrollable: scrollable.first,
+            maxScrolls: 30,
+          );
+          scrolled = true;
+        } on StateError {
+          // Segue para o `waitFor`, que explica o que apareceu na tela.
+        }
+      }
+    }
+    if (scrolled) {
+      // Assentar aqui deixaria a rolagem seguir e tirar o item da tela.
+      await pump();
+    } else {
+      await waitFor(finder);
+      await ensureVisible(finder);
+      await pumpAndSettle();
+    }
     await tap(finder);
     await pump();
   }
