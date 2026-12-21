@@ -54,13 +54,14 @@ String _displayed(WidgetTester tester) => tester
     .text;
 
 Future<void> _openPicker(WidgetTester tester) async {
-  await tester.tap(
-    find.descendant(
-      of: find.byType(VetDateField),
-      matching: find.byType(TextField),
-    ),
-  );
+  await tester.tap(find.byKey(const Key('vet-date-field-calendar')));
   await tester.pumpAndSettle();
+}
+
+Future<void> _type(WidgetTester tester, String text) async {
+  await tester.tap(find.byKey(const Key('vet-date-field')));
+  await tester.enterText(find.byKey(const Key('vet-date-field')), text);
+  await tester.pump();
 }
 
 void main() {
@@ -76,7 +77,7 @@ void main() {
     expect(find.text('01/01/2026'), findsNothing);
   });
 
-  testWidgets('(b) tap no campo abre o seletor pt-BR', (tester) async {
+  testWidgets('(b) tap no ícone do calendário abre o seletor pt-BR', (tester) async {
     await tester.pumpWidget(_host(_field()));
 
     expect(find.text('Selecione a data'), findsNothing);
@@ -165,5 +166,89 @@ void main() {
     formKey.currentState!.validate();
     await tester.pump();
     expect(find.text('Informe a data'), findsNothing);
+  });
+
+  group('digitação', () {
+    testWidgets('as barras entram sozinhas enquanto digita', (tester) async {
+      await tester.pumpWidget(_host(_field()));
+
+      await _type(tester, '1');
+      expect(_displayed(tester), '1');
+      await _type(tester, '15');
+      expect(_displayed(tester), '15/');
+      await _type(tester, '15/0');
+      expect(_displayed(tester), '15/0');
+      await _type(tester, '1503');
+      expect(_displayed(tester), '15/03/');
+      await _type(tester, '15/03/2026');
+      expect(_displayed(tester), '15/03/2026');
+    });
+
+    testWidgets('digitar só números também formata e limita a 8 dígitos', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(_field()));
+
+      await _type(tester, '150320261234');
+      expect(_displayed(tester), '15/03/2026');
+    });
+
+    testWidgets('data completa e válida chega ao onDateSelected', (
+      tester,
+    ) async {
+      DateTime? selected;
+      await tester.pumpWidget(
+        _host(_field(onDateSelected: (date) => selected = date)),
+      );
+
+      await _type(tester, '15032026');
+      expect(selected, DateTime(2026, 3, 15));
+
+      await _type(tester, '1503202');
+      expect(selected, isNull);
+    });
+
+    testWidgets('data inexistente, incompleta ou fora do período dá erro', (
+      tester,
+    ) async {
+      final formKey = GlobalKey<FormState>();
+      await tester.pumpWidget(_host(_field(), formKey: formKey));
+
+      await _type(tester, '31022026');
+      formKey.currentState!.validate();
+      await tester.pump();
+      expect(find.text('Data inválida'), findsOneWidget);
+
+      await _type(tester, '1502');
+      formKey.currentState!.validate();
+      await tester.pump();
+      expect(find.text('Data incompleta'), findsOneWidget);
+
+      await _type(tester, '15032027');
+      formKey.currentState!.validate();
+      await tester.pump();
+      expect(
+        find.text('Informe uma data entre 01/01/2026 e 31/12/2026'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('campo vazio cai no validador de quem usa o campo', (
+      tester,
+    ) async {
+      final formKey = GlobalKey<FormState>();
+      await tester.pumpWidget(
+        _host(
+          _field(validator: (date) => date == null ? 'Informe a data' : null),
+          formKey: formKey,
+        ),
+      );
+
+      await _type(tester, '15032026');
+      await _type(tester, '');
+      formKey.currentState!.validate();
+      await tester.pump();
+      expect(find.text('Informe a data'), findsOneWidget);
+    });
   });
 }

@@ -114,6 +114,7 @@ class _AnimalFilterSheetState extends State<AnimalFilterSheet> {
                               label,
                               selected: _draft.statuses.contains(status),
                               toggled: () => _draft.toggleStatus(status),
+                              visual: tokens.statusVisual(status),
                             ),
                         ],
                       ),
@@ -181,10 +182,34 @@ class _AnimalFilterSheetState extends State<AnimalFilterSheet> {
     String label, {
     required bool selected,
     required AnimalFilters Function() toggled,
+    StatusVisual? visual,
   }) => FilterChip(
     key: Key(key),
     label: Text(label),
     selected: selected,
+    // Com cor própria (status): ponto da cor quando solto; fundo e texto da
+    // cor, com o visto no lugar do ponto, quando marcado.
+    avatar: visual == null
+        ? null
+        : Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: visual.dot,
+              shape: BoxShape.circle,
+            ),
+          ),
+    selectedColor: visual?.background,
+    labelStyle: visual == null
+        ? null
+        : TextStyle(
+            color: selected ? visual.text : null,
+            fontWeight: selected ? FontWeight.w600 : null,
+          ),
+    checkmarkColor: visual?.text,
+    side: visual == null
+        ? null
+        : BorderSide(color: visual.dot, width: selected ? 2 : 1),
     // Alvo de toque de pelo menos 48 dp (constituição V).
     materialTapTargetSize: MaterialTapTargetSize.padded,
     onSelected: (_) => _change(toggled()),

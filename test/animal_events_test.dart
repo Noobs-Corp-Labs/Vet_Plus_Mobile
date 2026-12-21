@@ -170,7 +170,7 @@ Future<void> _pumpSheet(
 /// Escolhe [target] no seletor do `VetDateField` pela entrada de texto
 /// (locale-independente: não depende de navegar meses no calendário).
 Future<void> _pickDate(WidgetTester tester, DateTime target) async {
-  await tester.tap(find.byKey(const Key('event-date')));
+  await tester.tap(find.byKey(const Key('event-date-calendar')));
   await tester.pumpAndSettle();
   await tester.tap(find.byIcon(Icons.edit_outlined));
   await tester.pumpAndSettle();

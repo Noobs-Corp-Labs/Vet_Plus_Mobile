@@ -27,7 +27,7 @@ void main() {
     await tester.tapKey('async-state-empty-action');
     await tester.typeIn('animal-name', 'Mimosa');
     await tester.typeIn('animal-ear-tag', 'br-001');
-    await tester.tapKey('animal-birth-date');
+    await tester.tapKey('animal-birth-date-calendar');
     await tester.tapOn(find.text('OK'));
     await tester.tapKey('breed-selector');
     // O menu aberto repete o texto do campo; o item é o último.

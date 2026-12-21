@@ -1,12 +1,14 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import '../theme/vet_plus_theme.dart';
 
-/// Campo de data padrão: somente leitura, abre o seletor em pt-BR.
+/// Campo de data padrão: aceita digitar (as barras entram sozinhas) e abre o
+/// seletor em pt-BR pelo ícone do calendário.
 ///
 /// Contrato: `specs/004-mobile-visual-foundation/contracts/ui-components.md` §4.
 /// Sem valor, exibe o hint `dd/mm/aaaa` (nunca parece data válida).
@@ -61,6 +63,10 @@ class _VetDateFieldState extends State<VetDateField> {
 
   late final TextEditingController _controller;
   DateTime? _selected;
+
+  /// Texto digitado que não vale como data (incompleto, inexistente ou fora
+  /// do período). Vazio quando o campo está vazio ou com data válida.
+  String? _typedError;
 
   @override
   void initState() {
@@ -118,10 +124,56 @@ class _VetDateFieldState extends State<VetDateField> {
     }
     setState(() {
       _selected = DateUtils.dateOnly(picked);
+      _typedError = null;
       _controller.text = _displayText;
     });
     widget.onDateSelected?.call(_selected);
   }
+
+  /// Interpreta o texto digitado. Só uma data completa, existente e dentro do
+  /// período vira seleção; qualquer outra coisa limpa a seleção.
+  void _typed(String text) {
+    DateTime? date;
+    String? error;
+    if (text.isNotEmpty) {
+      date = _parse(text);
+      if (date == null) {
+        error = text.length < 10 ? 'Data incompleta' : 'Data inválida';
+      } else if (date.isBefore(DateUtils.dateOnly(widget.firstDate)) ||
+          date.isAfter(DateUtils.dateOnly(widget.lastDate))) {
+        error =
+            'Informe uma data entre ${_formatter.format(widget.firstDate)} e '
+            '${_formatter.format(widget.lastDate)}';
+        date = null;
+      }
+    }
+    final changed = date != _selected;
+    setState(() {
+      _selected = date;
+      _typedError = error;
+    });
+    if (changed) widget.onDateSelected?.call(date);
+  }
+
+  static DateTime? _parse(String text) {
+    final match = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(text);
+    if (match == null) return null;
+    final day = int.parse(match[1]!);
+    final month = int.parse(match[2]!);
+    final year = int.parse(match[3]!);
+    final date = DateTime(year, month, day);
+    // `DateTime` rola 31/02 para março: só vale se o dia continuou o mesmo.
+    if (date.year != year || date.month != month || date.day != day) {
+      return null;
+    }
+    return date;
+  }
+
+  /// Prefixo das Keys internas, derivado da Key pública do campo.
+  String get _baseKey => switch (widget.fieldKey) {
+    ValueKey<String>(:final value) => value,
+    _ => 'vet-date-field',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -135,10 +187,11 @@ class _VetDateFieldState extends State<VetDateField> {
       // "multiple matching widgets" ao buscar pela mesma Key.
       key: widget.fieldKey,
       controller: _controller,
-      readOnly: true,
       enabled: widget.enabled,
-      onTap: widget.enabled ? _openPicker : null,
-      validator: (_) => widget.validator?.call(_selected),
+      keyboardType: TextInputType.number,
+      inputFormatters: const [_DateMaskFormatter()],
+      onChanged: _typed,
+      validator: (_) => _typedError ?? widget.validator?.call(_selected),
       decoration: InputDecoration(
         labelText: widget.label,
         labelStyle: TextStyle(color: tokens.labelText),
@@ -147,7 +200,7 @@ class _VetDateFieldState extends State<VetDateField> {
         hintStyle: TextStyle(color: tokens.hintColor),
         errorStyle: TextStyle(color: theme.colorScheme.error),
         suffixIcon: IconButton(
-          key: const Key('vet-date-field-calendar'),
+          key: Key('$_baseKey-calendar'),
           icon: Icon(
             Icons.calendar_today_outlined,
             color: widget.enabled ? tokens.secondaryAction : tokens.hintColor,
@@ -181,6 +234,35 @@ class _VetDateFieldState extends State<VetDateField> {
           borderSide: BorderSide(color: theme.colorScheme.error),
         ),
       ),
+    );
+  }
+}
+
+/// Deixa só dígitos e põe as barras de `dd/mm/aaaa` conforme a pessoa digita.
+class _DateMaskFormatter extends TextInputFormatter {
+  const _DateMaskFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    final limited = digits.length > 8 ? digits.substring(0, 8) : digits;
+    final deleting = newValue.text.length < oldValue.text.length;
+    final buffer = StringBuffer();
+    for (var i = 0; i < limited.length; i++) {
+      if (i == 2 || i == 4) buffer.write('/');
+      buffer.write(limited[i]);
+    }
+    // Ao digitar o 2º e o 4º dígito a barra já aparece; ao apagar, não volta.
+    if (!deleting && (limited.length == 2 || limited.length == 4)) {
+      buffer.write('/');
+    }
+    final text = buffer.toString();
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
     );
   }
 }
