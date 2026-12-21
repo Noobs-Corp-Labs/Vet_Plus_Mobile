@@ -24,7 +24,8 @@ superior · [Todas as versões](https://github.com/Noobs-Corp-Labs/Vet_Plus_Mobi
 - **Cópia e troca:** exporta o rebanho, ou parte dele, em um arquivo `.vtp` com senha. Serve para recuperar
   os dados ou juntar os registros de quem cuida do mesmo rebanho, com autoria e conferência dos conflitos.
 - **Aparência:** tema claro, escuro ou igual ao do celular.
-- **Atualização:** com internet, avisa quando sai uma versão nova e baixa o instalador.
+- **Atualização:** com internet, avisa quando sai uma versão nova e baixa o instalador. A lista de raças
+  também se atualiza sozinha pelo site; sem internet, vale a que o aparelho já tem.
 
 ## Desenvolvimento
 

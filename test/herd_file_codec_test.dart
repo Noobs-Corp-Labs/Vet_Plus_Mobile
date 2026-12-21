@@ -248,6 +248,29 @@ void main() {
     }
   });
 
+  test('datas desde 01/01/0001 chegam iguais', () async {
+    final old = FakeDevice('ra', ana)
+      ..create('antiga', DateTime(2026, 12, 1))
+      ..edit(
+        'antiga',
+        AnimalField.birthDate,
+        '0001-01-01',
+        DateTime(2026, 12, 2),
+      )
+      ..addEvent(
+        'e0',
+        'antiga',
+        DateTime(2026, 12, 3),
+        date: DateTime(1, 1, 1, 12),
+      );
+    final herd = await _codec.decode(
+      await _codec.encode(old.snapshot, _password, exportedAt),
+      _password,
+    );
+    expect(herd.animals.single.values[AnimalField.birthDate], '0001-01-01');
+    expect(herd.events.single.eventDate, DateTime(1, 1, 1, 12));
+  });
+
   group('raças no arquivo', () {
     Map<String, dynamic> breedJson(String id, String name, {int version = 1}) =>
         testBreed(id, name: name, version: version).toJson()

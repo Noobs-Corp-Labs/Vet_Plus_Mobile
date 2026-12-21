@@ -253,4 +253,60 @@ void main() {
       expect(find.text('Informe a data'), findsOneWidget);
     });
   });
+
+  group('desde 01/01/0001', () {
+    Widget field(ValueChanged<DateTime?> onSelected, {Key? formKey}) => _host(
+      VetDateField(
+        label: 'DATA',
+        firstDate: DateTime(1),
+        lastDate: _lastDate,
+        onDateSelected: onSelected,
+      ),
+      formKey: formKey as GlobalKey<FormState>?,
+    );
+
+    testWidgets('aceita 01/01/0001 digitado e mostra o ano com 4 dígitos', (
+      tester,
+    ) async {
+      DateTime? selected;
+      await tester.pumpWidget(field((date) => selected = date));
+      await _type(tester, '01010001');
+      expect(selected, DateTime(1));
+      expect(_displayed(tester), '01/01/0001');
+    });
+
+    testWidgets('o ano 0000 dá o erro de período', (tester) async {
+      final formKey = GlobalKey<FormState>();
+      DateTime? selected;
+      await tester.pumpWidget(
+        field((date) => selected = date, formKey: formKey),
+      );
+      await _type(tester, '01010000');
+      formKey.currentState!.validate();
+      await tester.pump();
+      expect(selected, isNull);
+      expect(
+        find.text('Informe uma data entre 01/01/0001 e 31/12/2026'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('o calendário abre e a lista de anos chega ao ano 1', (
+      tester,
+    ) async {
+      await tester.pumpWidget(field((_) {}));
+      await tester.tap(find.byKey(const Key('vet-date-field-calendar')));
+      await tester.pumpAndSettle();
+      expect(find.byType(DatePickerDialog), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.arrow_drop_down).first);
+      await tester.pumpAndSettle();
+      await tester.dragUntilVisible(
+        find.text('1'),
+        find.byType(YearPicker),
+        const Offset(0, 3000),
+      );
+      expect(find.text('1'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

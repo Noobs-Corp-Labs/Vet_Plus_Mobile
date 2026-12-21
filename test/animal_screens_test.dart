@@ -462,6 +462,7 @@ void main() {
     String name = 'Mimosa',
     String? earTag,
     String? status,
+    String? typedBirth,
   }) async {
     await tester.enterText(find.byKey(const Key('animal-name')), name);
     await tester.enterText(
@@ -471,12 +472,20 @@ void main() {
     if (earTag != null) {
       await tester.enterText(find.byKey(const Key('animal-ear-tag')), earTag);
     }
-    await tester.tap(find.byKey(const Key('animal-birth-date-calendar')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('15'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
+    if (typedBirth != null) {
+      await tester.enterText(
+        find.byKey(const Key('animal-birth-date')),
+        typedBirth,
+      );
+      await tester.pump();
+    } else {
+      await tester.tap(find.byKey(const Key('animal-birth-date-calendar')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('15'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+    }
     await tester.ensureVisible(
       find.byType(DropdownButtonFormField<String>).first,
     );
@@ -991,6 +1000,33 @@ void main() {
     expect(repositories.submittedAnimal?.earTag, 'BR001');
   });
 
+  testWidgets('create form accepts a birth date as old as 01/01/0001', (
+    WidgetTester tester,
+  ) async {
+    final repositories = _FakeRepositories()..animals = [];
+    await pumpCreate(tester, repositories, _provider(repositories));
+
+    await fillValidForm(tester, repositories, typedBirth: '01010001');
+
+    // Gravada ao meio-dia local, para caber no Timestamp em qualquer fuso.
+    expect(repositories.submittedAnimal?.birthDate, DateTime(1, 1, 1, 12));
+  });
+
+  testWidgets('create form refuses a birth date before 01/01/0001', (
+    WidgetTester tester,
+  ) async {
+    final repositories = _FakeRepositories()..animals = [];
+    await pumpCreate(tester, repositories, _provider(repositories));
+
+    await fillValidForm(tester, repositories, typedBirth: '01010000');
+
+    expect(repositories.submittedAnimal, isNull);
+    expect(
+      find.textContaining('Informe uma data entre 01/01/0001'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('create form rejects a name longer than 100 characters', (
     WidgetTester tester,
   ) async {
@@ -1163,7 +1199,7 @@ void main() {
       expect(repositories.updatedId, 'a1');
       expect(repositories.submittedAnimal!.status, 'Gravida');
       expect(repositories.submittedAnimal!.earTag, isNull);
-      expect(repositories.submittedAnimal!.birthDate, DateTime(2023, 2, 3));
+      expect(repositories.submittedAnimal!.birthDate, DateTime(2023, 2, 3, 12));
 
       expect(find.byType(AnimalDetailScreen), findsOneWidget);
       expect(find.text('Mimosa II'), findsOneWidget);

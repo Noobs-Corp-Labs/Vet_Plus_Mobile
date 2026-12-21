@@ -1,4 +1,6 @@
+import contextlib
 import copy
+import io
 import json
 import sys
 import tempfile
@@ -125,7 +127,8 @@ class Command(unittest.TestCase):
                 other = Path(folder) / "base.json"
                 other.write_text(json.dumps(base), encoding="utf-8")
                 args += ["--base", str(other)]
-            return validate_breeds.main(args)
+            with contextlib.redirect_stdout(io.StringIO()):
+                return validate_breeds.main(args)
 
     def test_exit_codes(self):
         self.assertEqual(self.run_main(catalog()), 0)

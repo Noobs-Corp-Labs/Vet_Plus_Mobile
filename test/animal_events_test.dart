@@ -566,6 +566,26 @@ void main() {
       expect(find.text('0/500'), findsOneWidget);
     });
 
+    testWidgets('saves an event dated 01/01/0001 at noon', (
+      WidgetTester tester,
+    ) async {
+      final repository = _FakeEventRepository();
+      await _pumpSheet(tester, provider: EventProvider(repository));
+
+      await tester.tap(find.byKey(const Key('event-type-chip-saude')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('event-description')),
+        'Registro muito antigo',
+      );
+      await tester.enterText(find.byKey(const Key('event-date')), '01010001');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('event-submit')));
+      await tester.pumpAndSettle();
+
+      expect(repository.submittedEvent?.eventDate, DateTime(1, 1, 1, 12));
+    });
+
     testWidgets('saves type, description, future date and createdAt', (
       WidgetTester tester,
     ) async {

@@ -63,5 +63,9 @@ void main() {
       final todayMorning = DateTime(2026, 12, 19, 0, 1);
       expect(animalAge(birthWithTime, todayMorning), '1 ano');
     });
+
+    test('nascimento em 01/01/0001 não quebra o cálculo', () {
+      expect(animalAge(DateTime(1, 1, 1, 12), today), '2025 anos e 11 meses');
+    });
   });
 }

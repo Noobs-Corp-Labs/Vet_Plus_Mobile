@@ -97,4 +97,14 @@ void main() {
     expect(flattened.map((e) => e.id).toSet(), {'a', 'b', 'c', 'd'});
     expect(flattened, hasLength(4));
   });
+
+  test('datas muito antigas agrupam e ordenam sem erro', () {
+    final groups = groupEventsByMonth([
+      _event(id: 'velho', eventDate: DateTime(1, 1, 1, 12)),
+      _event(id: 'novo', eventDate: DateTime(2026, 12, 10)),
+      _event(id: 'medio', eventDate: DateTime(1999, 5, 3)),
+    ]);
+
+    expect(groups.keys, ['DEZEMBRO 2026', 'MAIO 1999', 'JANEIRO 0001']);
+  });
 }
