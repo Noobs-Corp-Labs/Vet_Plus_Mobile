@@ -31,6 +31,32 @@ void main() {
     });
   });
 
+  group('FormValidators.passwordRequirements', () {
+    test('são os três da regra, na ordem em que o validador os confere', () {
+      expect(FormValidators.passwordRequirements.map((r) => r.label), [
+        'Pelo menos 8 caracteres',
+        'Pelo menos 1 número',
+        'Pelo menos 1 letra maiúscula',
+      ]);
+    });
+
+    test('a senha é válida exatamente quando todos estão atendidos', () {
+      for (final password in ['', 'a', 'A1', 'abcdefgh', 'Abcdefg1', 'x1Y']) {
+        final allMet = FormValidators.passwordRequirements.every(
+          (requirement) => requirement.isMet(password),
+        );
+        expect(FormValidators.validatePassword(password) == null, allMet);
+      }
+    });
+
+    test('o erro é o do primeiro requisito não atendido', () {
+      expect(
+        FormValidators.validatePassword('abcdefgh'),
+        FormValidators.passwordRequirements[1].error,
+      );
+    });
+  });
+
   group('FormValidators.validatePassword', () {
     test('requires eight characters, a digit, and an uppercase letter', () {
       expect(FormValidators.validatePassword('GoodPass1'), isNull);

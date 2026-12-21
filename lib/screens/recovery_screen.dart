@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vet_plus/components/password_requirements.dart';
 import 'package:vet_plus/components/vet_password_field.dart';
 import 'package:vet_plus/components/vet_primary_button.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
@@ -172,6 +173,8 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
       enabled: !_submitting,
       validator: FormValidators.validatePassword,
     ),
+    const SizedBox(height: 12),
+    PasswordRequirements(controller: _newPasswordController),
     const SizedBox(height: 16),
     VetPasswordField(
       fieldKey: const Key('recovery-new-confirm'),

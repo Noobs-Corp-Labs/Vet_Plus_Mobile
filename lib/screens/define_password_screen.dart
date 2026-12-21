@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vet_plus/components/password_requirements.dart';
 import 'package:vet_plus/components/local_data_notice.dart';
 import 'package:vet_plus/components/vet_password_field.dart';
 import 'package:vet_plus/components/vet_primary_button.dart';
@@ -105,10 +106,10 @@ class _DefinePasswordScreenState extends State<DefinePasswordScreen> {
                   VetPasswordField(
                     fieldKey: const Key('migration-password'),
                     label: 'Senha',
-                    helperText: FormValidators.passwordHelp,
                     controller: _passwordController,
                     validator: FormValidators.validatePassword,
                   ),
+                  PasswordRequirements(controller: _passwordController),
                   VetPasswordField(
                     fieldKey: const Key('migration-confirm'),
                     label: 'Confirmar senha',
