@@ -13,9 +13,8 @@ import 'support/herd_samples.dart';
 const _codec = HerdFileCodec(iterations: 10);
 const _password = 'senha-do-arquivo';
 
-Matcher _fails(HerdFileError error) => throwsA(
-  isA<HerdFileException>().having((e) => e.error, 'error', error),
-);
+Matcher _fails(HerdFileError error) =>
+    throwsA(isA<HerdFileException>().having((e) => e.error, 'error', error));
 
 /// Cifra um JSON qualquer como o app faria, para testar a validação.
 Future<Uint8List> _seal(Object? json) async {
@@ -23,14 +22,15 @@ Future<Uint8List> _seal(Object? json) async {
     ..setAll(0, ascii.encode('VETPLUS'))
     ..[8] = 1
     ..[12] = 10;
-  final key = await Pbkdf2(
-    macAlgorithm: Hmac.sha256(),
-    iterations: 10,
-    bits: 256,
-  ).deriveKey(
-    secretKey: SecretKey(utf8.encode(_password)),
-    nonce: header.sublist(13, 29),
-  );
+  final key =
+      await Pbkdf2(
+        macAlgorithm: Hmac.sha256(),
+        iterations: 10,
+        bits: 256,
+      ).deriveKey(
+        secretKey: SecretKey(utf8.encode(_password)),
+        nonce: header.sublist(13, 29),
+      );
   final box = await AesGcm.with256bits().encrypt(
     gzip.encode(utf8.encode(jsonEncode(json))),
     secretKey: key,
@@ -187,7 +187,10 @@ void main() {
           _fails(error),
         );
     await expectError(const [], HerdFileError.notVetPlus);
-    await expectError(ascii.encode('%PDF-1.7 conteudo'), HerdFileError.notVetPlus);
+    await expectError(
+      ascii.encode('%PDF-1.7 conteudo'),
+      HerdFileError.notVetPlus,
+    );
     await expectError(bytes.sublist(0, 30), HerdFileError.damaged);
     await expectError([...bytes]..[8] = 2, HerdFileError.newerVersion);
     await expectError([...bytes]..[12] = 9, HerdFileError.damaged);

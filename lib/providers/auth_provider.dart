@@ -86,8 +86,7 @@ class SessionController extends ChangeNotifier {
 
   /// Indica que o perfil local foi gravado pela versão anterior e ainda não
   /// tem senha (migração da tela dedicada).
-  bool get needsPasswordMigration =>
-      _snapshot?.needsPasswordMigration ?? false;
+  bool get needsPasswordMigration => _snapshot?.needsPasswordMigration ?? false;
 
   /// Última mensagem de erro apresentável, em pt-BR.
   String? get errorMessage => _errorMessage;
@@ -225,8 +224,7 @@ class SessionController extends ChangeNotifier {
       final cycles = _failedAttempts ~/ _attemptsPerCycle;
       final wait = _baseLockout * (1 << (cycles - 1));
       _lockedUntil = _now().add(wait);
-      _errorMessage =
-          'Muitas tentativas. Aguarde ${wait.inSeconds} segundos.';
+      _errorMessage = 'Muitas tentativas. Aguarde ${wait.inSeconds} segundos.';
     } else {
       _errorMessage = 'Senha incorreta.';
     }

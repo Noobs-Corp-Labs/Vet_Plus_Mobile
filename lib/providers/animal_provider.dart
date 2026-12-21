@@ -294,32 +294,30 @@ class AnimalProvider extends ChangeNotifier {
       _animalsRepository.getAnimal(identifier);
 
   /// [farmId] pode faltar quando o aparelho só tem uma fazenda.
-  Future<Animal?> createAnimal(
-    AnimalCreate animal, {
-    String? farmId,
-  }) => _save(() async {
-    final created = await _animalsRepository.createAnimal(
-      animal,
-      farmId: farmId ?? farms.single.id,
-    );
-    // FR-009: after a successful create the list must show everything,
-    // so the previously selected filters are cleared. Fields are assigned
-    // directly to avoid a double notification; the final notifyListeners
-    // in `_save` already covers this change.
-    _query = '';
-    final shown = _filters.farmIds;
-    _filters = AnimalFilters(
-      farmIds: shown.isEmpty || shown.contains(created.farmId)
-          ? shown
-          : shown.length + 1 == farms.length
-          ? const {}
-          : {...shown, created.farmId},
-    );
-    if (!setEquals(shown, _filters.farmIds)) {
-      unawaited(_saveFarms());
-    }
-    return created;
-  });
+  Future<Animal?> createAnimal(AnimalCreate animal, {String? farmId}) =>
+      _save(() async {
+        final created = await _animalsRepository.createAnimal(
+          animal,
+          farmId: farmId ?? farms.single.id,
+        );
+        // FR-009: after a successful create the list must show everything,
+        // so the previously selected filters are cleared. Fields are assigned
+        // directly to avoid a double notification; the final notifyListeners
+        // in `_save` already covers this change.
+        _query = '';
+        final shown = _filters.farmIds;
+        _filters = AnimalFilters(
+          farmIds: shown.isEmpty || shown.contains(created.farmId)
+              ? shown
+              : shown.length + 1 == farms.length
+              ? const {}
+              : {...shown, created.farmId},
+        );
+        if (!setEquals(shown, _filters.farmIds)) {
+          unawaited(_saveFarms());
+        }
+        return created;
+      });
 
   /// Salva a edição do animal [id]. Busca e filtro da lista são mantidos.
   Future<Animal?> updateAnimal(String id, AnimalCreate animal) =>

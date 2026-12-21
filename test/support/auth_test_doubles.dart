@@ -54,8 +54,7 @@ class FakeUserRepository implements UserRepository {
   HashedSecret? lastRecovery;
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// `LocalProfileRepository`: lista configurável de perfis locais.
@@ -68,8 +67,7 @@ class FakeLocalProfileRepository implements LocalProfileRepository {
   Future<List<UserResponse>> listLocalProfiles() async => profiles;
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// `FarmRepository` em memória: cria fazendas e resolve a do perfil.
@@ -98,8 +96,7 @@ class FakeFarmRepository implements FarmRepository {
   ];
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// `SessionStorage` em memória, espelhando `session/device`.

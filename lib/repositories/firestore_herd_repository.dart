@@ -15,8 +15,7 @@ import 'herd_repository.dart';
 typedef _Document = QueryDocumentSnapshot<Map<String, dynamic>>;
 
 class FirestoreHerdRepository implements HerdRepository {
-  FirestoreHerdRepository(this._firestore)
-    : _sync = FarmSyncStore(_firestore);
+  FirestoreHerdRepository(this._firestore) : _sync = FarmSyncStore(_firestore);
 
   static const _cache = GetOptions(source: Source.cache);
 

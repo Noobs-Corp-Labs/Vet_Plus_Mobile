@@ -88,9 +88,8 @@ class _FarmRegistrationScreenState extends State<FarmRegistrationScreen> {
       return;
     }
     if (widget.additional) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Fazenda cadastrada.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Fazenda cadastrada.')));
     }
     AppNavigation.resetTo(
       context,

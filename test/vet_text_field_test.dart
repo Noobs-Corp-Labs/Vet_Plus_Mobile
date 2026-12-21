@@ -12,30 +12,28 @@ Widget _host(Widget child, {GlobalKey<FormState>? formKey}) => MaterialApp(
   theme: VetPlusTheme.light,
   home: Scaffold(
     body: Center(
-      child: formKey == null
-          ? child
-          : Form(key: formKey, child: child),
+      child: formKey == null ? child : Form(key: formKey, child: child),
     ),
   ),
 );
 
-InputDecoration _decoration(WidgetTester tester) => tester
-    .widget<TextField>(find.byType(TextField))
-    .decoration!;
+InputDecoration _decoration(WidgetTester tester) =>
+    tester.widget<TextField>(find.byType(TextField)).decoration!;
 
 void main() {
   testWidgets('(a)(c) rótulo acima e helperText visíveis', (tester) async {
     await tester.pumpWidget(
-      _host(
-        const VetTextField(label: 'NOME', helperText: 'ajuda adicional'),
-      ),
+      _host(const VetTextField(label: 'NOME', helperText: 'ajuda adicional')),
     );
 
     expect(find.text('NOME'), findsOneWidget);
     expect(find.text('ajuda adicional'), findsOneWidget);
     // Label vem do InputDecoration (acima do campo), não do hint.
     expect(_decoration(tester).labelText, 'NOME');
-    expect(tester.getSize(find.byType(TextField)).height, greaterThanOrEqualTo(48));
+    expect(
+      tester.getSize(find.byType(TextField)).height,
+      greaterThanOrEqualTo(48),
+    );
   });
 
   testWidgets('(b) hintText com cor #6B6B6B', (tester) async {
@@ -85,15 +83,14 @@ void main() {
   testWidgets('(f) obscureText oculta o texto', (tester) async {
     await tester.pumpWidget(
       _host(
-        const VetTextField(
-          label: 'SENHA',
-          obscureText: true,
-          controller: null,
-        ),
+        const VetTextField(label: 'SENHA', obscureText: true, controller: null),
       ),
     );
 
-    expect(tester.widget<TextField>(find.byType(TextField)).obscureText, isTrue);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).obscureText,
+      isTrue,
+    );
   });
 
   testWidgets('(g) validator dispara mensagem após submit', (tester) async {

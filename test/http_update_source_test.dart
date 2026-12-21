@@ -55,30 +55,36 @@ void main() {
       expect(requests.single.uri.query, isEmpty);
     });
 
-    test('erro, resposta inválida, grande ou lenta valem como sem internet', () async {
-      respond = (request) async {
-        request.response.statusCode = 404;
-        await request.response.close();
-      };
-      expect(await latest(), isNull);
+    test(
+      'erro, resposta inválida, grande ou lenta valem como sem internet',
+      () async {
+        respond = (request) async {
+          request.response.statusCode = 404;
+          await request.response.close();
+        };
+        expect(await latest(), isNull);
 
-      respond = (request) async {
-        request.response.write('<html>Entre na rede</html>');
-        await request.response.close();
-      };
-      expect(await latest(), isNull);
+        respond = (request) async {
+          request.response.write('<html>Entre na rede</html>');
+          await request.response.close();
+        };
+        expect(await latest(), isNull);
 
-      respond = (request) async {
-        request.response.write(
-          jsonEncode({...versionJson(), 'x': 'x' * 70000}),
+        respond = (request) async {
+          request.response.write(
+            jsonEncode({...versionJson(), 'x': 'x' * 70000}),
+          );
+          await request.response.close();
+        };
+        expect(await latest(), isNull);
+
+        respond = (_) {};
+        expect(
+          await latest(timeout: const Duration(milliseconds: 100)),
+          isNull,
         );
-        await request.response.close();
-      };
-      expect(await latest(), isNull);
-
-      respond = (_) {};
-      expect(await latest(timeout: const Duration(milliseconds: 100)), isNull);
-    });
+      },
+    );
 
     test('em produção, não usa endereço sem HTTPS', () async {
       respond = (request) => request.response.close();
@@ -90,7 +96,10 @@ void main() {
   group('instalador', () {
     final content = List.generate(300000, (index) => index % 251);
 
-    Future<PublishedVersion> version({List<int>? published, String? url}) async {
+    Future<PublishedVersion> version({
+      List<int>? published,
+      String? url,
+    }) async {
       final hash = await const DartSha256().hash(published ?? content);
       return PublishedVersion(
         version: const AppVersion(1, 2, 0),
@@ -121,9 +130,8 @@ void main() {
     void expectNothingLeft() =>
         expect(folder.listSync(recursive: true).whereType<File>(), isEmpty);
 
-    Matcher throwsUpdate(UpdateError error) => throwsA(
-      isA<UpdateException>().having((e) => e.error, 'error', error),
-    );
+    Matcher throwsUpdate(UpdateError error) =>
+        throwsA(isA<UpdateException>().having((e) => e.error, 'error', error));
 
     test('íntegro: grava, confere e informa o progresso', () async {
       respond = (request) => send(request, content);
@@ -182,9 +190,8 @@ void main() {
         await request.response.flush();
       };
       await expectLater(
-        downloader(
-          timeout: const Duration(milliseconds: 300),
-        ).download(await version(), onProgress: (_) {}),
+        downloader(timeout: const Duration(milliseconds: 300))
+            .download(await version(), onProgress: (_) {}),
         throwsUpdate(UpdateError.network),
       );
       expectNothingLeft();
@@ -210,9 +217,8 @@ void main() {
     test('em produção, não usa endereço sem HTTPS', () async {
       respond = (request) => send(request, content);
       await expectLater(
-        downloader(
-          officialOnly: true,
-        ).download(await version(), onProgress: (_) {}),
+        downloader(officialOnly: true)
+            .download(await version(), onProgress: (_) {}),
         throwsUpdate(UpdateError.network),
       );
       expect(requests, isEmpty);
@@ -225,7 +231,10 @@ void main() {
       version: const AppVersion(1, 2, 0),
       day: '2026-12-20',
     ));
-    expect(read({'declined_version': 'x', 'declined_on': '2026-12-20'}), isNull);
+    expect(
+      read({'declined_version': 'x', 'declined_on': '2026-12-20'}),
+      isNull,
+    );
     expect(read({'declined_version': '1.2.0'}), isNull);
   });
 }

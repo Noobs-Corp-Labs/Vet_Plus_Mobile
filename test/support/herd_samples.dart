@@ -30,7 +30,11 @@ class FakeDevice {
   void create(String id, DateTime at, {String? earTag}) {
     animals[id] = HerdAnimal(
       id: id,
-      values: {...sampleValues, AnimalField.name: id, AnimalField.earTag: earTag},
+      values: {
+        ...sampleValues,
+        AnimalField.name: id,
+        AnimalField.earTag: earTag,
+      },
       stamps: {for (final field in AnimalField.values) field: _stamp(at)},
     );
   }

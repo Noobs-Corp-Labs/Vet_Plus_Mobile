@@ -105,7 +105,9 @@ void main() {
     expect(taps, isEmpty);
   });
 
-  testWidgets('toque em dia do mês com evento dispara onDayTap', (tester) async {
+  testWidgets('toque em dia do mês com evento dispara onDayTap', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(800, 1800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);

@@ -43,12 +43,13 @@ class EventVisual {
   final Color foreground;
   final IconData icon;
 
-  static EventVisual lerp(EventVisual a, EventVisual b, double t) => EventVisual(
-    background: Color.lerp(a.background, b.background, t)!,
-    foreground: Color.lerp(a.foreground, b.foreground, t)!,
-    // Ícones não interpolam: troca no meio da transição.
-    icon: t < 0.5 ? a.icon : b.icon,
-  );
+  static EventVisual lerp(EventVisual a, EventVisual b, double t) =>
+      EventVisual(
+        background: Color.lerp(a.background, b.background, t)!,
+        foreground: Color.lerp(a.foreground, b.foreground, t)!,
+        // Ícones não interpolam: troca no meio da transição.
+        icon: t < 0.5 ? a.icon : b.icon,
+      );
 
   @override
   bool operator ==(Object other) =>
@@ -256,11 +257,7 @@ class VetPlusTokens extends ThemeExtension<VetPlusTokens> {
     return VetPlusTokens(
       brandGreen: Color.lerp(brandGreen, other.brandGreen, t)!,
       strongText: Color.lerp(strongText, other.strongText, t)!,
-      floatingAction: Color.lerp(
-        floatingAction,
-        other.floatingAction,
-        t,
-      )!,
+      floatingAction: Color.lerp(floatingAction, other.floatingAction, t)!,
       onFloatingAction: Color.lerp(
         onFloatingAction,
         other.onFloatingAction,
@@ -270,19 +267,11 @@ class VetPlusTokens extends ThemeExtension<VetPlusTokens> {
       onHeader: Color.lerp(onHeader, other.onHeader, t)!,
       onHeaderMuted: Color.lerp(onHeaderMuted, other.onHeaderMuted, t)!,
       headerMark: Color.lerp(headerMark, other.headerMark, t)!,
-      brandBackground: Color.lerp(
-        brandBackground,
-        other.brandBackground,
-        t,
-      )!,
+      brandBackground: Color.lerp(brandBackground, other.brandBackground, t)!,
       sealBackground: Color.lerp(sealBackground, other.sealBackground, t)!,
       sealForeground: Color.lerp(sealForeground, other.sealForeground, t)!,
       onHighlight: Color.lerp(onHighlight, other.onHighlight, t)!,
-      secondaryAction: Color.lerp(
-        secondaryAction,
-        other.secondaryAction,
-        t,
-      )!,
+      secondaryAction: Color.lerp(secondaryAction, other.secondaryAction, t)!,
       fieldBorder: Color.lerp(fieldBorder, other.fieldBorder, t)!,
       fieldBorderSubtle: Color.lerp(
         fieldBorderSubtle,
@@ -298,11 +287,7 @@ class VetPlusTokens extends ThemeExtension<VetPlusTokens> {
       skeletonLine: Color.lerp(skeletonLine, other.skeletonLine, t)!,
       emptyCircle: Color.lerp(emptyCircle, other.emptyCircle, t)!,
       emptyIcon: Color.lerp(emptyIcon, other.emptyIcon, t)!,
-      errorCardBorder: Color.lerp(
-        errorCardBorder,
-        other.errorCardBorder,
-        t,
-      )!,
+      errorCardBorder: Color.lerp(errorCardBorder, other.errorCardBorder, t)!,
       errorIcon: Color.lerp(errorIcon, other.errorIcon, t)!,
       errorCircle: Color.lerp(errorCircle, other.errorCircle, t)!,
       heroOverlay: Color.lerp(heroOverlay, other.heroOverlay, t)!,

@@ -43,9 +43,7 @@ void _screens(ThemeData theme) {
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
-    await tester.pumpWidget(
-      MaterialApp(theme: theme, home: home),
-    );
+    await tester.pumpWidget(MaterialApp(theme: theme, home: home));
     await tester.pumpAndSettle();
   }
 
@@ -110,10 +108,7 @@ void _screens(ThemeData theme) {
       lessThanOrEqualTo(640),
     );
     await tester.tapKey('filter-apply');
-    expect(
-      find.byKey(const Key('active-filter-farm-longa')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('active-filter-farm-longa')), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await pumpNarrow(
@@ -142,10 +137,7 @@ void _screens(ThemeData theme) {
     tester,
   ) async {
     final harness = HerdTestHarness();
-    await pumpNarrow(
-      tester,
-      ProfileScreen(dependencies: harness.dependencies),
-    );
+    await pumpNarrow(tester, ProfileScreen(dependencies: harness.dependencies));
     await tester.scrollUntilVisible(
       find.byKey(const Key('farm-remove-fazenda1')),
       100,
@@ -197,7 +189,10 @@ void _screens(ThemeData theme) {
       ..repository.snapshot = a.snapshot
       ..codec.herd = b.snapshot;
 
-    await pumpNarrow(tester, HerdExportScreen(services: harness.services, farm: boaVista));
+    await pumpNarrow(
+      tester,
+      HerdExportScreen(services: harness.services, farm: boaVista),
+    );
     await tester.tapKey('export-scope-partial');
     await tester.tapKey('export-period-custom');
     expect(tester.takeException(), isNull);
@@ -218,10 +213,7 @@ void _screens(ThemeData theme) {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(ListTile));
     await tester.pumpAndSettle();
-    expect(
-      find.byKey(const Key('conflict-description-file')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('conflict-description-file')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -299,17 +291,18 @@ class _Statuses implements AnimalStatusRepository {
   Future<List<String>> listAnimalStatuses() async => ['Disponivel'];
 }
 
-Animal _animal(String status, {String farmId = 'f1', Author by = ana}) => Animal(
-  id: 'a-$status',
-  farmId: farmId,
-  authorships: [Authorship(by)],
-  earTag: 'BR636472638463',
-  breed: _breed,
-  name: 'Mimosa do Vale',
-  description: '',
-  birthDate: DateTime(2018, 7, 18),
-  status: status,
-);
+Animal _animal(String status, {String farmId = 'f1', Author by = ana}) =>
+    Animal(
+      id: 'a-$status',
+      farmId: farmId,
+      authorships: [Authorship(by)],
+      earTag: 'BR636472638463',
+      breed: _breed,
+      name: 'Mimosa do Vale',
+      description: '',
+      birthDate: DateTime(2018, 7, 18),
+      status: status,
+    );
 
 final _breed = Breed(
   id: 'breed-1',

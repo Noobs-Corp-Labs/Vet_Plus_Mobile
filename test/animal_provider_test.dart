@@ -220,9 +220,7 @@ void main() {
   test('updates an animal, refreshes the list and keeps the filters', () async {
     final repositories = _FakeRepositories()
       ..animals = [_named(id: 'a1', name: 'Mimosa', status: 'Inseminada')];
-    final provider =
-        _provider(repositories)
-          ..query = 'mim';
+    final provider = _provider(repositories)..query = 'mim';
 
     await provider.updateAnimal(
       'a1',
@@ -463,10 +461,7 @@ void main() {
         ),
         farmId: 'f2',
       );
-      expect(
-        provider.filters,
-        const AnimalFilters(farmIds: {'f1', 'f2'}),
-      );
+      expect(provider.filters, const AnimalFilters(farmIds: {'f1', 'f2'}));
     });
 
     test('registros de uma pessoa: por campo ou por evento', () async {
@@ -477,18 +472,22 @@ void main() {
       final provider = _provider(
         _FakeRepositories()
           ..animals = [
-            _named(id: 'a', name: 'Mimosa', authorships: const [
-              Authorship(ana),
-            ]),
-            _named(id: 'b', name: 'Abelha', authorships: [
-              Authorship(
-                const Author(id: 'bia', name: 'Bianca'),
-                DateTime(2026, 12, 9),
-              ),
-            ]),
-            _named(id: 'c', name: 'Cora', authorships: const [
-              Authorship(ana),
-            ]),
+            _named(
+              id: 'a',
+              name: 'Mimosa',
+              authorships: const [Authorship(ana)],
+            ),
+            _named(
+              id: 'b',
+              name: 'Abelha',
+              authorships: [
+                Authorship(
+                  const Author(id: 'bia', name: 'Bianca'),
+                  DateTime(2026, 12, 9),
+                ),
+              ],
+            ),
+            _named(id: 'c', name: 'Cora', authorships: const [Authorship(ana)]),
           ],
         events: events,
       );
@@ -498,11 +497,10 @@ void main() {
       await provider.loadPeople();
       await provider.loadPeople();
       expect(events.reads, 1);
-      expect(
-        provider.people.map((person) => person.name),
-        ['Ana', 'Bianca'],
-        reason: 'a mesma pessoa aparece uma vez, com o nome mais recente',
-      );
+      expect(provider.people.map((person) => person.name), [
+        'Ana',
+        'Bianca',
+      ], reason: 'a mesma pessoa aparece uma vez, com o nome mais recente');
 
       provider.filters = const AnimalFilters(personIds: {'bia'});
       expect(_visibleNames(provider), ['Abelha', 'Mimosa']);

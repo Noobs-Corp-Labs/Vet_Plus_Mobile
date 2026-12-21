@@ -20,10 +20,13 @@ void main() {
   });
 
   test('união fica com o maior de cada cópia e cobre os avulsos', () {
-    final union = SeenNumbers({'a': 2}, {
-      'a': {4},
-      'b': {1},
-    }).union(SeenNumbers({'a': 3, 'c': 0}));
+    final union = SeenNumbers(
+      {'a': 2},
+      {
+        'a': {4},
+        'b': {1},
+      },
+    ).union(SeenNumbers({'a': 3, 'c': 0}));
     expect(union.maxOf('a'), 4);
     expect(union.maxOf('b'), -1);
     expect(union.extraOf('b'), {1});

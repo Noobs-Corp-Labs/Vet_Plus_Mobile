@@ -39,10 +39,15 @@ MergePlan mergeHerds({
     if (diffs.any((diff) => diff.outcome != FieldOutcome.keepLocal)) {
       changes.add(AnimalChange(local: current, file: animal, diffs: diffs));
     } else {
-      final combined = _combine(current, animal, (_) => false, localKnown, file.known);
+      final combined = _combine(
+        current,
+        animal,
+        (_) => false,
+        localKnown,
+        file.known,
+      );
       if (AnimalField.values.any(
-        (field) =>
-            !combined.stamps[field]!.sameChange(current.stamps[field]!),
+        (field) => !combined.stamps[field]!.sameChange(current.stamps[field]!),
       )) {
         restamped.add(combined);
       }
@@ -172,8 +177,7 @@ HerdAnimal _combine(
   SeenNumbers localKnown,
   SeenNumbers fileKnown,
 ) {
-  bool fromFile(AnimalField field) =>
-      local.values[field] == file.values[field]
+  bool fromFile(AnimalField field) => local.values[field] == file.values[field]
       ? _preferFileStamp(
           local.stamps[field]!,
           file.stamps[field]!,

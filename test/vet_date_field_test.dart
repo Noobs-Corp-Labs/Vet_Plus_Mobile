@@ -77,7 +77,9 @@ void main() {
     expect(find.text('01/01/2026'), findsNothing);
   });
 
-  testWidgets('(b) tap no ícone do calendário abre o seletor pt-BR', (tester) async {
+  testWidgets('(b) tap no ícone do calendário abre o seletor pt-BR', (
+    tester,
+  ) async {
     await tester.pumpWidget(_host(_field()));
 
     expect(find.text('Selecione a data'), findsNothing);

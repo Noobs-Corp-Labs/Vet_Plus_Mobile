@@ -61,8 +61,7 @@ class AndroidHerdFileGateway implements HerdFileGateway {
   }
 
   @override
-  Future<String?> takeInitial() =>
-      _channel.invokeMethod<String>('takeInitial');
+  Future<String?> takeInitial() => _channel.invokeMethod<String>('takeInitial');
 
   @override
   Stream<String> get incoming => _incoming.stream;

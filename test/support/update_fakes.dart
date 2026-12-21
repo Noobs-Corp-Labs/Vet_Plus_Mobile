@@ -13,8 +13,7 @@ Map<String, Object?> versionJson() => {
   'notes': ['Avisa quando existe uma versão nova.'],
   'min_android_sdk': 24,
   'apk': {
-    'url':
-        'https://github.com/Noobs-Corp-Labs/Vet_Plus_Mobile/releases/download/1.2.0/vet-plus-1.2.0.apk',
+    'url': 'https://github.com/Noobs-Corp-Labs/Vet_Plus_Mobile/releases/download/1.2.0/vet-plus-1.2.0.apk',
     'size': 57671680,
     'sha256': 'a' * 64,
   },
@@ -66,8 +65,7 @@ class FakeDownloader implements UpdateDownloader {
 
   void finish() => _result.complete('/cache/vet-plus.apk');
 
-  void fail(UpdateError error) =>
-      _result.completeError(UpdateException(error));
+  void fail(UpdateError error) => _result.completeError(UpdateException(error));
 
   @override
   void cancel() {

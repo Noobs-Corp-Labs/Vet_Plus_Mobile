@@ -31,9 +31,9 @@ Map<String, List<Event>> groupEventsByMonth(List<Event> events) {
   // robusta que ordenar o texto da chave).
   final months = groups.keys.toList()
     ..sort(
-      (a, b) => _monthStart(
-        groups[b]!.first.eventDate,
-      ).compareTo(_monthStart(groups[a]!.first.eventDate)),
+      (a, b) =>
+          _monthStart(groups[b]!.first.eventDate)
+              .compareTo(_monthStart(groups[a]!.first.eventDate)),
     );
 
   final result = <String, List<Event>>{};

@@ -88,8 +88,7 @@ void main() {
           label: 'ESPÉCIE',
           items: _items,
           onChanged: (_) {},
-          validator: (value) =>
-              value == null ? 'Selecione a espécie' : null,
+          validator: (value) => value == null ? 'Selecione a espécie' : null,
         ),
         formKey: formKey,
       ),
@@ -139,7 +138,9 @@ void main() {
     expect(focused.borderSide.color, _focusBorder);
     expect(enabled.borderRadius, BorderRadius.circular(12));
     expect(focused.borderRadius, BorderRadius.circular(12));
-    expect(tester.getSize(find.byType(DropdownButtonFormField<String>)).height,
-        greaterThanOrEqualTo(48));
+    expect(
+      tester.getSize(find.byType(DropdownButtonFormField<String>)).height,
+      greaterThanOrEqualTo(48),
+    );
   });
 }

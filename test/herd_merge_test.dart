@@ -87,28 +87,31 @@ void main() {
     expect(b.valuesOf('estrela')[AnimalField.name], 'Estrela Nova');
   });
 
-  test('4. conflito: sugere o mais recente e não volta depois de resolvido', () {
-    a.edit('estrela', AnimalField.status, 'Gravida', day(5));
-    b.edit('estrela', AnimalField.status, 'Lactante', day(4));
-    final plan = _import(
-      a,
-      b,
-      choices: {('estrela', AnimalField.status): false},
-    );
-    final diff = plan.changes.single.conflicts.single;
-    expect(diff.takesFileByDefault, isTrue);
-    expect(diff.localStamp.by, bia);
-    expect(diff.fileStamp.by, ana);
-    expect(b.valuesOf('estrela')[AnimalField.status], 'Lactante');
-    final stamp = b.animals['estrela']!.stamps[AnimalField.status]!;
-    expect(stamp.by, bia);
-    expect(stamp.writtenAt, day(4));
+  test(
+    '4. conflito: sugere o mais recente e não volta depois de resolvido',
+    () {
+      a.edit('estrela', AnimalField.status, 'Gravida', day(5));
+      b.edit('estrela', AnimalField.status, 'Lactante', day(4));
+      final plan = _import(
+        a,
+        b,
+        choices: {('estrela', AnimalField.status): false},
+      );
+      final diff = plan.changes.single.conflicts.single;
+      expect(diff.takesFileByDefault, isTrue);
+      expect(diff.localStamp.by, bia);
+      expect(diff.fileStamp.by, ana);
+      expect(b.valuesOf('estrela')[AnimalField.status], 'Lactante');
+      final stamp = b.animals['estrela']!.stamps[AnimalField.status]!;
+      expect(stamp.by, bia);
+      expect(stamp.writtenAt, day(4));
 
-    final back = _import(b, a);
-    expect(back.conflictCount, 0);
-    _expectEqualHerds(a, b);
-    expect(_import(a, b).hasNews, isFalse);
-  });
+      final back = _import(b, a);
+      expect(back.conflictCount, 0);
+      _expectEqualHerds(a, b);
+      expect(_import(a, b).hasNews, isFalse);
+    },
+  );
 
   test('5. resoluções diferentes nos dois lados voltam como conflito', () {
     a.edit('estrela', AnimalField.status, 'Gravida', day(5));
@@ -187,7 +190,11 @@ void main() {
   test('7b. parcial, edição local e devolução: sem conflito falso', () {
     a.edit('lua', AnimalField.status, 'Lactante', day(10));
     a.edit('estrela', AnimalField.status, 'Gravida', day(18));
-    _import(a, b, scope: ExportScope(from: day(17), to: day(19)));
+    _import(
+      a,
+      b,
+      scope: ExportScope(from: day(17), to: day(19)),
+    );
     b.edit('estrela', AnimalField.status, 'Lactante', day(19));
     expect(_import(a, b).conflictCount, 0);
     expect(b.valuesOf('estrela')[AnimalField.status], 'Lactante');

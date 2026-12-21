@@ -24,8 +24,5 @@ class FarmCreate {
   final String name;
   final String? description;
 
-  Map<String, Object?> toJson() => {
-    'name': name,
-    'description': description,
-  };
+  Map<String, Object?> toJson() => {'name': name, 'description': description};
 }

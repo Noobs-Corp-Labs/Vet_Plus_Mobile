@@ -168,7 +168,8 @@ class AsyncStatePanel extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            message ?? 'Houve um problema ao ler os dados salvos neste aparelho.',
+            message ??
+                'Houve um problema ao ler os dados salvos neste aparelho.',
             style: textTheme.bodyMedium,
             textAlign: TextAlign.center,
           ),

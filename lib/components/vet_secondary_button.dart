@@ -43,10 +43,7 @@ class VetSecondaryButton extends StatelessWidget {
         backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
         side: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.disabled)) {
-            return BorderSide(
-              color: tokens.fieldBorderSubtle,
-              width: 1,
-            );
+            return BorderSide(color: tokens.fieldBorderSubtle, width: 1);
           }
           return side;
         }),
@@ -71,11 +68,7 @@ class VetSecondaryButton extends StatelessWidget {
     }
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 18),
-        const SizedBox(width: 8),
-        Text(label),
-      ],
+      children: [Icon(icon, size: 18), const SizedBox(width: 8), Text(label)],
     );
   }
 }

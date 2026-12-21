@@ -30,10 +30,8 @@ void main() {
 
   testWidgets('alterna a visibilidade da senha', (tester) async {
     final harness = AuthTestHarness(
-      credentials: (_) async => const StoredCredentials(
-        password: null,
-        recovery: null,
-      ),
+      credentials: (_) async =>
+          const StoredCredentials(password: null, recovery: null),
     );
     await harness.loadInitial();
 
@@ -58,9 +56,7 @@ void main() {
     tester,
   ) async {
     late final StoredCredentials correct;
-    final harness = AuthTestHarness(
-      credentials: (_) async => correct,
-    );
+    final harness = AuthTestHarness(credentials: (_) async => correct);
     correct = (await credentialsFor('Correta123'))!;
     await harness.loadInitial();
 
@@ -87,9 +83,7 @@ void main() {
 
   testWidgets('senha correta autentica e ativa a sessão', (tester) async {
     late final StoredCredentials correct;
-    final harness = AuthTestHarness(
-      credentials: (_) async => correct,
-    );
+    final harness = AuthTestHarness(credentials: (_) async => correct);
     correct = (await credentialsFor('Correta123'))!;
     // Perfil semeado com fazenda: o `loadInitial` pós-login só classifica
     // `autenticado` quando a fazenda existe (senão vira `etapa2Pendente`).

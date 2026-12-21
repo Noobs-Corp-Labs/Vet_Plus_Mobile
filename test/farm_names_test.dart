@@ -32,14 +32,14 @@ void main() {
       ]),
       {'1': 'Aurora (de Ana)', '2': 'aurora  (de Bia)', '3': 'Vale'},
     );
-    expect(
-      farmNames([_farm('1', 'Aurora', ana), _farm('2', 'Aurora', ana)]),
-      {'1': 'Aurora (de Ana) (1)', '2': 'Aurora (de Ana) (2)'},
-    );
-    expect(
-      farmNames([_farm('1', 'Aurora'), _farm('2', 'Aurora')]),
-      {'1': 'Aurora (1)', '2': 'Aurora (2)'},
-    );
+    expect(farmNames([_farm('1', 'Aurora', ana), _farm('2', 'Aurora', ana)]), {
+      '1': 'Aurora (de Ana) (1)',
+      '2': 'Aurora (de Ana) (2)',
+    });
+    expect(farmNames([_farm('1', 'Aurora'), _farm('2', 'Aurora')]), {
+      '1': 'Aurora (1)',
+      '2': 'Aurora (2)',
+    });
   });
 
   test('textos', () {

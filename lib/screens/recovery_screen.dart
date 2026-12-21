@@ -121,7 +121,10 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (!_wordAccepted) ..._wordPhase() else ..._passwordPhase(),
+                        if (!_wordAccepted)
+                          ..._wordPhase()
+                        else
+                          ..._passwordPhase(),
                         if (errorMessage != null) ...[
                           const SizedBox(height: 12),
                           Text(

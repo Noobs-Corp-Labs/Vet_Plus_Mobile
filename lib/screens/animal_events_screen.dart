@@ -81,8 +81,11 @@ class _AnimalEventsScreenState extends State<AnimalEventsScreen> {
         ),
         children: [
           _buildTypeChips(context),
-          if (widget.provider.people case final people when people.length > 1)
-            ...[const SizedBox(height: 16), _buildPersonFilter(people)],
+          if (widget.provider.people case final people
+              when people.length > 1) ...[
+            const SizedBox(height: 16),
+            _buildPersonFilter(people),
+          ],
           if (widget.provider.dayFilter != null) ...[
             const SizedBox(height: 8),
             _buildDayFilterIndicator(context),
@@ -104,9 +107,7 @@ class _AnimalEventsScreenState extends State<AnimalEventsScreen> {
       children: [
         const Text('Eventos'),
         Text(
-          hasEarTag
-              ? '${widget.animal.name} · $earTag'
-              : widget.animal.name,
+          hasEarTag ? '${widget.animal.name} · $earTag' : widget.animal.name,
           style: style.bodySmall,
         ),
       ],
@@ -280,10 +281,7 @@ class _EventCard extends StatelessWidget {
                       style: theme.textTheme.titleMedium,
                     )
                   else
-                    Text(
-                      event.description,
-                      style: theme.textTheme.titleMedium,
-                    ),
+                    Text(event.description, style: theme.textTheme.titleMedium),
                   const SizedBox(height: 2),
                   Text(
                     '${event.type} · '

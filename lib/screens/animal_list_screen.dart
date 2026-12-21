@@ -39,17 +39,17 @@ class AnimalListScreen extends StatefulWidget {
 }
 
 class _AnimalListScreenState extends State<AnimalListScreen> {
- /// Altura do botão flutuante estendido (56) mais as margens.
- static const double _fabClearance = 88;
+  /// Altura do botão flutuante estendido (56) mais as margens.
+  static const double _fabClearance = 88;
 
   /// Fazendas com o grupo recolhido. Vale enquanto a lista está aberta.
   final _collapsed = <String>{};
 
- @override
- void initState() {
-   super.initState();
-   unawaited(widget.provider.loadAnimals());
- }
+  @override
+  void initState() {
+    super.initState();
+    unawaited(widget.provider.loadAnimals());
+  }
 
   /// Navegação única para a criação de animal, compartilhada pelo FAB e pela
   /// ação do estado vazio (mock 07). Desabilitada enquanto os status não
@@ -86,8 +86,7 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
   late final TextEditingController _searchController = TextEditingController()
     ..addListener(_onSearchChanged);
 
-  void _onSearchChanged() =>
-      widget.provider.query = _searchController.text;
+  void _onSearchChanged() => widget.provider.query = _searchController.text;
 
   @override
   void dispose() {
@@ -196,7 +195,10 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
     }
 
     final groups = provider.groups;
-    final visible = groups.fold(0, (total, group) => total + group.animals.length);
+    final visible = groups.fold(
+      0,
+      (total, group) => total + group.animals.length,
+    );
 
     return Column(
       children: [
@@ -222,9 +224,9 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
     child: VetTextField(
       key: const Key('animal-search'),
       label: 'Buscar',
-     hintText: 'Buscar por nome ou brinco',
-     controller: _searchController,
-     suffixIcon: const Icon(Icons.search),
+      hintText: 'Buscar por nome ou brinco',
+      controller: _searchController,
+      suffixIcon: const Icon(Icons.search),
     ),
   );
 

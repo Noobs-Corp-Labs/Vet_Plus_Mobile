@@ -84,9 +84,8 @@ class _HerdImportScreenState extends State<HerdImportScreen> {
     if (!mounted) {
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Importação concluída.')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Importação concluída.')));
     unawaited(
       AppNavigation.resetTo<void>(
         context,
@@ -207,15 +206,12 @@ class _HerdImportScreenState extends State<HerdImportScreen> {
       Text(plan.file.farm.name, style: theme.textTheme.titleLarge),
       if (exportedAt != null) Text('Exportado em ${dayTimeText(exportedAt)}'),
       if (plan.hasNews)
-        _Notice(
-          switch (plan.target) {
-            MergeTarget.newFarm =>
-              'Esta fazenda será acrescentada. As outras não mudam.',
-            MergeTarget.sameHerd =>
-              'Esta fazenda será atualizada. As outras não mudam.',
-          },
-          key: const Key('import-farm-target'),
-        ),
+        _Notice(switch (plan.target) {
+          MergeTarget.newFarm =>
+            'Esta fazenda será acrescentada. As outras não mudam.',
+          MergeTarget.sameHerd =>
+            'Esta fazenda será atualizada. As outras não mudam.',
+        }, key: const Key('import-farm-target')),
       const SizedBox(height: 16),
       if (!plan.hasNews)
         Text(
@@ -267,9 +263,7 @@ class _HerdImportScreenState extends State<HerdImportScreen> {
     return ListTile(
       key: Key('import-animal-${change.id}'),
       contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-      leading: Icon(
-        conflicts > 0 ? Icons.call_split : Icons.download_outlined,
-      ),
+      leading: Icon(conflicts > 0 ? Icons.call_split : Icons.download_outlined),
       title: Text(change.local.name),
       subtitle: Text(
         [
@@ -342,8 +336,7 @@ class _HerdImportScreenState extends State<HerdImportScreen> {
     final to = scope.to;
     final animals = scope.animalIds?.length;
     return [
-      if (from != null && to != null)
-        ' de ${dayText(from)} a ${dayText(to)}',
+      if (from != null && to != null) ' de ${dayText(from)} a ${dayText(to)}',
       if (animals != null)
         ' de ${countText(animals, 'animal escolhido', 'animais escolhidos')}',
     ].join(',');

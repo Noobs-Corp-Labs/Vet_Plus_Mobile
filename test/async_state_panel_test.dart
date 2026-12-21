@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/async_state_panel.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
 
-Widget _host(Widget child) =>
-    MaterialApp(theme: VetPlusTheme.light, home: Scaffold(body: child));
+Widget _host(Widget child) => MaterialApp(
+  theme: VetPlusTheme.light,
+  home: Scaffold(body: child),
+);
 
 void main() {
   group('AsyncStatePanel', () {

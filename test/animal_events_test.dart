@@ -65,8 +65,7 @@ class _FakeEventRepository implements EventRepository {
   Object? listFailure;
 
   @override
-  Future<Map<String, List<Authorship>>> authorshipsByAnimal() async =>
-      const {};
+  Future<Map<String, List<Authorship>>> authorshipsByAnimal() async => const {};
 
   Object? createFailure;
   String? requestedAnimalId;
@@ -195,25 +194,22 @@ void main() {
     await initializeDateFormatting('pt_BR');
   });
 
-  test(
-    'provides the initial (unfiltered) derivation state',
-    () {
-      final repository = _FakeEventRepository()
-        ..eventsByAnimal['animal-1'] = [_event('event-1', 'animal-1')];
-      final provider = EventProvider(repository);
+  test('provides the initial (unfiltered) derivation state', () {
+    final repository = _FakeEventRepository()
+      ..eventsByAnimal['animal-1'] = [_event('event-1', 'animal-1')];
+    final provider = EventProvider(repository);
 
-      // `loadForAnimal` notifica via post-frame callback (correção do
-      // "setState during build"); fora de um frame o await nunca resolve, então
-      // o carregamento é exercitado nos testes de widget abaixo — que também
-      // cobrem o estado de erro ("Backend unavailable").
-      expect(provider.events, isEmpty);
-      expect(provider.visibleEvents, isEmpty);
-      expect(provider.typeFilter, isNull);
-      expect(provider.dayFilter, isNull);
-      expect(provider.error, isNull);
-      expect(provider.isLoading, isFalse);
-    },
-  );
+    // `loadForAnimal` notifica via post-frame callback (correção do
+    // "setState during build"); fora de um frame o await nunca resolve, então
+    // o carregamento é exercitado nos testes de widget abaixo — que também
+    // cobrem o estado de erro ("Backend unavailable").
+    expect(provider.events, isEmpty);
+    expect(provider.visibleEvents, isEmpty);
+    expect(provider.typeFilter, isNull);
+    expect(provider.dayFilter, isNull);
+    expect(provider.error, isNull);
+    expect(provider.isLoading, isFalse);
+  });
 
   testWidgets(
     'loads events for the requested animal and preserves service errors',
@@ -382,9 +378,7 @@ void main() {
     expect(find.text('Evento de outro dia'), findsOneWidget);
   });
 
-  testWidgets('combines the day and type filters', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('combines the day and type filters', (WidgetTester tester) async {
     final repository = _FakeEventRepository()
       ..eventsByAnimal['animal-1'] = [
         _event(
@@ -544,34 +538,33 @@ void main() {
   });
 
   group('event register sheet (mock 11)', () {
-    testWidgets(
-      'opens without a type, with today and an empty description',
-      (WidgetTester tester) async {
-        final repository = _FakeEventRepository()
-          ..eventsByAnimal['animal-1'] = [_event('event-1', 'animal-1')];
-        await _pumpSheet(tester, provider: EventProvider(repository));
+    testWidgets('opens without a type, with today and an empty description', (
+      WidgetTester tester,
+    ) async {
+      final repository = _FakeEventRepository()
+        ..eventsByAnimal['animal-1'] = [_event('event-1', 'animal-1')];
+      await _pumpSheet(tester, provider: EventProvider(repository));
 
-        // Título da folha e os controles do mock 11.
-        expect(_inSheet(find.text('Registrar evento')), findsOneWidget);
-        expect(find.byKey(const Key('event-type')), findsOneWidget);
+      // Título da folha e os controles do mock 11.
+      expect(_inSheet(find.text('Registrar evento')), findsOneWidget);
+      expect(find.byKey(const Key('event-type')), findsOneWidget);
 
-        // Nenhum tipo marcado: a escolha é da pessoa (spec 007, FR-007).
-        final chips = tester.widgetList<ChoiceChip>(
-          _inSheet(find.byType(ChoiceChip)),
-        );
-        expect(chips, hasLength(5));
-        expect(chips.where((chip) => chip.selected), isEmpty);
+      // Nenhum tipo marcado: a escolha é da pessoa (spec 007, FR-007).
+      final chips = tester.widgetList<ChoiceChip>(
+        _inSheet(find.byType(ChoiceChip)),
+      );
+      expect(chips, hasLength(5));
+      expect(chips.where((chip) => chip.selected), isEmpty);
 
-        // Data padrão: hoje, exibida em dd/MM/yyyy.
-        expect(find.byKey(const Key('event-date')), findsOneWidget);
-        final today = DateFormat('dd/MM/yyyy').format(DateTime.now());
-        expect(find.text(today), findsOneWidget);
+      // Data padrão: hoje, exibida em dd/MM/yyyy.
+      expect(find.byKey(const Key('event-date')), findsOneWidget);
+      final today = DateFormat('dd/MM/yyyy').format(DateTime.now());
+      expect(find.text(today), findsOneWidget);
 
-        // Descrição presente e vazia.
-        expect(find.byKey(const Key('event-description')), findsOneWidget);
-        expect(find.text('0/500'), findsOneWidget);
-      },
-    );
+      // Descrição presente e vazia.
+      expect(find.byKey(const Key('event-description')), findsOneWidget);
+      expect(find.text('0/500'), findsOneWidget);
+    });
 
     testWidgets('saves type, description, future date and createdAt', (
       WidgetTester tester,
@@ -580,9 +573,8 @@ void main() {
       final provider = EventProvider(repository);
       await _pumpSheet(tester, provider: provider);
 
-      final futureDate = DateUtils.dateOnly(
-        DateTime.now(),
-      ).add(const Duration(days: 5));
+      final futureDate = DateUtils.dateOnly(DateTime.now())
+          .add(const Duration(days: 5));
 
       await tester.tap(find.byKey(const Key('event-type-chip-saude')));
       await tester.pumpAndSettle();

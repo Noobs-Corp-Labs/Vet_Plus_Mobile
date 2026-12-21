@@ -25,7 +25,10 @@ Future<void> _pumpRegistration(
   AuthTestHarness harness,
 ) async {
   await tester.pumpWidget(
-    MaterialApp(theme: VetPlusTheme.light, home: RegistrationScreen(dependencies: harness.dependencies)),
+    MaterialApp(
+      theme: VetPlusTheme.light,
+      home: RegistrationScreen(dependencies: harness.dependencies),
+    ),
   );
 }
 
@@ -65,9 +68,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final harness = AuthTestHarness(
-      profiles: const <UserResponse>[],
-    );
+    final harness = AuthTestHarness(profiles: const <UserResponse>[]);
     await harness.loadInitial();
     expect(harness.controller.status, SessionStatus.semUsuario);
 
@@ -109,7 +110,10 @@ void main() {
     await tester.tap(find.text('CONTINUAR'));
     await tester.pump();
 
-    expect(find.text('O nome deve ter entre 2 e 50 caracteres.'), findsOneWidget);
+    expect(
+      find.text('O nome deve ter entre 2 e 50 caracteres.'),
+      findsOneWidget,
+    );
     expect(find.text('Informe um email válido.'), findsOneWidget);
     // Cada campo tem regra e mensagem próprias.
     expect(

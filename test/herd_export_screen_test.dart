@@ -20,15 +20,17 @@ void main() {
     harness = HerdTestHarness()..repository.snapshot = device.snapshot;
   });
 
-  Future<void> pump(WidgetTester tester) =>
-      pumpApp(
-        tester,
-        HerdExportScreen(services: harness.services, farm: boaVista),
-      );
+  Future<void> pump(WidgetTester tester) => pumpApp(
+    tester,
+    HerdExportScreen(services: harness.services, farm: boaVista),
+  );
 
   Future<void> fillPassword(WidgetTester tester, [String? confirmation]) async {
     await tester.typeIn('export-password', 'senha-longa');
-    await tester.typeIn('export-password-confirm', confirmation ?? 'senha-longa');
+    await tester.typeIn(
+      'export-password-confirm',
+      confirmation ?? 'senha-longa',
+    );
   }
 
   testWidgets('avisa sobre a senha e exporta o rebanho completo', (
@@ -69,10 +71,7 @@ void main() {
     await pump(tester);
     expect(find.byKey(const Key('export-period-week')), findsNothing);
     await tester.tapKey('export-scope-partial');
-    expect(
-      find.text('Escolha um período ou alguns animais.'),
-      findsOneWidget,
-    );
+    expect(find.text('Escolha um período ou alguns animais.'), findsOneWidget);
     expect(
       tester
           .widget<VetPrimaryButton>(find.byKey(const Key('export-save')))
@@ -81,11 +80,11 @@ void main() {
     );
 
     await tester.tapKey('export-period-week');
+    expect(find.text('O arquivo leva 1 animal e 1 evento.'), findsOneWidget);
     expect(
-      find.text('O arquivo leva 1 animal e 1 evento.'),
+      find.textContaining('não substitui a cópia completa'),
       findsOneWidget,
     );
-    expect(find.textContaining('não substitui a cópia completa'), findsOneWidget);
 
     await tester.tapKey('export-period-all');
     await tester.tapKey('export-animals');
@@ -95,10 +94,7 @@ void main() {
     await tester.tapKey('export-animal-estrela');
     await tester.tapKey('export-animals-done');
     expect(find.text('1 animal escolhido'), findsOneWidget);
-    expect(
-      find.text('O arquivo leva 1 animal e 0 eventos.'),
-      findsOneWidget,
-    );
+    expect(find.text('O arquivo leva 1 animal e 0 eventos.'), findsOneWidget);
 
     await fillPassword(tester);
     await tester.tapKey('export-share');

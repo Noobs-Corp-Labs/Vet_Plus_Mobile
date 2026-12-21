@@ -76,8 +76,7 @@ class PasswordHasher {
       return false;
     }
 
-    final List<int> derived =
-        await _derive(secret, salt, stored.iterations);
+    final List<int> derived = await _derive(secret, salt, stored.iterations);
 
     return _constantTimeEquals(derived, expected);
   }
@@ -86,21 +85,16 @@ class PasswordHasher {
   ///
   /// O objeto [Pbkdf2] é criado por chamada porque as iterações do registro
   /// são parte do cálculo, não uma configuração fixa do serviço.
-  Future<List<int>> _derive(
-    String secret,
-    List<int> salt,
-    int iterations,
-  ) {
+  Future<List<int>> _derive(String secret, List<int> salt, int iterations) {
     final Pbkdf2 pbkdf2 = Pbkdf2(
       macAlgorithm: Hmac.sha256(),
       iterations: iterations,
       bits: _bits,
     );
 
-    return pbkdf2.deriveKey(
-      secretKey: SecretKey(utf8.encode(secret)),
-      nonce: salt,
-    ).then((SecretKey key) => key.extractBytes());
+    return pbkdf2
+        .deriveKey(secretKey: SecretKey(utf8.encode(secret)), nonce: salt)
+        .then((SecretKey key) => key.extractBytes());
   }
 
   static Uint8List _randomSalt() {

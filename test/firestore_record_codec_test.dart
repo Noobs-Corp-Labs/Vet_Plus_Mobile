@@ -119,10 +119,7 @@ void main() {
       'animal-1',
     );
     expect(
-      FirestoreRecordCodec.eventFromDocument(
-        'event-1',
-        eventData,
-      ).createdAt,
+      FirestoreRecordCodec.eventFromDocument('event-1', eventData).createdAt,
       DateTime.utc(2026, 12, 15, 9, 30),
     );
     // Eventos gravados pela versão anterior não têm `created_at`: a leitura

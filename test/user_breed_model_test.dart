@@ -94,7 +94,7 @@ void main() {
 
       expect(breed.id, 'breed-1');
       expect(breed.name, 'Holandesa');
-      expect(breed.toJson(), json);
+      expect(breed.toJson(), {...json, 'version': 1});
       expect(breed.toJson()['predominant_colors'], ['Preto e branco']);
       expect(
         (breed.toJson()['morphology']

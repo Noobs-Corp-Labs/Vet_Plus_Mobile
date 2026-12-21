@@ -115,9 +115,8 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
     appBar: AppBar(
       title: Text(
         _animal.name,
-        style: Theme.of(
-          context,
-        ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+        style: Theme.of(context).textTheme.titleLarge
+            ?.copyWith(fontWeight: FontWeight.w700),
       ),
       actions: [
         if (widget.dependencies.animalStatuses case final statuses?)
@@ -213,10 +212,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Calendário',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+            Text('Calendário', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 4),
             EventCalendar(
               events: _eventProvider.events,
@@ -236,9 +232,8 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton(
                   key: const Key('calendar-retry'),
-                  onPressed: () => unawaited(
-                    _eventProvider.loadForAnimal(_animal.id),
-                  ),
+                  onPressed: () =>
+                      unawaited(_eventProvider.loadForAnimal(_animal.id)),
                   child: const Text('TENTAR NOVAMENTE'),
                 ),
               ),
@@ -264,7 +259,8 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
     );
   }
 
-  static bool _hasText(String? value) => value != null && value.trim().isNotEmpty;
+  static bool _hasText(String? value) =>
+      value != null && value.trim().isNotEmpty;
 
   static String _formatDate(DateTime value) =>
       '${value.day.toString().padLeft(2, '0')}/'

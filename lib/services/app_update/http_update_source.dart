@@ -1,40 +1,12 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:cryptography/dart.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../models/app_version.dart';
+import '../https_get.dart';
 import 'app_update.dart';
-
-/// Abre [url] só por conexão segura, inclusive em cada redirecionamento.
-///
-/// [allowHttp] existe para os testes com servidor local.
-Future<HttpClientResponse> _open(
-  HttpClient client,
-  Uri url, {
-  required bool allowHttp,
-}) async {
-  var target = url;
-  for (var redirects = 0; redirects <= 5; redirects++) {
-    if (!target.isScheme('https') && !(allowHttp && target.isScheme('http'))) {
-      throw HttpException('Endereço sem HTTPS', uri: target);
-    }
-    final request = await client.getUrl(target);
-    request.followRedirects = false;
-    final response = await request.close();
-    if (response.statusCode == HttpStatus.ok) return response;
-    final location = response.headers.value(HttpHeaders.locationHeader);
-    if (!response.isRedirect || location == null) {
-      throw HttpException('Resposta ${response.statusCode}', uri: target);
-    }
-    await response.drain<void>();
-    target = target.resolve(location);
-  }
-  throw HttpException('Redirecionamentos demais', uri: url);
-}
 
 /// Lê o `version.json` do site do Vet Plus.
 class HttpPublishedVersionSource implements PublishedVersionSource {
@@ -54,29 +26,19 @@ class HttpPublishedVersionSource implements PublishedVersionSource {
 
   @override
   Future<PublishedVersion?> latest() async {
-    final client = HttpClient()..userAgent = null;
     try {
-      final text = await _read(client).timeout(timeout);
+      final text = await readHttpsText(
+        url,
+        allowHttp: !officialOnly,
+        maxBytes: _maxBytes,
+        timeout: timeout,
+      );
       return PublishedVersion.tryParse(text, officialOnly: officialOnly);
     } catch (error) {
       // Sem internet, site fora do ar ou resposta estranha: dá no mesmo.
       debugPrint('Version check failed: $error');
       return null;
-    } finally {
-      client.close(force: true);
     }
-  }
-
-  Future<String> _read(HttpClient client) async {
-    final response = await _open(client, url, allowHttp: !officialOnly);
-    final bytes = BytesBuilder(copy: false);
-    await for (final chunk in response) {
-      bytes.add(chunk);
-      if (bytes.length > _maxBytes) {
-        throw HttpException('Resposta grande demais', uri: url);
-      }
-    }
-    return utf8.decode(bytes.takeBytes());
   }
 }
 
@@ -129,7 +91,7 @@ class HttpUpdateDownloader implements UpdateDownloader {
     File file,
     ValueChanged<double> onProgress,
   ) async {
-    final response = await _open(
+    final response = await openHttps(
       client,
       version.apkUrl,
       allowHttp: !officialOnly,

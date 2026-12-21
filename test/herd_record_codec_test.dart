@@ -40,13 +40,12 @@ void main() {
       EventCreate(animalId: 'x', description: 'ok', createdAt: birth),
       birth,
     );
-    expect(HerdRecordCodec.eventFromDocument('e', data, owner: ana).author, ana);
     expect(
-      FirestoreRecordCodec.eventFromDocument(
-        'e',
-        data,
-        owner: ana,
-      ).author,
+      HerdRecordCodec.eventFromDocument('e', data, owner: ana).author,
+      ana,
+    );
+    expect(
+      FirestoreRecordCodec.eventFromDocument('e', data, owner: ana).author,
       ana,
     );
   });
@@ -104,9 +103,12 @@ void main() {
   });
 
   test('estado da cópia de uma fazenda', () {
-    final known = SeenNumbers({'r1': 4}, {
-      'r2': {3},
-    });
+    final known = SeenNumbers(
+      {'r1': 4},
+      {
+        'r2': {3},
+      },
+    );
     final state = HerdRecordCodec.farmSyncFromDocument({
       'r': 'r1',
       'first_r': 'r0',

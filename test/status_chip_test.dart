@@ -7,21 +7,21 @@ import 'package:vet_plus/theme/vet_plus_theme.dart';
 /// `color` preenchida e `shape` de stadium). O chip é composto por dois
 /// `Container`s: o externo (fundo) e o ponto de 8 px (dot).
 Finder _chipBackground() => find.byWidgetPredicate(
-      (Widget w) =>
-          w is Container &&
-          w.decoration is BoxDecoration &&
-          (w.decoration! as BoxDecoration).shape == BoxShape.rectangle &&
-          (w.decoration! as BoxDecoration).color != null &&
-          w.constraints == null,
-    );
+  (Widget w) =>
+      w is Container &&
+      w.decoration is BoxDecoration &&
+      (w.decoration! as BoxDecoration).shape == BoxShape.rectangle &&
+      (w.decoration! as BoxDecoration).color != null &&
+      w.constraints == null,
+);
 
 /// Localiza o `Container` do ponto: 8×8, circular.
 Finder _dot() => find.byWidgetPredicate(
-      (Widget w) =>
-          w is Container &&
-          w.decoration is BoxDecoration &&
-          (w.decoration! as BoxDecoration).shape == BoxShape.circle,
-    );
+  (Widget w) =>
+      w is Container &&
+      w.decoration is BoxDecoration &&
+      (w.decoration! as BoxDecoration).shape == BoxShape.circle,
+);
 
 Color _backgroundOf(WidgetTester tester, Finder finder) =>
     (tester.widget<Container>(finder).decoration! as BoxDecoration).color!;
@@ -30,17 +30,18 @@ Color _dotOf(WidgetTester tester, Finder finder) =>
     (tester.widget<Container>(finder).decoration! as BoxDecoration).color!;
 
 Widget _host(Widget child) => MaterialApp(
-      theme: VetPlusTheme.light,
-      home: Scaffold(
-        body: Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[child]),
-        ),
-      ),
-    );
+  theme: VetPlusTheme.light,
+  home: Scaffold(
+    body: Center(
+      child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[child]),
+    ),
+  ),
+);
 
 void main() {
-  testWidgets('status conhecido: rótulo acentuado, fundo e dot do tema',
-      (WidgetTester tester) async {
+  testWidgets('status conhecido: rótulo acentuado, fundo e dot do tema', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(_host(const StatusChip(statusId: 'Disponivel')));
 
     // (a) rótulo de exibição acentuado.
@@ -57,8 +58,9 @@ void main() {
     expect(text.style?.fontWeight, FontWeight.w600);
   });
 
-  testWidgets('status com espaço no id exibe rótulo amigável',
-      (WidgetTester tester) async {
+  testWidgets('status com espaço no id exibe rótulo amigável', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(_host(const StatusChip(statusId: 'Fim da Vida')));
 
     expect(find.text('Fim da vida'), findsOneWidget);
@@ -67,8 +69,9 @@ void main() {
     expect(_dotOf(tester, _dot()), const Color(0xFF7A7A76));
   });
 
-  testWidgets('id desconhecido cai no visual neutro e exibe o id bruto',
-      (WidgetTester tester) async {
+  testWidgets('id desconhecido cai no visual neutro e exibe o id bruto', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(
       _host(const StatusChip(statusId: 'StatusInexistente')),
     );
@@ -87,8 +90,9 @@ void main() {
     expect(find.byKey(const Key('status-chip')), findsOneWidget);
   });
 
-  testWidgets('label explícito sobrepõe o rótulo derivado do id',
-      (WidgetTester tester) async {
+  testWidgets('label explícito sobrepõe o rótulo derivado do id', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(
       _host(const StatusChip(statusId: 'Disponivel', label: 'Ativo')),
     );

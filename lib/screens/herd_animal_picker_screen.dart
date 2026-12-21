@@ -31,9 +31,8 @@ class _HerdAnimalPickerScreenState extends State<HerdAnimalPickerScreen> {
     super.dispose();
   }
 
-  void _toggle(String id, bool selected) => setState(
-    () => selected ? _selected.add(id) : _selected.remove(id),
-  );
+  void _toggle(String id, bool selected) =>
+      setState(() => selected ? _selected.add(id) : _selected.remove(id));
 
   @override
   Widget build(BuildContext context) {

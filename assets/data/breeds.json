@@ -1,94 +1,370 @@
-[
-  {
-    "_id": "holandesa",
-    "name": "Holandesa",
-    "type": "Taurina",
-    "predominant_colors": ["Preta", "Branco", "Vermelho"],
-    "temperament": "Calmo",
-    "morphology": {
-      "withers_height": {"male": 153, "female": 145},
-      "body_length": 202,
-      "average_weight": {"male": 925.0, "female": 665.0},
-      "longevity": 59,
-      "size": "Grande"
+{
+  "schema": 1,
+  "version": 1,
+  "updated_at": "2026-12-21",
+  "breeds": [
+    {
+      "_id": "holandesa",
+      "name": "Holandesa",
+      "type": "Taurina",
+      "version": 1,
+      "predominant_colors": [
+        "Preta",
+        "Branco",
+        "Vermelho"
+      ],
+      "temperament": "Calmo",
+      "morphology": {
+        "withers_height": {
+          "male": 153,
+          "female": 145
+        },
+        "body_length": 202,
+        "average_weight": {
+          "male": 925.0,
+          "female": 665.0
+        },
+        "longevity": 59,
+        "size": "Grande"
+      },
+      "production": {
+        "annual_average": 9750,
+        "daily_peak": 48,
+        "fat": 3.7,
+        "protein": 3.2,
+        "lactations": 3.5,
+        "lactation_cycle_time": 305
+      },
+      "reproduction": {
+        "age_first_calving": 24,
+        "calving_interval": 395,
+        "conception_rate": 35.5,
+        "calving_ease_index": "Fácil"
+      },
+      "adaptation": {
+        "heat_resistance": "Baixa",
+        "parasite_resistance": "Baixa",
+        "stress_resistance": "Média",
+        "ideal_environment": "Temperado",
+        "thermal_sensitivity": "Alta"
+      },
+      "health": {
+        "mastitis_incidence": 23.8,
+        "hoof_problems_incidence": 17.5,
+        "ketosis_susceptibility": "Alta",
+        "average_scc": 198
+      },
+      "efficiency": {
+        "feed_conversion_ratio": 1.4,
+        "energy_efficiency": "Alta",
+        "maintenance_cost": "Alto"
+      }
     },
-    "production": {
-      "annual_average": 9750,
-      "daily_peak": 48,
-      "fat": 3.7,
-      "protein": 3.2,
-      "lactations": 3.5,
-      "lactation_cycle_time": 305
+    {
+      "_id": "jersey",
+      "name": "Jersey",
+      "type": "Taurina",
+      "version": 1,
+      "predominant_colors": [
+        "Pardo",
+        "Fulvo",
+        "Amarelo-claro",
+        "Cinzento"
+      ],
+      "temperament": "Calmo",
+      "morphology": {
+        "withers_height": {
+          "male": 129,
+          "female": 118
+        },
+        "body_length": 140,
+        "average_weight": {
+          "male": 600.0,
+          "female": 405.0
+        },
+        "longevity": 132,
+        "size": "Pequeno"
+      },
+      "production": {
+        "annual_average": 5500,
+        "daily_peak": 30,
+        "fat": 4.9,
+        "protein": 3.8,
+        "lactations": 5.8,
+        "lactation_cycle_time": 305
+      },
+      "reproduction": {
+        "age_first_calving": 24,
+        "calving_interval": 387,
+        "conception_rate": 46.0,
+        "calving_ease_index": "Fácil"
+      },
+      "adaptation": {
+        "heat_resistance": "Alta",
+        "parasite_resistance": "Média",
+        "stress_resistance": "Média",
+        "ideal_environment": "Subtropicais, tropicais e Temperados",
+        "thermal_sensitivity": "Baixa"
+      },
+      "health": {
+        "mastitis_incidence": 19.0,
+        "hoof_problems_incidence": 7.5,
+        "ketosis_susceptibility": "Média",
+        "average_scc": 200
+      },
+      "efficiency": {
+        "feed_conversion_ratio": 1.4,
+        "energy_efficiency": "Alta",
+        "maintenance_cost": "Baixo"
+      }
     },
-    "reproduction": {
-      "age_first_calving": 24,
-      "calving_interval": 395,
-      "conception_rate": 35.5,
-      "calving_ease_index": "Fácil"
+    {
+      "_id": "girolando",
+      "name": "Girolando",
+      "type": "Sintética",
+      "version": 1,
+      "predominant_colors": [
+        "Preta e branca",
+        "Vermelha e branca"
+      ],
+      "temperament": "Calmo",
+      "morphology": {
+        "size": "Grande"
+      },
+      "production": {
+        "lactation_cycle_time": 305
+      },
+      "reproduction": {},
+      "adaptation": {
+        "heat_resistance": "Média",
+        "parasite_resistance": "Média",
+        "ideal_environment": "Tropical",
+        "thermal_sensitivity": "Média"
+      },
+      "health": {},
+      "efficiency": {}
     },
-    "adaptation": {
-      "heat_resistance": "Baixa",
-      "parasite_resistance": "Baixa",
-      "stress_resistance": "Média",
-      "ideal_environment": "Temperado",
-      "thermal_sensitivity": "Alta"
+    {
+      "_id": "gir-leiteiro",
+      "name": "Gir Leiteiro",
+      "type": "Zebuína",
+      "version": 1,
+      "predominant_colors": [
+        "Vermelha",
+        "Amarela",
+        "Malhada de vermelho e branco"
+      ],
+      "temperament": "Calmo",
+      "morphology": {
+        "size": "Médio"
+      },
+      "production": {
+        "lactation_cycle_time": 305
+      },
+      "reproduction": {},
+      "adaptation": {
+        "heat_resistance": "Alta",
+        "parasite_resistance": "Alta",
+        "ideal_environment": "Tropical",
+        "thermal_sensitivity": "Baixa"
+      },
+      "health": {},
+      "efficiency": {}
     },
-    "health": {
-      "mastitis_incidence": 23.8,
-      "hoof_problems_incidence": 17.5,
-      "ketosis_susceptibility": "Alta",
-      "average_scc": 198
+    {
+      "_id": "pardo-suico",
+      "name": "Pardo-Suíço",
+      "type": "Taurina",
+      "version": 1,
+      "predominant_colors": [
+        "Pardo",
+        "Cinzento"
+      ],
+      "temperament": "Calmo",
+      "morphology": {
+        "size": "Grande"
+      },
+      "production": {
+        "lactation_cycle_time": 305
+      },
+      "reproduction": {},
+      "adaptation": {
+        "heat_resistance": "Média",
+        "parasite_resistance": "Baixa",
+        "ideal_environment": "Temperado",
+        "thermal_sensitivity": "Média"
+      },
+      "health": {},
+      "efficiency": {}
     },
-    "efficiency": {
-      "feed_conversion_ratio": 1.4,
-      "energy_efficiency": "Alta",
-      "maintenance_cost": "Alto"
+    {
+      "_id": "guzera",
+      "name": "Guzerá",
+      "type": "Zebuína",
+      "version": 1,
+      "predominant_colors": [
+        "Cinzento",
+        "Prateado"
+      ],
+      "temperament": "Calmo",
+      "morphology": {
+        "size": "Grande"
+      },
+      "production": {
+        "lactation_cycle_time": 305
+      },
+      "reproduction": {},
+      "adaptation": {
+        "heat_resistance": "Alta",
+        "parasite_resistance": "Alta",
+        "ideal_environment": "Tropical",
+        "thermal_sensitivity": "Baixa"
+      },
+      "health": {},
+      "efficiency": {}
+    },
+    {
+      "_id": "sindi",
+      "name": "Sindi",
+      "type": "Zebuína",
+      "version": 1,
+      "predominant_colors": [
+        "Vermelha",
+        "Vermelha-escura"
+      ],
+      "temperament": "Calmo",
+      "morphology": {
+        "size": "Pequeno"
+      },
+      "production": {
+        "lactation_cycle_time": 305
+      },
+      "reproduction": {},
+      "adaptation": {
+        "heat_resistance": "Alta",
+        "parasite_resistance": "Alta",
+        "ideal_environment": "Tropical",
+        "thermal_sensitivity": "Baixa"
+      },
+      "health": {},
+      "efficiency": {}
+    },
+    {
+      "_id": "ayrshire",
+      "name": "Ayrshire",
+      "type": "Taurina",
+      "version": 1,
+      "predominant_colors": [
+        "Vermelha e branca",
+        "Marrom e branca"
+      ],
+      "temperament": "Ativo",
+      "morphology": {
+        "size": "Médio"
+      },
+      "production": {
+        "lactation_cycle_time": 305
+      },
+      "reproduction": {},
+      "adaptation": {
+        "heat_resistance": "Média",
+        "parasite_resistance": "Média",
+        "ideal_environment": "Temperado",
+        "thermal_sensitivity": "Média"
+      },
+      "health": {},
+      "efficiency": {}
+    },
+    {
+      "_id": "normando",
+      "name": "Normando",
+      "type": "Taurina",
+      "version": 1,
+      "predominant_colors": [
+        "Malhada de vermelho e branco",
+        "Pardo e branco"
+      ],
+      "temperament": "Calmo",
+      "morphology": {
+        "size": "Grande"
+      },
+      "production": {
+        "lactation_cycle_time": 305
+      },
+      "reproduction": {},
+      "adaptation": {
+        "heat_resistance": "Média",
+        "parasite_resistance": "Baixa",
+        "ideal_environment": "Temperado",
+        "thermal_sensitivity": "Média"
+      },
+      "health": {},
+      "efficiency": {}
+    },
+    {
+      "_id": "simental",
+      "name": "Simental",
+      "type": "Taurina",
+      "version": 1,
+      "predominant_colors": [
+        "Vermelha e branca",
+        "Amarela e branca"
+      ],
+      "temperament": "Calmo",
+      "morphology": {
+        "size": "Grande"
+      },
+      "production": {
+        "lactation_cycle_time": 305
+      },
+      "reproduction": {},
+      "adaptation": {
+        "heat_resistance": "Média",
+        "parasite_resistance": "Baixa",
+        "ideal_environment": "Temperado",
+        "thermal_sensitivity": "Média"
+      },
+      "health": {},
+      "efficiency": {}
+    },
+    {
+      "_id": "montbeliarde",
+      "name": "Montbéliarde",
+      "type": "Taurina",
+      "version": 1,
+      "predominant_colors": [
+        "Vermelha e branca"
+      ],
+      "temperament": "Calmo",
+      "morphology": {
+        "size": "Grande"
+      },
+      "production": {
+        "lactation_cycle_time": 305
+      },
+      "reproduction": {},
+      "adaptation": {
+        "heat_resistance": "Baixa",
+        "parasite_resistance": "Baixa",
+        "ideal_environment": "Temperado",
+        "thermal_sensitivity": "Alta"
+      },
+      "health": {},
+      "efficiency": {}
+    },
+    {
+      "_id": "mestica",
+      "name": "Mestiça",
+      "type": "Mestiça",
+      "version": 1,
+      "predominant_colors": [],
+      "temperament": "Variável",
+      "morphology": {},
+      "production": {},
+      "reproduction": {},
+      "adaptation": {},
+      "health": {},
+      "efficiency": {}
     }
-  },
-  {
-    "_id": "jersey",
-    "name": "Jersey",
-    "type": "Taurina",
-    "predominant_colors": ["Pardo", "Fulvo", "Amarelo-claro", "Cinzento"],
-    "temperament": "Calmo",
-    "morphology": {
-      "withers_height": {"male": 129, "female": 118},
-      "body_length": 140,
-      "average_weight": {"male": 600.0, "female": 405.0},
-      "longevity": 132,
-      "size": "Pequeno"
-    },
-    "production": {
-      "annual_average": 5500,
-      "daily_peak": 30,
-      "fat": 4.9,
-      "protein": 3.8,
-      "lactations": 5.8,
-      "lactation_cycle_time": 305
-    },
-    "reproduction": {
-      "age_first_calving": 24,
-      "calving_interval": 387,
-      "conception_rate": 46.0,
-      "calving_ease_index": "Fácil"
-    },
-    "adaptation": {
-      "heat_resistance": "Alta",
-      "parasite_resistance": "Média",
-      "stress_resistance": "Média",
-      "ideal_environment": "Subtropicais, tropicais e Temperados",
-      "thermal_sensitivity": "Baixa"
-    },
-    "health": {
-      "mastitis_incidence": 19.0,
-      "hoof_problems_incidence": 7.5,
-      "ketosis_susceptibility": "Média",
-      "average_scc": 200
-    },
-    "efficiency": {
-      "feed_conversion_ratio": 1.4,
-      "energy_efficiency": "Alta",
-      "maintenance_cost": "Baixo"
-    }
-  }
-]
+  ]
+}

@@ -88,9 +88,7 @@ void main() {
 
     // O controlador nasce no setUp, fora do relógio simulado do teste.
     Future<void> choose(WidgetTester tester, ThemeMode mode) async {
-      await tester.runAsync(
-        () => harness.dependencies.appearance.choose(mode),
-      );
+      await tester.runAsync(() => harness.dependencies.appearance.choose(mode));
       await tester.pumpAndSettle();
     }
 

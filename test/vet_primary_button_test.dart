@@ -34,8 +34,7 @@ void main() {
     final effectiveStyle = DefaultTextStyle.of(
       tester.element(find.text('TESTE')),
     ).style;
-    final resolvedColor =
-        text.style?.color ?? effectiveStyle.color;
+    final resolvedColor = text.style?.color ?? effectiveStyle.color;
     expect(resolvedColor, const Color(0xFF0F3022));
 
     // (e) Alvo de toque >= 48 px lógicos.
@@ -46,13 +45,17 @@ void main() {
       MaterialApp(
         theme: VetPlusTheme.light,
         home: const Scaffold(
-          body: Center(child: VetPrimaryButton(label: 'TESTE', onPressed: null)),
+          body: Center(
+            child: VetPrimaryButton(label: 'TESTE', onPressed: null),
+          ),
         ),
       ),
     );
 
     expect(
-      tester.widget<VetPrimaryButton>(find.byKey(const Key('vet-primary-button'))).onPressed,
+      tester
+          .widget<VetPrimaryButton>(find.byKey(const Key('vet-primary-button')))
+          .onPressed,
       isNull,
     );
     await tester.tap(find.byKey(const Key('vet-primary-button')));

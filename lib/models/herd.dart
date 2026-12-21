@@ -157,7 +157,9 @@ class SeenNumbers {
   );
 
   SeenNumbers withStamps(Iterable<FieldStamp> stamps) {
-    final extra = {for (final key in _extra.keys) key: {..._extra[key]!}};
+    final extra = {
+      for (final key in _extra.keys) key: {..._extra[key]!},
+    };
     for (final stamp in stamps) {
       extra.putIfAbsent(stamp.replica, () => {}).add(stamp.number);
     }

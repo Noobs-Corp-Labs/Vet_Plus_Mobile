@@ -142,7 +142,10 @@ void main() {
       expect(find.text('Baixando a versão 1.2.0: 42%'), findsOneWidget);
 
       await finishDownload(tester);
-      expect(textIn('update-closing', 'vai fechar para atualizar'), findsOneWidget);
+      expect(
+        textIn('update-closing', 'vai fechar para atualizar'),
+        findsOneWidget,
+      );
       expect(update.installer.installed, isEmpty);
 
       await tester.pump(const Duration(seconds: 3));
@@ -205,7 +208,10 @@ void main() {
       await pumpList(tester);
       await check(tester);
       await tester.tapKey('update-accept');
-      expect(textIn('update-permission', 'Permitir desta fonte'), findsOneWidget);
+      expect(
+        textIn('update-permission', 'Permitir desta fonte'),
+        findsOneWidget,
+      );
 
       await tester.tapKey('update-permission-open');
       expect(update.installer.permissionRequests, 1);
@@ -230,7 +236,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(key('update-closing'), findsNothing);
-      expect(textIn('update-error', 'continua na versão 1.1.1'), findsOneWidget);
+      expect(
+        textIn('update-error', 'continua na versão 1.1.1'),
+        findsOneWidget,
+      );
 
       await tester.tap(key('update-retry'));
       await tester.pump();

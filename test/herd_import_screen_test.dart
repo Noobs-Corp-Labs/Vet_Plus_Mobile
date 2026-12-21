@@ -44,10 +44,7 @@ void main() {
         harness.auth.fakeFarms.farms.add(boaVista);
     await openFile(tester);
     expect(find.text('Fazenda Boa Vista'), findsOneWidget);
-    expect(
-      textIn('import-farm-target', 'será acrescentada'),
-      findsOneWidget,
-    );
+    expect(textIn('import-farm-target', 'será acrescentada'), findsOneWidget);
     expect(textIn('import-count-new', '1'), findsOneWidget);
     expect(harness.repository.imported, isNull);
 
@@ -92,10 +89,7 @@ void main() {
     harness.repository.snapshot = a.snapshot;
     harness.codec.herd = b.snapshot;
     await openFile(tester);
-    expect(
-      textIn('import-farm-target', 'será atualizada'),
-      findsOneWidget,
-    );
+    expect(textIn('import-farm-target', 'será atualizada'), findsOneWidget);
     expect(textIn('import-count-conflicts', '1'), findsOneWidget);
     expect(find.text('1 conflito · 1 campo atualizado'), findsOneWidget);
 
@@ -121,9 +115,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester.tapKey('import-confirm');
-    expect(harness.repository.choices, {
-      ('estrela', AnimalField.status): true,
-    });
+    expect(harness.repository.choices, {('estrela', AnimalField.status): true});
   });
 
   testWidgets('sem novidades', (tester) async {
@@ -135,9 +127,7 @@ void main() {
     expect(find.byKey(const Key('import-finish')), findsOneWidget);
   });
 
-  testWidgets('avisos: parcial, data e brinco', (
-    tester,
-  ) async {
+  testWidgets('avisos: parcial, data e brinco', (tester) async {
     b
       ..create('lua', day(2), earTag: 'BR-1')
       ..create('sol', day(30), earTag: 'br-1');
@@ -169,9 +159,8 @@ void main() {
         child: Builder(
           builder: (context) => TextButton(
             key: const Key('abrir'),
-            onPressed: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute<void>(builder: (_) => screen('r.vtp'))),
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: (_) => screen('r.vtp'))),
             child: const Text('abrir'),
           ),
         ),

@@ -24,10 +24,7 @@ class VetFormStageIndicator extends StatelessWidget {
 
     return Align(
       alignment: AlignmentDirectional.centerStart,
-      child: Text(
-        'Etapa $current de $total',
-        style: theme.textTheme.bodySmall,
-      ),
+      child: Text('Etapa $current de $total', style: theme.textTheme.bodySmall),
     );
   }
 }

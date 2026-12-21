@@ -31,8 +31,7 @@ abstract final class FormValidators {
   }
 
   /// Senha do arquivo do rebanho: só o tamanho é exigido (FR-004 da spec 009).
-  static String? validateFilePassword(String? value) =>
-      (value ?? '').length < 8
+  static String? validateFilePassword(String? value) => (value ?? '').length < 8
       ? 'A senha deve ter pelo menos 8 caracteres.'
       : null;
 

@@ -232,8 +232,7 @@ class _FakeRepositories
   }
 
   @override
-  Future<Map<String, List<Authorship>>> authorshipsByAnimal() async =>
-      const {};
+  Future<Map<String, List<Authorship>>> authorshipsByAnimal() async => const {};
 
   @override
   Future<Event> createEvent(EventCreate event) async =>
@@ -308,7 +307,6 @@ class _FakeLocalProfileRepository implements LocalProfileRepository {
     ),
   ];
 }
-
 
 AnimalProvider _provider(
   _FakeRepositories repositories, [
@@ -534,10 +532,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final repositories = _FakeRepositories()
-      ..animals = [
-        _named('animal-1', 'zebra'),
-        _named('animal-2', 'Abelha'),
-      ];
+      ..animals = [_named('animal-1', 'zebra'), _named('animal-2', 'Abelha')];
     await pumpList(tester, repositories);
 
     final names = tester
@@ -551,10 +546,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final repositories = _FakeRepositories()
-      ..animals = [
-        _named('animal-1', 'Cafuçu'),
-        _named('animal-2', 'Mimosa'),
-      ];
+      ..animals = [_named('animal-1', 'Cafuçu'), _named('animal-2', 'Mimosa')];
     await pumpList(tester, repositories);
 
     // Sem acento acha o nome acentuado (FR-002).
@@ -1049,26 +1041,25 @@ void main() {
     expect(provider.animals, isEmpty);
   });
 
-  testWidgets(
-    'create form resets search and status filters after saving',
-    (WidgetTester tester) async {
-      final repositories = _FakeRepositories()
-        ..animals = [_named('animal-1', 'Mimosa', earTag: 'BR123')];
-      final provider = _provider(repositories)
-        ..filters = const AnimalFilters(statuses: {'Lactante'})
-        ..query = 'zzz';
-      await pumpListWithCreate(tester, repositories, provider);
+  testWidgets('create form resets search and status filters after saving', (
+    WidgetTester tester,
+  ) async {
+    final repositories = _FakeRepositories()
+      ..animals = [_named('animal-1', 'Mimosa', earTag: 'BR123')];
+    final provider = _provider(repositories)
+      ..filters = const AnimalFilters(statuses: {'Lactante'})
+      ..query = 'zzz';
+    await pumpListWithCreate(tester, repositories, provider);
 
-      await fillValidForm(tester, repositories, earTag: 'br999');
+    await fillValidForm(tester, repositories, earTag: 'br999');
 
-      expect(provider.query, '');
-      expect(provider.filters.count, 0);
-      expect(
-        provider.visibleAnimals.map((animal) => animal.name),
-        contains('Mimosa'),
-      );
-    },
-  );
+    expect(provider.query, '');
+    expect(provider.filters.count, 0);
+    expect(
+      provider.visibleAnimals.map((animal) => animal.name),
+      contains('Mimosa'),
+    );
+  });
 
   testWidgets('"Novo animal" não cobre o último card nem a ação do vazio', (
     tester,
@@ -1184,9 +1175,7 @@ void main() {
       expect(find.text('Mimosa II'), findsOneWidget);
     });
 
-    testWidgets('sem mudança sai direto; com mudança pergunta', (
-      tester,
-    ) async {
+    testWidgets('sem mudança sai direto; com mudança pergunta', (tester) async {
       await openEdit(tester, _FakeRepositories());
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();

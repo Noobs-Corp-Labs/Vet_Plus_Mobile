@@ -3,7 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/vet_secondary_button.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
 
-Widget _wrap(Widget child) => MaterialApp(theme: VetPlusTheme.light, home: Scaffold(body: Center(child: child)));
+Widget _wrap(Widget child) => MaterialApp(
+  theme: VetPlusTheme.light,
+  home: Scaffold(body: Center(child: child)),
+);
 
 ButtonStyle _styleOf(WidgetTester tester, Finder finder) =>
     tester.widget<OutlinedButton>(finder).style!;

@@ -66,8 +66,7 @@ class _DiscardGuardState extends State<DiscardGuard> {
         return;
       }
       final navigator = Navigator.of(context);
-      if (widget.isDirty() &&
-          !await DiscardGuard._confirmDiscard(context)) {
+      if (widget.isDirty() && !await DiscardGuard._confirmDiscard(context)) {
         return;
       }
       if (navigator.mounted && navigator.canPop()) {
