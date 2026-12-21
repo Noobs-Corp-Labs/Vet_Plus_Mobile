@@ -11,6 +11,7 @@ import '../models/animal.dart';
 import '../models/event.dart';
 import '../providers/event_provider.dart';
 import '../theme/vet_plus_theme.dart';
+import '../utils/date_text.dart';
 import '../utils/event_types.dart';
 
 /// Abre a folha de registro de evento (mock 11).
@@ -113,7 +114,7 @@ class _EventRegisterSheetState extends State<EventRegisterSheet> {
         animalId: widget.animal.id,
         type: type,
         description: _descriptionController.text.trim(),
-        eventDate: _eventDate,
+        eventDate: noonOf(_eventDate),
         createdAt: DateTime.now(),
       ),
     );
@@ -203,7 +204,7 @@ class _EventRegisterSheetState extends State<EventRegisterSheet> {
                       fieldKey: const Key('event-date'),
                       label: 'Data do evento',
                       initialDate: _eventDate,
-                      firstDate: DateTime(now.year - 30, now.month, now.day),
+                      firstDate: firstCalendarDate,
                       // Agendamento: eventos futuros são permitidos (FR-007).
                       lastDate: DateTime(now.year + 5, now.month, now.day),
                       onDateSelected: (date) {
