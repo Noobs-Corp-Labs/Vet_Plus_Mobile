@@ -3,10 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/status_chip.dart';
 import 'package:vet_plus/components/animal_summary_card.dart';
 import 'package:vet_plus/models/animal.dart';
+import 'package:vet_plus/models/animal_filters.dart';
 import 'package:vet_plus/models/auth_state.dart';
 import 'package:vet_plus/models/breed.dart';
 import 'package:vet_plus/models/event.dart';
 import 'package:vet_plus/models/farm.dart';
+import 'package:vet_plus/models/herd.dart';
 import 'package:vet_plus/models/user.dart';
 import 'package:vet_plus/providers/animal_provider.dart';
 import 'package:vet_plus/providers/animal_status_provider.dart';
@@ -25,7 +27,21 @@ import 'package:vet_plus/services/password_hasher.dart';
 import 'package:vet_plus/services/session_storage.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
 
+import 'support/app_pump.dart';
 import 'support/appearance_fakes.dart';
+import 'support/herd_samples.dart';
+
+const _farm = Farm(
+  id: 'farm-test',
+  name: 'Fazenda Boa Vista',
+  ownerProfileId: 'profile-test',
+);
+
+const _aurora = Farm(
+  id: 'farm-aurora',
+  name: 'Sítio Aurora',
+  ownerProfileId: 'profile-test',
+);
 
 const _breedId = '507f1f77bcf86cd799439011';
 
@@ -54,6 +70,7 @@ Animal _detailAnimal({
   String description = '',
 }) => Animal(
   id: 'animal-detail',
+  farmId: _farm.id,
   earTag: earTag,
   breed: _breed(),
   name: 'Mimosa',
@@ -78,6 +95,7 @@ Breed _breed() => Breed(
 
 Animal _animal(String id) => Animal(
   id: id,
+  farmId: _farm.id,
   earTag: 'BR123',
   breed: _breed(),
   name: 'Mimosa',
@@ -92,14 +110,18 @@ Animal _named(
   String name, {
   String? earTag,
   String status = 'Disponivel',
+  String farmId = 'farm-test',
+  List<Authorship> authorships = const [],
 }) => Animal(
   id: id,
+  farmId: farmId,
   earTag: earTag,
   breed: _breed(),
   name: name,
   description: 'Animal de teste',
   birthDate: DateTime(2023, 2, 3),
   status: status,
+  authorships: authorships,
 );
 
 class _FakeRepositories
@@ -144,7 +166,10 @@ class _FakeRepositories
       animals.firstWhere((animal) => animal.id == identifier);
 
   @override
-  Future<Animal> createAnimal(AnimalCreate animal) async {
+  Future<Animal> createAnimal(
+    AnimalCreate animal, {
+    required String farmId,
+  }) async {
     final error = createFailure;
     if (error != null) {
       throw error;
@@ -152,6 +177,7 @@ class _FakeRepositories
     submittedAnimal = animal;
     final created = Animal(
       id: 'animal-created',
+      farmId: farmId,
       earTag: animal.earTag,
       breed: breeds.singleWhere((breed) => breed.id == animal.breedId),
       name: animal.name,
@@ -175,6 +201,7 @@ class _FakeRepositories
     submittedAnimal = animal;
     final updated = Animal(
       id: id,
+      farmId: _farm.id,
       earTag: animal.earTag,
       breed: breeds.singleWhere((breed) => breed.id == animal.breedId),
       name: animal.name,
@@ -205,6 +232,10 @@ class _FakeRepositories
   }
 
   @override
+  Future<Map<String, List<Authorship>>> authorshipsByAnimal() async =>
+      const {};
+
+  @override
   Future<Event> createEvent(EventCreate event) async =>
       throw StateError('Event creation is outside this test.');
 }
@@ -225,19 +256,19 @@ class _FakeFarmRepository implements FarmRepository {
   }
 
   @override
-  Future<Farm> createFarm(FarmCreate farm, String ownerProfileId) async {
+  Future<Farm> createFarm(FarmCreate farm, Author owner) async {
     final created = Farm(
       id: 'farm-test',
       name: farm.name,
       description: farm.description,
-      ownerProfileId: ownerProfileId,
+      ownerProfileId: owner.id,
     );
     _farm = created;
     return created;
   }
 
   @override
-  Future<Farm?> getFarmForProfile(String ownerProfileId) async => _farm;
+  Future<List<Farm>> listFarms(String ownerProfileId) async => [?_farm];
 }
 
 /// Sessão em memória (a interface existe justamente para isto).
@@ -279,8 +310,16 @@ class _FakeLocalProfileRepository implements LocalProfileRepository {
 }
 
 
-AnimalProvider _provider(_FakeRepositories repositories) =>
-    AnimalProvider(animals: repositories, breeds: repositories);
+AnimalProvider _provider(
+  _FakeRepositories repositories, [
+  List<Farm> farms = const [_farm],
+]) => AnimalProvider(
+  animals: repositories,
+  breeds: repositories,
+  events: repositories,
+  farms: farms,
+  owner: ana,
+);
 
 AppDependencies _dependencies(_FakeRepositories repositories) {
   final farms = _FakeFarmRepository()..seed('Fazenda Boa Vista');
@@ -319,8 +358,9 @@ void main() {
   /// componentes da fundação (004) quebram no `null check` dos tokens.
   Future<void> pumpList(
     WidgetTester tester,
-    _FakeRepositories repositories,
-  ) async {
+    _FakeRepositories repositories, [
+    List<Farm> farms = const [_farm],
+  ]) async {
     await tester.binding.setSurfaceSize(const Size(800, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final dependencies = _dependencies(repositories);
@@ -331,7 +371,7 @@ void main() {
       MaterialApp(
         theme: VetPlusTheme.light,
         home: AnimalListScreen(
-          provider: _provider(repositories),
+          provider: _provider(repositories, farms),
           dependencies: dependencies,
         ),
       ),
@@ -389,6 +429,31 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('fab-new-animal')));
+    await tester.pumpAndSettle();
+  }
+
+  /// Monta o detalhe (mock 09) com o tema real e semear o calendário pt-BR
+  /// que o `VetSecondaryButton`/`StatusChip` não precisam, mas a navegação
+  /// para os eventos e o `ListView` sim.
+  Future<void> pumpDetail(
+    WidgetTester tester,
+    _FakeRepositories repositories,
+    Animal animal, [
+    List<Farm> farms = const [_farm],
+  ]) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('pt', 'BR'),
+        supportedLocales: const [Locale('pt', 'BR')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        theme: VetPlusTheme.light,
+        home: AnimalDetailScreen(
+          animal: animal,
+          provider: _provider(repositories, farms),
+          dependencies: _dependencies(repositories),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -507,46 +572,200 @@ void main() {
     expect(find.byType(AnimalSummaryCard), findsNothing);
   });
 
-  testWidgets('animal list filters by status chip and back to todos', (
+  testWidgets('o painel filtra ao aplicar, e cada etiqueta retira o seu', (
     WidgetTester tester,
   ) async {
     final repositories = _FakeRepositories()
       ..animals = [
         _named('animal-1', 'Abelha', status: 'Lactante'),
-        _named('animal-2', 'Mimosa', status: 'Disponivel'),
+        _named('animal-2', 'Mimosa'),
         _named('animal-3', 'Zuleica', status: 'Fim da Vida'),
         _named('animal-4', 'Pintada', status: 'Gravida'),
       ];
     await pumpList(tester, repositories);
-
     expect(find.text('4 animais'), findsOneWidget);
+    expect(find.byTooltip('Filtros'), findsOneWidget);
 
-    // Os chips filtram pelo valor gravado, não pelo rótulo exibido.
-    for (final (chip, name) in [
-      ('gravida', 'Pintada'),
-      ('fim-da-vida', 'Zuleica'),
-    ]) {
-      final finder = find.byKey(Key('chip-status-$chip'));
-      await tester.ensureVisible(finder);
-      await tester.tap(finder);
-      await tester.pumpAndSettle();
-      expect(find.text(name), findsOneWidget);
-      expect(find.text('1 de 4 animais'), findsOneWidget);
-    }
-    await tester.ensureVisible(find.byKey(const Key('chip-status-lactante')));
+    await tester.tapKey('list-filters-toggle');
+    // Com uma fazenda e uma pessoa, não há o que escolher.
+    expect(find.text('Fazendas'), findsNothing);
+    expect(find.text('Registros de'), findsNothing);
+    expect(find.text('VER 4 ANIMAIS'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('chip-status-lactante')));
-    await tester.pumpAndSettle();
-    expect(find.text('Abelha'), findsOneWidget);
-    expect(find.text('Mimosa'), findsNothing);
-    expect(find.text('1 de 4 animais'), findsOneWidget);
+    // Filtram pelo valor gravado, não pelo rótulo exibido.
+    await tester.tapKey('filter-status-gravida');
+    expect(find.text('VER 1 ANIMAL'), findsOneWidget);
+    await tester.tapKey('filter-status-fim-da-vida');
+    expect(find.text('VER 2 ANIMAIS'), findsOneWidget);
+    expect(find.text('4 animais'), findsOneWidget, reason: 'ainda sem aplicar');
 
-    // "Todos" é literal: inclui "Fim da vida" (FR-003).
-    await tester.ensureVisible(find.byKey(const Key('chip-status-todos')));
-    await tester.tap(find.byKey(const Key('chip-status-todos')));
-    await tester.pumpAndSettle();
-    expect(find.text('4 animais'), findsOneWidget);
+    await tester.tapKey('filter-apply');
+    expect(find.text('2 de 4 animais'), findsOneWidget);
+    expect(find.text('Abelha'), findsNothing);
     expect(find.text('Zuleica'), findsOneWidget);
+    expect(find.byTooltip('Filtros (2 ativos)'), findsOneWidget);
+
+    await tester.tapKey('active-filter-status-gravida');
+    expect(find.text('1 de 4 animais'), findsOneWidget);
+    expect(find.text('Pintada'), findsNothing);
+    await tester.tapKey('active-filters-clear');
+    expect(find.text('4 animais'), findsOneWidget);
+  });
+
+  testWidgets('fechar o painel sem aplicar mantém os filtros', (tester) async {
+    await pumpList(tester, _FakeRepositories());
+    await tester.tapKey('list-filters-toggle');
+    await tester.tapKey('filter-status-gravida');
+    expect(find.text('NENHUM ANIMAL'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('filter-sheet')), findsNothing);
+    expect(find.text('1 animal'), findsOneWidget);
+
+    await tester.tapKey('list-filters-toggle');
+    await tester.tapKey('filter-status-gravida');
+    await tester.tapKey('filter-clear');
+    expect(find.text('VER 1 ANIMAL'), findsOneWidget);
+  });
+
+  group('várias fazendas', () {
+    _FakeRepositories twoFarms() => _FakeRepositories()
+      ..animals = [
+        _named('a', 'Mimosa'),
+        _named(
+          'b',
+          'Abelha',
+          farmId: _aurora.id,
+          authorships: const [Authorship(bia)],
+        ),
+        _named(
+          'c',
+          'Bela',
+          farmId: _aurora.id,
+          authorships: const [Authorship(ana)],
+        ),
+      ];
+    const farms = [_farm, _aurora];
+
+    testWidgets('a lista separa por fazenda e recolhe cada uma', (
+      tester,
+    ) async {
+      await pumpList(tester, twoFarms(), farms);
+      expect(find.text('Todas as fazendas'), findsOneWidget);
+      expect(find.text('3 animais'), findsOneWidget);
+      expect(textIn('farm-group-farm-test', '1 animal'), findsOneWidget);
+      expect(textIn('farm-group-farm-aurora', '2 animais'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Mimosa')).dy,
+        lessThan(tester.getTopLeft(find.text('Abelha')).dy),
+        reason: 'as fazendas vêm em ordem, e não os animais misturados',
+      );
+
+      await tester.tapKey('farm-group-farm-aurora');
+      expect(find.text('Abelha'), findsNothing);
+      expect(find.text('Mimosa'), findsOneWidget);
+      expect(textIn('farm-group-farm-aurora', '2 animais'), findsOneWidget);
+      await tester.tapKey('farm-group-farm-aurora');
+      expect(find.text('Abelha'), findsOneWidget);
+    });
+
+    testWidgets('com uma fazenda, a lista continua sem separação', (
+      tester,
+    ) async {
+      await pumpList(tester, _FakeRepositories());
+      expect(find.byKey(const Key('farm-group-farm-test')), findsNothing);
+      expect(find.text('Fazenda Boa Vista'), findsOneWidget);
+    });
+
+    testWidgets('filtra por fazenda e por pessoa', (tester) async {
+      await pumpList(tester, twoFarms(), farms);
+      await tester.tapKey('list-filters-toggle');
+      await tester.tapKey('filter-farm-farm-aurora');
+      expect(find.text('VER 2 ANIMAIS'), findsOneWidget);
+      expect(find.text('Ana (você)'), findsOneWidget);
+      await tester.tapKey('filter-person-bia');
+      await tester.tapKey('filter-apply');
+      expect(find.text('Sítio Aurora'), findsWidgets);
+      expect(find.text('Todas as fazendas'), findsNothing);
+      expect(find.byKey(const Key('farm-group-farm-test')), findsNothing);
+      expect(find.text('Abelha'), findsOneWidget);
+      expect(find.text('Bela'), findsNothing);
+
+      await tester.tapKey('active-filter-farm-farm-aurora');
+      expect(find.text('Todas as fazendas'), findsOneWidget);
+      expect(find.byKey(const Key('active-filter-person-bia')), findsOneWidget);
+    });
+
+    testWidgets('fazenda sem animais aparece dizendo isso', (tester) async {
+      await pumpList(tester, _FakeRepositories(), farms);
+      expect(
+        textIn('farm-group-farm-aurora', 'Nenhum animal nesta fazenda'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('o cadastro exige escolher a fazenda', (tester) async {
+      final repositories = twoFarms();
+      final provider = _provider(repositories, farms);
+      await pumpCreate(tester, repositories, provider);
+      await tester.tapKey('animal-submit');
+      expect(find.text('Escolha a fazenda.'), findsOneWidget);
+      expect(repositories.submittedAnimal, isNull);
+
+      await tester.tapKey('animal-farm');
+      await tester.tap(find.text('Sítio Aurora').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('animal-name')), 'Nova');
+      await tester.tapKey('vet-date-field-calendar');
+      await tester.tap(find.text('15'));
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      final breed = find.byType(DropdownButtonFormField<String>).at(1);
+      await tester.ensureVisible(breed);
+      await tester.tap(breed);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Holandesa').last);
+      await tester.pumpAndSettle();
+      await tester.tapKey('animal-submit');
+      expect(repositories.animals.last.farmId, _aurora.id);
+    });
+
+    testWidgets('o detalhe diz a fazenda', (tester) async {
+      await pumpDetail(
+        tester,
+        _FakeRepositories(),
+        _named('a', 'Mimosa', farmId: _aurora.id),
+        farms,
+      );
+      expect(textIn('detail-farm', 'Sítio Aurora'), findsOneWidget);
+    });
+  });
+
+  testWidgets('o detalhe tem duas colunas iguais e separa o calendário', (
+    tester,
+  ) async {
+    await pumpDetail(
+      tester,
+      _FakeRepositories(),
+      _named('a', 'Mimosa', earTag: 'BR1'),
+    );
+    expect(find.byKey(const Key('detail-farm')), findsNothing);
+    final earTag = tester.getTopLeft(find.text('Código de orelha'));
+    final breed = tester.getTopLeft(find.text('Raça'));
+    final birth = tester.getTopLeft(find.text('Nascimento'));
+    expect(breed.dy, earTag.dy);
+    expect(birth.dx, earTag.dx);
+    expect(birth.dy, greaterThan(earTag.dy));
+    final data = tester.getRect(find.byKey(const Key('detail-data')));
+    expect(breed.dx, closeTo(data.center.dx, 16));
+    final divider = tester.getRect(
+      find.byKey(const Key('detail-calendar-divider')),
+    );
+    expect(divider.top, greaterThanOrEqualTo(data.bottom));
+    expect(
+      tester.getTopLeft(find.text('Calendário')).dy,
+      greaterThan(divider.bottom),
+    );
   });
 
   testWidgets('animal list distinguishes empty and error states', (
@@ -635,30 +854,6 @@ void main() {
     expect(find.textContaining('Mimosa'), findsOneWidget);
     expect(repositories.requestedEventAnimalId, 'animal-1');
   });
-
-  /// Monta o detalhe (mock 09) com o tema real e semear o calendário pt-BR
-  /// que o `VetSecondaryButton`/`StatusChip` não precisam, mas a navegação
-  /// para os eventos e o `ListView` sim.
-  Future<void> pumpDetail(
-    WidgetTester tester,
-    _FakeRepositories repositories,
-    Animal animal,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('pt', 'BR'),
-        supportedLocales: const [Locale('pt', 'BR')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: VetPlusTheme.light,
-        home: AnimalDetailScreen(
-          animal: animal,
-          provider: _provider(repositories),
-          dependencies: _dependencies(repositories),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-  }
 
   testWidgets('animal detail computes the age from the birth date', (
     WidgetTester tester,
@@ -850,41 +1045,20 @@ void main() {
       final repositories = _FakeRepositories()
         ..animals = [_named('animal-1', 'Mimosa', earTag: 'BR123')];
       final provider = _provider(repositories)
-        ..statusFilter = 'Lactante'
+        ..filters = const AnimalFilters(statuses: {'Lactante'})
         ..query = 'zzz';
       await pumpListWithCreate(tester, repositories, provider);
 
       await fillValidForm(tester, repositories, earTag: 'br999');
 
       expect(provider.query, '');
-      expect(provider.statusFilter, isNull);
+      expect(provider.filters.count, 0);
       expect(
         provider.visibleAnimals.map((animal) => animal.name),
         contains('Mimosa'),
       );
     },
   );
-
-  testWidgets('a lista avisa que está filtrada, mesmo sem os chips', (
-    tester,
-  ) async {
-    final repositories = _FakeRepositories()
-      ..animals = [
-        _named('a1', 'Mimosa', status: 'Gravida'),
-        _named('a2', 'Abelha'),
-      ];
-    await pumpList(tester, repositories);
-    expect(find.byTooltip('Filtros'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('chip-status-gravida')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('list-filters-toggle')));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('chip-status-gravida')), findsNothing);
-    expect(find.text('1 de 2 animais'), findsOneWidget);
-    expect(find.byTooltip('Filtros (1 ativo)'), findsOneWidget);
-  });
 
   testWidgets('"Novo animal" não cobre o último card nem a ação do vazio', (
     tester,
@@ -1041,6 +1215,7 @@ void main() {
         ..animals = [
           Animal(
             id: 'a1',
+            farmId: _farm.id,
             breed: _breed(),
             name: 'Antiga',
             description: '',

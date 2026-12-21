@@ -8,6 +8,7 @@
 
 import '../models/auth_state.dart';
 import '../models/farm.dart';
+import '../models/herd.dart';
 import '../models/user.dart';
 import '../repositories/farm_repository.dart';
 import '../repositories/local_profile_repository.dart';
@@ -92,7 +93,7 @@ class AuthService {
 
   /// Lê o estado do aparelho na inicialização do aplicativo.
   ///
-  /// Resolve o perfil local, a fazenda do perfil e a sessão persistida,
+  /// Resolve o perfil local, as fazendas do perfil e a sessão persistida,
   /// devolvendo o `AuthSnapshot` correspondente:
   ///
   /// - sem perfis → [SessionStatus.semUsuario];
@@ -116,7 +117,7 @@ class AuthService {
     final profile = profiles.first;
     _currentProfile = profile;
 
-    final farm = await _farms.getFarmForProfile(profile.id);
+    final farms = await _farms.listFarms(profile.id);
     final sessionState = await _session.read();
 
     if (!profile.hasPassword) {
@@ -128,7 +129,7 @@ class AuthService {
       );
     }
 
-    if (farm == null) {
+    if (farms.isEmpty) {
       return AuthSnapshot(
         status: SessionStatus.etapa2Pendente,
         profileName: profile.name,
@@ -140,8 +141,7 @@ class AuthService {
     return AuthSnapshot(
       status: isActive ? SessionStatus.autenticado : SessionStatus.bloqueado,
       profileName: profile.name,
-      farmName: farm.name,
-      farmDescription: farm.description,
+      farms: farms,
       needsPasswordMigration: false,
     );
   }
@@ -193,11 +193,11 @@ class AuthService {
   /// [registerStage1].
   UserResponse? get currentProfile => _currentProfile;
 
-  /// Conclui a etapa 2 do cadastro: cria a fazenda de [profileId] e inicia a
+  /// Cadastra uma fazenda de [owner] e, na etapa 2 do cadastro, inicia a
   /// sessão.
-  Future<void> completeFarm(FarmCreate farm, String profileId) async {
-    await _farms.createFarm(farm, profileId);
-    await _session.setActive(profileId);
+  Future<void> completeFarm(FarmCreate farm, Author owner) async {
+    await _farms.createFarm(farm, owner);
+    await _session.setActive(owner.id);
   }
 
   /// Inicia a sessão de quem acabou de importar um rebanho, sem passar pelo
@@ -229,14 +229,14 @@ class AuthService {
   /// [farmName] (ou reusando a fazenda existente do perfil), gravando os
   /// hashes de senha e de recuperação e vinculando animais/eventos órfãos.
   Future<void> completeMigration({
-    required String profileId,
+    required Author owner,
     required String farmName,
     required HashedSecret password,
     required HashedSecret recovery,
   }) async {
-    final existing = await _farms.getFarmForProfile(profileId);
+    final existing = (await _farms.listFarms(owner.id)).firstOrNull;
     final farmId = existing?.id ??
-        (await _farms.createFarm(FarmCreate(name: farmName), profileId)).id;
+        (await _farms.createFarm(FarmCreate(name: farmName), owner)).id;
 
     final linkRecords = _linkRecords;
     final saveCredentials = _saveCredentials;
@@ -251,7 +251,7 @@ class AuthService {
     // fechar antes, a próxima abertura refaz a migração, que reusa a fazenda
     // e só vincula o que ainda falta.
     await linkRecords(farmId);
-    await saveCredentials(profileId, password, recovery);
+    await saveCredentials(owner.id, password, recovery);
   }
 
   /// Vincula animais e eventos ainda sem fazenda à fazenda [farmId].

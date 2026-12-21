@@ -5,6 +5,7 @@ import 'package:vet_plus/components/vet_date_field.dart';
 import 'package:vet_plus/components/vet_password_field.dart';
 import 'package:vet_plus/components/vet_primary_button.dart';
 import 'package:vet_plus/components/vet_secondary_button.dart';
+import 'package:vet_plus/models/farm.dart';
 import 'package:vet_plus/models/herd.dart';
 import 'package:vet_plus/providers/herd_export_provider.dart';
 import 'package:vet_plus/routes/app_navigation.dart';
@@ -13,14 +14,19 @@ import 'package:vet_plus/services/herd_services.dart';
 import 'package:vet_plus/utils/count_text.dart';
 import 'package:vet_plus/utils/form_validators.dart';
 
-/// Exporta o rebanho, inteiro ou em parte, para um arquivo com senha.
+/// Exporta o rebanho de [farm], inteiro ou em parte, para um arquivo com senha.
 ///
 /// Contrato: `specs/009-herd-backup-sharing/contracts/ui-keys.md`. Fecha com
 /// `true` quando o arquivo chega ao destino.
 class HerdExportScreen extends StatefulWidget {
-  const HerdExportScreen({required this.services, super.key});
+  const HerdExportScreen({
+    required this.services,
+    required this.farm,
+    super.key,
+  });
 
   final HerdServices services;
+  final Farm farm;
 
   @override
   State<HerdExportScreen> createState() => _HerdExportScreenState();
@@ -34,7 +40,10 @@ class _HerdExportScreenState extends State<HerdExportScreen> {
     (value: ExportPeriod.custom, label: 'Escolher datas', key: 'custom'),
   ];
 
-  late final HerdExportProvider _provider = HerdExportProvider(widget.services);
+  late final HerdExportProvider _provider = HerdExportProvider(
+    widget.services,
+    widget.farm.id,
+  );
   final _formKey = GlobalKey<FormState>();
   final _password = TextEditingController();
   final _confirmation = TextEditingController();
@@ -104,6 +113,12 @@ class _HerdExportScreenState extends State<HerdExportScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Text(
+                    widget.farm.name,
+                    key: const Key('export-farm'),
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 16),
                   _buildScope(context),
                   const SizedBox(height: 24),
                   ..._buildPassword(context),

@@ -188,7 +188,7 @@ class AsyncStatePanel extends StatelessWidget {
   }
 }
 
-/// Card estático de esqueleto: avatar + 2 linhas + painel à direita (mock 07).
+/// Card estático de esqueleto: 2 linhas + painel à direita (mock 07).
 class _SkeletonCard extends StatelessWidget {
   const _SkeletonCard({required this.tokens});
 
@@ -205,15 +205,6 @@ class _SkeletonCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: tokens.skeletonBase,
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          SizedBox(width: tokens.spacingMd),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -246,7 +237,7 @@ class _SkeletonCard extends StatelessWidget {
             height: 48,
             decoration: BoxDecoration(
               color: tokens.skeletonPanel,
-              borderRadius: BorderRadius.circular(tokens.radiusAvatar),
+              borderRadius: BorderRadius.circular(12),
             ),
           ),
         ],

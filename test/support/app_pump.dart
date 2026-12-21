@@ -22,6 +22,7 @@ Future<void> pumpApp(WidgetTester tester, Widget home) async {
 extension AppTester on WidgetTester {
   Future<void> tapKey(String key) async {
     await ensureVisible(find.byKey(Key(key)));
+    await pump();
     await tap(find.byKey(Key(key)));
     await pumpAndSettle();
   }

@@ -17,7 +17,11 @@ void main() {
       ..edit('lua', AnimalField.status, 'Gravida', DateTime(2026, 12, 13, 8))
       ..addEvent('e1', 'estrela', DateTime(2026, 12, 2));
     harness = HerdTestHarness()..repository.snapshot = device.snapshot;
-    provider = HerdExportProvider(harness.services, () => now);
+    provider = HerdExportProvider(
+      harness.services,
+      farm.id,
+      () => now,
+    );
     await provider.load();
   });
 

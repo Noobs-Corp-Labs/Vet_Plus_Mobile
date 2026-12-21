@@ -226,23 +226,30 @@ void main() {
     expect(a.valuesOf('estrela')[AnimalField.status], 'Lactante');
   });
 
-  test('outro rebanho: recusa com animais, substitui se estiver vazio', () {
-    HerdSnapshot other(List<HerdAnimal> animals) => HerdSnapshot(
-      farm: const HerdFarm(id: 'outra', name: 'Outra'),
-      known: SeenNumbers.empty,
-      animals: animals,
-      events: const [],
-    );
-    expect(
-      mergeHerds(
-        local: other(a.animals.values.toList()),
-        file: a.snapshot,
-      ).target,
-      MergeTarget.otherHerd,
-    );
-    final empty = mergeHerds(local: other(const []), file: a.snapshot);
-    expect(empty.target, MergeTarget.replaceEmptyFarm);
-    expect(empty.newAnimals.length, 2);
+  test('cada fazenda converge sozinha, em qualquer ordem', () {
+    FakeDevice copyOf(FakeDevice source, String replica) =>
+        FakeDevice(replica, bia, home: source.home);
+    final other = FakeDevice('rx', ana, home: outraFazenda)
+      ..create('serena', day(1));
+    // Dois aparelhos recebem as duas fazendas em ordens trocadas.
+    final first = [copyOf(a, 'p1'), copyOf(other, 'p2')];
+    final second = [copyOf(a, 'q1'), copyOf(other, 'q2')];
+    _import(a, first[0]);
+    _import(other, first[1]);
+    _import(other, second[1]);
+    _import(a, second[0]);
+
+    first[0].edit('estrela', AnimalField.status, 'Gravida', day(2));
+    second[0].edit('estrela', AnimalField.status, 'Lactante', day(3));
+    second[1].edit('serena', AnimalField.name, 'Sereia', day(3));
+    for (final farm in [0, 1]) {
+      _import(first[farm], second[farm]);
+      _import(second[farm], first[farm]);
+      _expectEqualHerds(first[farm], second[farm]);
+    }
+    expect(first[0].valuesOf('estrela')[AnimalField.status], 'Lactante');
+    expect(first[0].animals.keys, isNot(contains('serena')));
+    expect(first[1].animals.keys, ['serena']);
   });
 
   test('avisa datas no futuro e brincos repetidos', () {

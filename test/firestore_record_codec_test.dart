@@ -7,6 +7,8 @@ import 'package:vet_plus/models/event.dart';
 import 'package:vet_plus/models/user.dart';
 import 'package:vet_plus/repositories/firestore_record_codec.dart';
 
+import 'support/herd_samples.dart';
+
 const _hashedSecret = HashedSecret(
   base64Hash: 'AAAA',
   base64Salt: 'BBBB',
@@ -91,8 +93,9 @@ void main() {
     expect(
       FirestoreRecordCodec.animalFromDocument(
         'animal-1',
-        animalData,
+        {...animalData, 'farm_id': 'f1'},
         _breed(),
+        ana,
       ).breed.id,
       'holandesa',
     );

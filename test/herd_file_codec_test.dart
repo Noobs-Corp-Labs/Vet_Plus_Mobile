@@ -114,6 +114,31 @@ void main() {
     expect(event.author, ana);
   });
 
+  test('quem criou a fazenda vai no arquivo e pode faltar', () async {
+    expect((await _codec.decode(bytes, _password)).farm.createdBy, isNull);
+    final herd = FakeDevice(
+      'ra',
+      ana,
+      home: const HerdFarm(id: 'f', name: 'Vale', createdBy: bia),
+    ).snapshot;
+    final read = await _codec.decode(
+      await _codec.encode(herd, _password, exportedAt),
+      _password,
+    );
+    expect(read.farm.createdBy, bia);
+    expect(read.farm.createdBy!.name, 'Bia');
+  });
+
+  test('abre um arquivo exportado pela 1.3.0 publicada', () async {
+    final herd = await const HerdFileCodec().decode(
+      File('test/fixtures/herd-1.3.0.vtp').readAsBytesSync(),
+      'arquivo123',
+    );
+    expect(herd.farm.name, 'Fazenda Boa Vista');
+    expect(herd.farm.createdBy, isNull);
+    expect((herd.animals.length, herd.events.length), (6, 17));
+  });
+
   test('o recorte vai no arquivo parcial', () async {
     final partial = selectScope(
       device.snapshot,
@@ -199,6 +224,11 @@ void main() {
           json['animals'][0]['birth_date'] = '2021-02-31',
       'status incompleto': (json) => json['events'][0]['type'] = 'Status',
       'sem fazenda': (json) => json.remove('farm'),
+      'criador sem nome': (json) => json['farm'] = {
+        'id': 'f',
+        'name': 'Vale',
+        'created_by': {'id': 'a'},
+      },
       'tipo errado': (json) => json['animals'] = 'texto',
     };
     for (final MapEntry(key: name, value: breakIt) in cases.entries) {

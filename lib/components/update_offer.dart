@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../models/farm.dart';
 import '../providers/app_update_controller.dart';
 import '../repositories/herd_repository.dart';
 import '../routes/app_navigation.dart';
@@ -157,33 +158,42 @@ class _OfferDialog extends StatefulWidget {
 
 class _OfferDialogState extends State<_OfferDialog> {
   late final _version = widget.controller.version!;
-  bool _neverExported = false;
+
+  /// Fazendas que nunca foram exportadas.
+  List<Farm> _notExported = const [];
+  int _farmCount = 0;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_loadHerdStatus());
+    unawaited(_loadFarms());
   }
 
-  Future<void> _loadHerdStatus() async {
-    final HerdSyncStatus? status;
+  Future<void> _loadFarms() async {
+    final List<FarmOverview>? farms;
     try {
-      status = await widget.herd?.repository.readStatus();
+      farms = await widget.herd?.repository.listOverviews();
     } on LocalStoreException {
       // Sem a resposta, só não há a sugestão; a atualização não depende dela.
       return;
     }
-    if (!mounted || status == null) return;
-    final neverExported = status.lastExportAt == null;
-    setState(() => _neverExported = neverExported);
+    if (!mounted || farms == null) return;
+    final all = farms;
+    setState(() {
+      _farmCount = all.length;
+      _notExported = [
+        for (final overview in all)
+          if (overview.lastExportAt == null) overview.farm,
+      ];
+    });
   }
 
-  Future<void> _export() async {
+  Future<void> _export(Farm farm) async {
     await AppNavigation.push<bool>(
       context,
-      HerdExportScreen(services: widget.herd!),
+      HerdExportScreen(services: widget.herd!, farm: farm),
     );
-    await _loadHerdStatus();
+    await _loadFarms();
   }
 
   @override
@@ -220,16 +230,19 @@ class _OfferDialogState extends State<_OfferDialog> {
           ),
           SizedBox(height: tokens.spacingSm),
           const Text('Seu rebanho e seu login continuam no aparelho.'),
-          if (_neverExported) ...[
+          if (_notExported.firstOrNull case final farm?) ...[
             SizedBox(height: tokens.spacingMd),
-            const Text(
-              'Você ainda não exportou o rebanho. Uma cópia protege seus dados '
-              'se algo der errado.',
-              key: Key('update-export-hint'),
+            Text(
+              _farmCount == 1
+                  ? 'Você ainda não exportou o rebanho. Uma cópia protege seus '
+                        'dados se algo der errado.'
+                  : 'Você ainda não exportou a fazenda ${farm.name}. Uma cópia '
+                        'protege seus dados se algo der errado.',
+              key: const Key('update-export-hint'),
             ),
             TextButton(
               key: const Key('update-export'),
-              onPressed: _export,
+              onPressed: () => _export(farm),
               child: const Text('EXPORTAR ANTES'),
             ),
           ],

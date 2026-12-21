@@ -22,9 +22,6 @@ class AnimalSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = VetPlusTokens.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final initial = animal.name.isEmpty
-        ? ''
-        : animal.name.characters.first.toUpperCase();
 
     return Container(
       key: key ?? const Key('animal-summary-card'),
@@ -38,7 +35,7 @@ class AnimalSummaryCard extends StatelessWidget {
           // Largura disponível descontando a ampliação da fonte: em tela
           // estreita ou com fonte grande, o selo desce para baixo do nome.
           final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
-          final identity = _buildIdentity(tokens, textTheme, initial);
+          final identity = _buildIdentity(tokens, textTheme);
           final seal = _buildSeal(tokens, textTheme);
           if (constraints.maxWidth / textScale < _minSideBySideWidth) {
             return Column(
@@ -66,49 +63,19 @@ class AnimalSummaryCard extends StatelessWidget {
   /// Largura mínima (em dp, com fonte normal) para nome e selo lado a lado.
   static const double _minSideBySideWidth = 300;
 
-  Widget _buildIdentity(
-    VetPlusTokens tokens,
-    TextTheme textTheme,
-    String initial,
-  ) => Row(
+  Widget _buildIdentity(VetPlusTokens tokens, TextTheme textTheme) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: <Widget>[
-      Container(
-        width: 56,
-        height: 56,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: tokens.avatarBackground,
-          borderRadius: BorderRadius.circular(tokens.radiusAvatar),
-        ),
-        child: Text(
-          initial,
-          style: textTheme.titleLarge?.copyWith(
-            color: tokens.secondaryAction,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+      Text(
+        animal.name,
+        style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
       ),
-      SizedBox(width: tokens.spacingMd),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              animal.name,
-              style: textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            SizedBox(height: tokens.spacingSm),
-            // Reduz em vez de estourar quando o rótulo não cabe.
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: AlignmentDirectional.centerStart,
-              child: StatusChip(statusId: animal.status),
-            ),
-          ],
-        ),
+      SizedBox(height: tokens.spacingSm),
+      // Reduz em vez de estourar quando o rótulo não cabe.
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: StatusChip(statusId: animal.status),
       ),
     ],
   );

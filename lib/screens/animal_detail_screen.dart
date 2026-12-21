@@ -14,6 +14,7 @@ import 'package:vet_plus/screens/animal_events_screen.dart';
 import 'package:vet_plus/screens/create_animal_screen.dart';
 import 'package:vet_plus/screens/event_register_sheet.dart';
 import 'package:vet_plus/services/app_dependencies.dart';
+import 'package:vet_plus/theme/vet_plus_theme.dart';
 import 'package:vet_plus/utils/animal_age.dart';
 
 class AnimalDetailScreen extends StatefulWidget {
@@ -90,6 +91,16 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
     }
   }
 
+  Future<void> _registerEvent() async {
+    await showEventRegisterSheet(
+      context,
+      animal: _animal,
+      provider: _eventProvider,
+    );
+    // O evento pode ser da primeira vez de alguém neste animal.
+    await widget.provider.refreshPeople();
+  }
+
   void _changeMonth(int delta) {
     setState(() {
       _displayedMonth = DateTime(
@@ -128,18 +139,13 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
           child: StatusChip(statusId: _animal.status),
         ),
         const SizedBox(height: 20),
-        // Brinco: código COMPLETO; a linha inteira some quando ausente
-        // (FR-005 — nada de "—").
-        if (_hasText(_animal.earTag))
-          _DetailRow(label: 'Código de orelha', value: _animal.earTag!),
-        _DetailRow(label: 'Raça', value: _animal.breed.name),
-        _DetailRow(label: 'Nascimento', value: _formatDate(_animal.birthDate)),
-        _DetailRow(
-          label: 'Idade',
-          value: animalAge(_animal.birthDate, DateTime.now()),
+        _buildData(),
+        Divider(
+          key: const Key('detail-calendar-divider'),
+          height: 1,
+          color: VetPlusTokens.of(context).fieldBorder,
         ),
-        if (_hasText(_animal.description))
-          _DetailRow(label: 'Descrição', value: _animal.description),
+        const SizedBox(height: 24),
         _buildCalendarSection(context),
         const SizedBox(height: 12),
         VetSecondaryButton(
@@ -150,11 +156,8 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
             AnimalEventsScreen(
               animal: _animal,
               provider: _eventProvider,
-              onRegisterRequested: () => showEventRegisterSheet(
-                context,
-                animal: _animal,
-                provider: _eventProvider,
-              ),
+              owner: widget.provider.owner,
+              onRegisterRequested: () => unawaited(_registerEvent()),
             ),
           ),
         ),
@@ -162,7 +165,43 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
     ),
   );
 
-  /// Seção do calendário (contrato §6): entre Idade/Descrição e "VER EVENTOS".
+  /// Dados em duas colunas iguais; descrição e fazenda na largura toda.
+  Widget _buildData() {
+    final farms = widget.provider.farms;
+    return Column(
+      key: const Key('detail-data'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _TwoColumns(
+          children: [
+            // O código aparece completo; sem ele, o dado some (FR-005).
+            if (_hasText(_animal.earTag))
+              _DetailRow(label: 'Código de orelha', value: _animal.earTag!),
+            _DetailRow(label: 'Raça', value: _animal.breed.name),
+            _DetailRow(
+              label: 'Nascimento',
+              value: _formatDate(_animal.birthDate),
+            ),
+            _DetailRow(
+              label: 'Idade',
+              value: animalAge(_animal.birthDate, DateTime.now()),
+            ),
+          ],
+        ),
+        if (_hasText(_animal.description))
+          _DetailRow(label: 'Descrição', value: _animal.description),
+        if (farms.length > 1)
+          _DetailRow(
+            key: const Key('detail-farm'),
+            label: 'Fazenda',
+            value: widget.provider.farmLabels[_animal.farmId] ?? '',
+          ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
+  /// Seção do calendário (contrato §6): entre os dados e "VER EVENTOS".
   /// Numa falha de leitura (FR-002) o calendário fica sem pontos e a seção
   /// oferece repetir a leitura, em vez de escondê-lo.
   Widget _buildCalendarSection(BuildContext context) => AnimatedBuilder(
@@ -176,7 +215,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
           children: [
             Text(
               'Calendário',
-              style: Theme.of(context).textTheme.labelLarge,
+              style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 4),
             EventCalendar(
@@ -218,12 +257,9 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
       AnimalEventsScreen(
         animal: _animal,
         provider: _eventProvider,
+        owner: widget.provider.owner,
         initialDayFilter: day,
-        onRegisterRequested: () => showEventRegisterSheet(
-          context,
-          animal: _animal,
-          provider: _eventProvider,
-        ),
+        onRegisterRequested: () => unawaited(_registerEvent()),
       ),
     );
   }
@@ -236,16 +272,52 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
       '${value.year}';
 }
 
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({required this.label, this.value, this.valueWidget})
-    : assert(
-        value != null || valueWidget != null,
-        'Informe `value` ou `valueWidget`.',
+/// [children] de dois em dois, com metade da largura cada; um por linha quando
+/// não há espaço.
+class _TwoColumns extends StatelessWidget {
+  const _TwoColumns({required this.children});
+
+  static const double _gap = 16;
+
+  /// Largura mínima (em dp, com fonte normal) de cada coluna.
+  static const double _minColumnWidth = 100;
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final column = (constraints.maxWidth - _gap) / 2;
+      final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
+      if (column / textScale < _minColumnWidth) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        );
+      }
+      return Column(
+        children: [
+          for (var i = 0; i < children.length; i += 2)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(width: column, child: children[i]),
+                const SizedBox(width: _gap),
+                if (i + 1 < children.length)
+                  SizedBox(width: column, child: children[i + 1]),
+              ],
+            ),
+        ],
       );
+    },
+  );
+}
+
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({required this.label, required this.value, super.key});
 
   final String label;
-  final String? value;
-  final Widget? valueWidget;
+  final String value;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -255,8 +327,7 @@ class _DetailRow extends StatelessWidget {
       children: [
         Text(label, style: Theme.of(context).textTheme.labelLarge),
         const SizedBox(height: 4),
-        valueWidget ??
-            Text(value!, style: Theme.of(context).textTheme.bodyLarge),
+        Text(value, style: Theme.of(context).textTheme.bodyLarge),
       ],
     ),
   );

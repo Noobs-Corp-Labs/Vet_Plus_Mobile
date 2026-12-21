@@ -15,6 +15,28 @@ class Author {
   int get hashCode => Object.hash(id, name);
 }
 
+/// Participação de [author] em um registro; [at] é a mais recente conhecida.
+class Authorship {
+  const Authorship(this.author, [this.at]);
+
+  final Author author;
+  final DateTime? at;
+
+  /// Uma por pessoa, com o nome do registro mais recente.
+  static Map<String, Authorship> newestByPerson(Iterable<Authorship> items) {
+    final newest = <String, Authorship>{};
+    for (final item in items) {
+      final current = newest[item.author.id];
+      if (current == null ||
+          (item.at != null &&
+              (current.at == null || item.at!.isAfter(current.at!)))) {
+        newest[item.author.id] = item;
+      }
+    }
+    return newest;
+  }
+}
+
 /// Campos do animal que são comparados um a um na junção dos rebanhos.
 enum AnimalField {
   name('name', 'Nome'),
@@ -144,12 +166,20 @@ class SeenNumbers {
 }
 
 class HerdFarm {
-  const HerdFarm({required this.id, required this.name, this.description});
+  const HerdFarm({
+    required this.id,
+    required this.name,
+    this.description,
+    this.createdBy,
+  });
 
   /// Também identifica o rebanho em todos os aparelhos (FR-014).
   final String id;
   final String name;
   final String? description;
+
+  /// `null` quando não se sabe quem cadastrou.
+  final Author? createdBy;
 }
 
 /// Animal como valores de texto comparáveis: nascimento em `aaaa-mm-dd`,

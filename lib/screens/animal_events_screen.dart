@@ -4,12 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/components/async_state_panel.dart';
 import 'package:vet_plus/components/event_type_badge.dart';
 import 'package:vet_plus/components/event_type_chip.dart';
+import 'package:vet_plus/components/vet_dropdown_field.dart';
 import 'package:vet_plus/models/animal.dart';
 import 'package:vet_plus/models/event.dart';
+import 'package:vet_plus/models/herd.dart';
 import 'package:vet_plus/providers/event_provider.dart';
 import 'package:vet_plus/utils/animal_status_display.dart';
 import 'package:vet_plus/utils/event_grouping.dart';
 import 'package:vet_plus/utils/event_types.dart';
+import 'package:vet_plus/utils/person_label.dart';
 
 /// Lista de eventos do animal (mock 10).
 ///
@@ -20,6 +23,7 @@ class AnimalEventsScreen extends StatefulWidget {
   const AnimalEventsScreen({
     required this.animal,
     required this.provider,
+    this.owner,
     this.initialDayFilter,
     this.onRegisterRequested,
     super.key,
@@ -27,6 +31,9 @@ class AnimalEventsScreen extends StatefulWidget {
 
   final Animal animal;
   final EventProvider provider;
+
+  /// Pessoa deste aparelho, marcada no filtro.
+  final Author? owner;
 
   /// Dia pré-selecionado quando a tela é aberta pelo calendário do detalhe;
   /// `null` abre sem filtro de dia.
@@ -48,6 +55,7 @@ class _AnimalEventsScreenState extends State<AnimalEventsScreen> {
     // do calendário do detalhe, quando houver. Atribuições diretas nos setters
     // só notificam quando o valor realmente muda.
     widget.provider.typeFilter = null;
+    widget.provider.personFilter = null;
     widget.provider.dayFilter = widget.initialDayFilter;
     unawaited(widget.provider.loadForAnimal(widget.animal.id));
   }
@@ -73,6 +81,8 @@ class _AnimalEventsScreenState extends State<AnimalEventsScreen> {
         ),
         children: [
           _buildTypeChips(context),
+          if (widget.provider.people case final people when people.length > 1)
+            ...[const SizedBox(height: 16), _buildPersonFilter(people)],
           if (widget.provider.dayFilter != null) ...[
             const SizedBox(height: 8),
             _buildDayFilterIndicator(context),
@@ -123,6 +133,31 @@ class _AnimalEventsScreenState extends State<AnimalEventsScreen> {
             onSelected: () => provider.typeFilter = type.value,
           ),
       ],
+    );
+  }
+
+  Widget _buildPersonFilter(List<Author> people) {
+    final selected = widget.provider.personFilter;
+    // O campo só lê o valor ao ser montado, e registrar um evento o limpa.
+    return KeyedSubtree(
+      key: ValueKey(selected),
+      child: VetDropdownField<String?>(
+        fieldKey: const Key('events-person-filter'),
+        label: 'Registrado por',
+        value: selected,
+        items: [
+          const DropdownMenuItem(child: Text('Todas as pessoas')),
+          for (final person in people)
+            DropdownMenuItem(
+              value: person.id,
+              child: Text(
+                personLabel(person, widget.owner),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+        ],
+        onChanged: (value) => widget.provider.personFilter = value,
+      ),
     );
   }
 
@@ -182,7 +217,10 @@ class _AnimalEventsScreenState extends State<AnimalEventsScreen> {
     }
 
     final visible = provider.visibleEvents;
-    final hasFilter = provider.typeFilter != null || provider.dayFilter != null;
+    final hasFilter =
+        provider.typeFilter != null ||
+        provider.dayFilter != null ||
+        provider.personFilter != null;
     if (visible.isEmpty && hasFilter) {
       // Filtro ativo sem resultado NÃO oferece o cadastro (FR: "sem botão").
       return const [AsyncStatePanel(state: AsyncStatePanelState.empty)];
@@ -259,7 +297,7 @@ class _EventCard extends StatelessWidget {
                       key: const Key('event-registered-at'),
                       style: theme.textTheme.bodySmall,
                     ),
-                  if (event.authorName case final author?)
+                  if (event.author?.name case final author?)
                     Text(
                       'por $author',
                       key: const Key('event-author'),

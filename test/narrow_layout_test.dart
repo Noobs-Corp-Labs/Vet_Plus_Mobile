@@ -4,9 +4,14 @@ import 'package:vet_plus/components/animal_summary_card.dart';
 import 'package:vet_plus/components/async_state_panel.dart';
 import 'package:vet_plus/models/animal.dart';
 import 'package:vet_plus/models/breed.dart';
+import 'package:vet_plus/models/farm.dart';
 import 'package:vet_plus/models/herd.dart';
 import 'package:vet_plus/providers/animal_provider.dart';
+import 'package:vet_plus/providers/animal_status_provider.dart';
+import 'package:vet_plus/repositories/vet_plus_repository.dart';
+import 'package:vet_plus/screens/animal_detail_screen.dart';
 import 'package:vet_plus/screens/animal_list_screen.dart';
+import 'package:vet_plus/screens/create_animal_screen.dart';
 import 'package:vet_plus/screens/herd_export_screen.dart';
 import 'package:vet_plus/screens/herd_import_screen.dart';
 import 'package:vet_plus/screens/login_screen.dart';
@@ -60,10 +65,7 @@ void _screens(ThemeData theme) {
     await pumpNarrow(
       tester,
       AnimalListScreen(
-        provider: AnimalProvider(
-          animals: harness.fakeAnimals,
-          breeds: harness.fakeBreeds,
-        ),
+        provider: harness.dependencies.createAnimalProvider(),
         dependencies: harness.dependencies,
       ),
       keyboard: 280,
@@ -71,6 +73,92 @@ void _screens(ThemeData theme) {
 
     expect(tester.takeException(), isNull);
     expect(find.byKey(const Key('fab-new-animal')), findsNothing);
+  });
+
+  testWidgets('várias fazendas: lista, filtros, cadastro e detalhe', (
+    tester,
+  ) async {
+    const long = Farm(
+      id: 'longa',
+      name: 'Fazenda Nossa Senhora Aparecida do Vale Encantado',
+      ownerProfileId: 'p1',
+      createdBy: bia,
+    );
+    final repositories = _Animals();
+    final provider = AnimalProvider(
+      animals: repositories,
+      breeds: FakeBreeds(),
+      events: FakeEventRepository(),
+      farms: const [boaVista, long],
+      owner: ana,
+    );
+    final harness = AuthTestHarness();
+    await pumpNarrow(
+      tester,
+      AnimalListScreen(provider: provider, dependencies: harness.dependencies),
+    );
+    expect(find.byKey(const Key('farm-group-fazenda1')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const Key('list-filters-toggle')));
+    await tester.pumpAndSettle();
+    await tester.tapKey('filter-farm-longa');
+    await tester.tapKey('filter-person-bia');
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getBottomLeft(find.byKey(const Key('filter-apply'))).dy,
+      lessThanOrEqualTo(640),
+    );
+    await tester.tapKey('filter-apply');
+    expect(
+      find.byKey(const Key('active-filter-farm-longa')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+
+    await pumpNarrow(
+      tester,
+      CreateAnimalScreen(
+        provider: provider,
+        statusProvider: AnimalStatusProvider(_Statuses()),
+      ),
+    );
+    await tester.tapKey('animal-farm');
+    expect(tester.takeException(), isNull);
+
+    await pumpNarrow(
+      tester,
+      AnimalDetailScreen(
+        animal: repositories.animals.last,
+        provider: provider,
+        dependencies: harness.dependencies,
+      ),
+    );
+    expect(find.byKey(const Key('detail-farm')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('remover fazenda: as duas confirmações com teclado', (
+    tester,
+  ) async {
+    final harness = HerdTestHarness();
+    await pumpNarrow(
+      tester,
+      ProfileScreen(dependencies: harness.dependencies),
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('farm-remove-fazenda1')),
+      100,
+    );
+    await tester.tapKey('farm-remove-fazenda1');
+    expect(tester.takeException(), isNull);
+    await tester.tapKey('farm-remove-continue');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    await tester.pumpAndSettle();
+    await tester.typeIn('farm-delete-word', 'Deletar');
+    expect(tester.takeException(), isNull);
+    await tester.tapKey('farm-delete-confirm');
+    expect(harness.repository.removed, ['fazenda1']);
   });
 
   testWidgets('login com teclado deixa alcançar o botão ENTRAR', (
@@ -109,7 +197,7 @@ void _screens(ThemeData theme) {
       ..repository.snapshot = a.snapshot
       ..codec.herd = b.snapshot;
 
-    await pumpNarrow(tester, HerdExportScreen(services: harness.services));
+    await pumpNarrow(tester, HerdExportScreen(services: harness.services, farm: boaVista));
     await tester.tapKey('export-scope-partial');
     await tester.tapKey('export-period-custom');
     expect(tester.takeException(), isNull);
@@ -152,10 +240,7 @@ void _screens(ThemeData theme) {
     await pumpNarrow(
       tester,
       AnimalListScreen(
-        provider: AnimalProvider(
-          animals: dependencies.animals,
-          breeds: dependencies.breeds,
-        ),
+        provider: dependencies.createAnimalProvider(),
         dependencies: dependencies,
       ),
     );
@@ -190,7 +275,7 @@ void _screens(ThemeData theme) {
           child: AsyncStatePanel(
             state: AsyncStatePanelState.empty,
             emptyTitle: 'Nenhum animal encontrado.',
-            message: 'Ajuste a busca ou o filtro de status.',
+            message: 'Ajuste a busca ou os filtros.',
           ),
         ),
       ),
@@ -199,8 +284,25 @@ void _screens(ThemeData theme) {
   });
 }
 
-Animal _animal(String status) => Animal(
-  id: 'a1',
+class _Animals extends FakeAnimalRepository {
+  final animals = [
+    _animal('Disponivel', farmId: 'fazenda1'),
+    _animal('Fim da Vida', farmId: 'longa', by: bia),
+  ];
+
+  @override
+  Future<List<Animal>> listAnimals() async => animals;
+}
+
+class _Statuses implements AnimalStatusRepository {
+  @override
+  Future<List<String>> listAnimalStatuses() async => ['Disponivel'];
+}
+
+Animal _animal(String status, {String farmId = 'f1', Author by = ana}) => Animal(
+  id: 'a-$status',
+  farmId: farmId,
+  authorships: [Authorship(by)],
   earTag: 'BR636472638463',
   breed: _breed,
   name: 'Mimosa do Vale',

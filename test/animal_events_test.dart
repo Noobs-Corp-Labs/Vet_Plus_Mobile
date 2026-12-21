@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/models/animal.dart';
 import 'package:vet_plus/models/breed.dart';
 import 'package:vet_plus/models/event.dart';
+import 'package:vet_plus/models/herd.dart';
 import 'package:vet_plus/components/event_type_badge.dart';
 import 'package:vet_plus/providers/event_provider.dart';
 import 'package:vet_plus/repositories/vet_plus_repository.dart';
@@ -14,6 +15,9 @@ import 'package:vet_plus/screens/animal_events_screen.dart';
 import 'package:vet_plus/screens/event_register_sheet.dart';
 import 'package:vet_plus/services/api_client.dart';
 import 'package:vet_plus/theme/vet_plus_theme.dart';
+
+import 'support/app_pump.dart';
+import 'support/herd_samples.dart';
 
 Breed _breed() => Breed(
   id: 'breed-1',
@@ -31,6 +35,7 @@ Breed _breed() => Breed(
 
 Animal _animal(String id, {String? earTag}) => Animal(
   id: id,
+  farmId: 'f1',
   breed: _breed(),
   name: 'Estrela',
   earTag: earTag,
@@ -58,6 +63,11 @@ Event _event(
 class _FakeEventRepository implements EventRepository {
   final Map<String, List<Event>> eventsByAnimal = {};
   Object? listFailure;
+
+  @override
+  Future<Map<String, List<Authorship>>> authorshipsByAnimal() async =>
+      const {};
+
   Object? createFailure;
   String? requestedAnimalId;
   EventCreate? submittedEvent;
@@ -742,7 +752,7 @@ void main() {
           type: statusEventType,
           description: '',
           eventDate: DateTime(2026, 12, 17),
-          authorName: 'Bia',
+          author: bia,
           statusFrom: 'Disponivel',
           statusTo: 'Gravida',
         ),
@@ -756,6 +766,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('event-status-change')), findsOneWidget);
     expect(find.text('Suplementação'), findsNothing);
+  });
+
+  testWidgets('filtra por quem registrou, junto com o tipo', (tester) async {
+    Event by(String id, Author author, String type) => Event(
+      id: id,
+      animalId: 'animal-1',
+      type: type,
+      description: 'evento $id',
+      eventDate: DateTime(2026, 12, 17),
+      author: author,
+    );
+    final provider = EventProvider(
+      _FakeEventRepository()
+        ..eventsByAnimal['animal-1'] = [
+          by('a', ana, 'Geral'),
+          by('b', bia, 'Geral'),
+          by('c', bia, 'Nutricional'),
+        ],
+    );
+    await _pumpScreen(tester, provider: provider);
+    expect(find.text('Todas as pessoas'), findsOneWidget);
+
+    await tester.tapKey('events-person-filter');
+    await tester.tap(find.text('Bia').last);
+    await tester.pumpAndSettle();
+    expect(find.text('evento a'), findsNothing);
+    expect(find.text('evento b'), findsOneWidget);
+
+    await tester.tapKey('chip-type-nutricional');
+    expect(find.text('evento b'), findsNothing);
+    expect(find.text('evento c'), findsOneWidget);
+  });
+
+  testWidgets('sem outra pessoa, não oferece o filtro de pessoas', (
+    tester,
+  ) async {
+    final repository = _FakeEventRepository()
+      ..eventsByAnimal['animal-1'] = [_event('geral', 'animal-1')];
+    await _pumpScreen(tester, provider: EventProvider(repository));
+    expect(find.byKey(const Key('events-person-filter')), findsNothing);
   });
 
   testWidgets('o registro manual não oferece o tipo Status', (tester) async {

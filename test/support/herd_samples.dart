@@ -3,12 +3,14 @@ import 'package:vet_plus/models/herd.dart';
 const ana = Author(id: 'ana', name: 'Ana');
 const bia = Author(id: 'bia', name: 'Bia');
 const farm = HerdFarm(id: 'fazenda1', name: 'Fazenda Boa Vista');
+const outraFazenda = HerdFarm(id: 'fazenda2', name: 'Sítio Aurora');
 
 /// Uma cópia do app em memória, para simular trocas entre aparelhos.
 class FakeDevice {
-  FakeDevice(this.replica, this.person);
+  FakeDevice(this.replica, this.person, {this.home = farm});
 
   String replica;
+  final HerdFarm home;
   final Author person;
   SeenNumbers known = SeenNumbers.empty;
   Map<String, HerdAnimal> animals = {};
@@ -55,7 +57,7 @@ class FakeDevice {
   }
 
   HerdSnapshot get snapshot => HerdSnapshot(
-    farm: farm,
+    farm: home,
     known: known,
     animals: animals.values.toList(),
     events: events.values.toList(),

@@ -1,7 +1,9 @@
 import '../models/farm.dart';
+import '../models/herd.dart';
 
 abstract interface class FarmRepository {
-  Future<Farm> createFarm(FarmCreate farm, String ownerProfileId);
+  Future<Farm> createFarm(FarmCreate farm, Author owner);
 
-  Future<Farm?> getFarmForProfile(String ownerProfileId);
+  /// Fazendas do perfil, em ordem alfabética.
+  Future<List<Farm>> listFarms(String ownerProfileId);
 }

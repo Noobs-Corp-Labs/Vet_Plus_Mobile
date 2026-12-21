@@ -1,7 +1,7 @@
 import 'herd.dart';
 
 /// Destino do arquivo neste aparelho (`contracts/merge.md`).
-enum MergeTarget { newFarm, sameHerd, replaceEmptyFarm, otherHerd }
+enum MergeTarget { newFarm, sameHerd }
 
 enum FieldOutcome { keepLocal, takeFile, conflict }
 

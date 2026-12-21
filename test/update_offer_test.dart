@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:vet_plus/models/app_version.dart';
-import 'package:vet_plus/providers/animal_provider.dart';
 import 'package:vet_plus/providers/app_update_controller.dart';
 import 'package:vet_plus/screens/animal_list_screen.dart';
 import 'package:vet_plus/screens/herd_export_screen.dart';
@@ -41,10 +40,7 @@ void main() {
   Future<void> pumpList(WidgetTester tester) => pumpApp(
     tester,
     AnimalListScreen(
-      provider: AnimalProvider(
-        animals: dependencies.animals,
-        breeds: dependencies.breeds,
-      ),
+      provider: dependencies.createAnimalProvider(),
       dependencies: dependencies,
     ),
   );
@@ -125,7 +121,10 @@ void main() {
       await tester.tapKey('update-export');
       expect(find.byType(HerdExportScreen), findsOneWidget);
 
-      await harness.repository.markExported(DateTime(2026, 12, 20));
+      await harness.repository.markExported(
+        boaVista.id,
+        DateTime(2026, 12, 20),
+      );
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(key('update-offer'), findsOneWidget);

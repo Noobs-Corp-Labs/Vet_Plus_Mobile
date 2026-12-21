@@ -6,20 +6,19 @@ const _futureTolerance = Duration(hours: 24);
 
 /// Compara o aparelho com um arquivo, campo a campo.
 ///
+/// [local] é a fazenda do arquivo neste aparelho; `null` se ele não a tem.
 /// Função pura; regras em `contracts/merge.md` da spec 009.
 MergePlan mergeHerds({
   required HerdSnapshot? local,
   required HerdSnapshot file,
 }) {
-  final target = _targetOf(local, file);
-  final sameHerd = target == MergeTarget.sameHerd;
+  assert(local == null || local.farm.id == file.farm.id, 'Outra fazenda.');
   final localAnimals = {
-    if (sameHerd)
-      for (final animal in local!.animals) animal.id: animal,
+    for (final animal in local?.animals ?? const <HerdAnimal>[])
+      animal.id: animal,
   };
   final localEvents = {
-    if (sameHerd)
-      for (final event in local!.events) event.id,
+    for (final event in local?.events ?? const <HerdEvent>[]) event.id,
   };
   final localKnown = local?.known ?? SeenNumbers.empty;
 
@@ -52,7 +51,7 @@ MergePlan mergeHerds({
 
   final fileStamps = file.animals.expand((animal) => animal.stamps.values);
   return MergePlan(
-    target: target,
+    target: local == null ? MergeTarget.newFarm : MergeTarget.sameHerd,
     file: file,
     local: local,
     newAnimals: newAnimals,
@@ -119,18 +118,6 @@ HerdImport resolveMerge(
     updatedAnimals: updated,
     known: plan.known.withStamps(resolutions),
   );
-}
-
-MergeTarget _targetOf(HerdSnapshot? local, HerdSnapshot file) {
-  if (local == null) {
-    return MergeTarget.newFarm;
-  }
-  if (local.farm.id == file.farm.id) {
-    return MergeTarget.sameHerd;
-  }
-  return local.animals.isEmpty
-      ? MergeTarget.replaceEmptyFarm
-      : MergeTarget.otherHerd;
 }
 
 FieldDiff _diff(

@@ -16,7 +16,9 @@ superior · [Todas as versões](https://github.com/Noobs-Corp-Labs/Vet_Plus_Mobi
 
 ## O que ele faz
 
-- **Rebanho:** cadastro e edição dos animais, com busca e filtro por status.
+- **Fazendas:** várias fazendas no mesmo aparelho, cada uma com os seus animais. A lista agrupa por fazenda e
+  tem um painel de filtros. Cada fazenda pode ser exportada, importada ou removida do aparelho pelo perfil.
+- **Rebanho:** cadastro e edição dos animais, com busca e filtro por status, fazenda e pessoa que registrou.
 - **Histórico:** eventos de nutrição, reprodução, saúde e produção, em lista e no calendário do animal. As
   mudanças de status entram sozinhas.
 - **Cópia e troca:** exporta o rebanho, ou parte dele, em um arquivo `.vtp` com senha. Serve para recuperar

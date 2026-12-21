@@ -1,3 +1,5 @@
+import 'farm.dart';
+
 enum SessionStatus { semUsuario, etapa2Pendente, bloqueado, autenticado }
 
 class HashedSecret {
@@ -19,13 +21,13 @@ class AuthSnapshot {
     required this.status,
     required this.needsPasswordMigration,
     this.profileName,
-    this.farmName,
-    this.farmDescription,
+    this.farms = const [],
   });
 
   final SessionStatus status;
   final String? profileName;
-  final String? farmName;
-  final String? farmDescription;
+
+  /// Fazendas do aparelho, em ordem alfabética.
+  final List<Farm> farms;
   final bool needsPasswordMigration;
 }

@@ -9,7 +9,7 @@ import 'package:vet_plus/repositories/herd_record_codec.dart';
 import 'support/herd_samples.dart';
 
 void main() {
-  final device = DeviceSync.first('r1');
+  final sync = FarmSync.first('r1');
   final birth = DateTime(2021, 3, 14);
   final form = AnimalCreate(
     breedId: 'holandesa',
@@ -21,7 +21,7 @@ void main() {
     final animal = HerdRecordCodec.animalFromDocument(
       'x',
       {...FirestoreRecordCodec.animalData(form), 'farm_id': 'f'},
-      device: device,
+      sync: sync,
       owner: ana,
     );
     expect(animal.values, HerdRecordCodec.valuesOf(form));
@@ -31,7 +31,7 @@ void main() {
     for (final stamp in animal.stamps.values) {
       expect((stamp.replica, stamp.number, stamp.at), ('r1', 0, null));
       expect(stamp.by, ana);
-      expect(device.known.sees(stamp), isTrue);
+      expect(sync.known.sees(stamp), isTrue);
     }
   });
 
@@ -45,21 +45,21 @@ void main() {
       FirestoreRecordCodec.eventFromDocument(
         'e',
         data,
-        ownerName: 'Ana',
-      ).authorName,
-      'Ana',
+        owner: ana,
+      ).author,
+      ana,
     );
   });
 
   test('cada campo mudado recebe o próprio número', () {
-    final stamps = device.stamp(
+    final stamps = sync.stamp(
       [AnimalField.name, AnimalField.status],
       bia,
       birth,
     );
     expect(stamps[AnimalField.name]!.number, 1);
     expect(stamps[AnimalField.status]!.number, 2);
-    expect(device.known.withStamps(stamps.values).maxOf('r1'), 2);
+    expect(sync.known.withStamps(stamps.values).maxOf('r1'), 2);
   });
 
   test('ida e volta de animal e evento com autoria', () {
@@ -72,7 +72,7 @@ void main() {
     final animal = HerdRecordCodec.animalFromDocument(
       'x',
       data,
-      device: device,
+      sync: sync,
       owner: ana,
     );
     expect(animal.values, source.valuesOf('x'));
@@ -103,21 +103,29 @@ void main() {
     expect((event.eventDate, event.createdAt), (birth, birth));
   });
 
-  test('estado do aparelho', () {
+  test('estado da cópia de uma fazenda', () {
     final known = SeenNumbers({'r1': 4}, {
       'r2': {3},
     });
-    final state = HerdRecordCodec.deviceFromDocument({
+    final state = HerdRecordCodec.farmSyncFromDocument({
       'r': 'r1',
       'first_r': 'r0',
       'known': HerdRecordCodec.knownData(known),
-      'undo': {'import_id': 'i', 'imported_at': Timestamp.fromDate(birth)},
     });
+    expect((state.replica, state.firstReplica), ('r1', 'r0'));
     expect(state.known.maxOf('r1'), 4);
     expect(state.known.maxOf('r2'), -1);
     expect(state.known.extraOf('r2'), {3});
-    expect(state.undoImportId, 'i');
-    expect(state.undoImportedAt, birth);
     expect(state.lastExportAt, isNull);
+  });
+
+  test('a importação a desfazer diz de qual fazenda é', () {
+    final undo = {'import_id': 'i', 'imported_at': Timestamp.fromDate(birth)};
+    final read = HerdRecordCodec.undoFromDevice({
+      'undo': {...undo, 'farm_id': 'f'},
+    })!;
+    expect((read.importId, read.importedAt, read.farmId), ('i', birth, 'f'));
+    expect(HerdRecordCodec.undoFromDevice({'undo': undo}), isNull);
+    expect(HerdRecordCodec.undoFromDevice(null), isNull);
   });
 }

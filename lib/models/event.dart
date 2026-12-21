@@ -1,3 +1,5 @@
+import 'herd.dart';
+
 /// Tipo dos eventos que o app cria quando o status de um animal muda.
 ///
 /// Não é oferecido no registro manual (FR-038 da spec 009).
@@ -11,7 +13,7 @@ class Event {
     required this.description,
     required this.eventDate,
     this.createdAt,
-    this.authorName,
+    this.author,
     this.statusFrom,
     this.statusTo,
   });
@@ -24,7 +26,7 @@ class Event {
   final DateTime? createdAt;
 
   /// Quem registrou.
-  final String? authorName;
+  final Author? author;
 
   /// Status anterior e novo; só em eventos de tipo [statusEventType].
   final String? statusFrom;

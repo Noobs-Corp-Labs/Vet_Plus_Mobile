@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
+import '../providers/animal_provider.dart';
 import '../providers/app_update_controller.dart';
 import '../providers/appearance_controller.dart';
 import '../providers/auth_provider.dart';
@@ -11,6 +12,7 @@ import '../repositories/local_profile_repository.dart';
 import '../repositories/vet_plus_repository.dart';
 import '../utils/app_info.dart';
 import 'android_system_theme.dart';
+import 'animal_list_preferences.dart';
 import 'app_update/android_app_installer.dart';
 import 'app_update/firestore_update_preferences.dart';
 import 'app_update/http_update_source.dart';
@@ -34,6 +36,7 @@ class AppDependencies {
     this.animalStatuses,
     this.herd,
     this.update,
+    this.listPreferences,
   });
 
   factory AppDependencies.fromFirestore(FirebaseFirestore firestore) {
@@ -75,6 +78,7 @@ class AppDependencies {
         system: AndroidSystemTheme(),
       ),
       update: _update(firestore),
+      listPreferences: FirestoreAnimalListPreferences(firestore),
     );
   }
 
@@ -110,9 +114,20 @@ class AppDependencies {
   final LocalProfileRepository? localProfiles;
   final AnimalStatusRepository? animalStatuses;
   final HerdServices? herd;
+  final AnimalListPreferences? listPreferences;
 
   /// `null` quando este build não procura atualização.
   final AppUpdateController? update;
   final SessionController auth;
   final AppearanceController appearance;
+
+  /// Para uma nova lista de animais, com as fazendas que o aparelho tem agora.
+  AnimalProvider createAnimalProvider() => AnimalProvider(
+    animals: animals,
+    breeds: breeds,
+    events: events,
+    farms: auth.farms,
+    owner: auth.owner,
+    preferences: listPreferences,
+  );
 }

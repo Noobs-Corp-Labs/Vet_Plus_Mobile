@@ -176,7 +176,6 @@ void main() {
       ], text);
       check('cabeçalho', tokens.onHeader, [tokens.header], text);
       check('fazenda', tokens.onHeaderMuted, [tokens.header], text);
-      check('inicial', tokens.secondaryAction, [tokens.avatarBackground], text);
       check('brinco', tokens.sealForeground, [tokens.sealBackground], text);
       check('aviso rápido', scheme.onInverseSurface, [
         scheme.inverseSurface,

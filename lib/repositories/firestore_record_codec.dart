@@ -5,7 +5,9 @@ import '../models/auth_state.dart';
 import '../models/breed.dart';
 import '../models/event.dart';
 import '../models/farm.dart';
+import '../models/herd.dart';
 import '../models/user.dart';
+import 'herd_record_codec.dart';
 
 class FirestoreRecordCodec {
   static Map<String, Object?> profileData(
@@ -53,21 +55,36 @@ class FirestoreRecordCodec {
 
   static Map<String, Object?> farmData(
     FarmCreate farm,
-    String ownerProfileId,
+    Author owner,
     DateTime now,
   ) => {
     'name': farm.name,
     'description': farm.description,
-    'owner_profile_id': ownerProfileId,
+    'owner_profile_id': owner.id,
+    ...createdByData(owner),
     'created_at': Timestamp.fromDate(now),
     'updated_at': Timestamp.fromDate(now),
   };
+
+  static Map<String, Object?> createdByData(Author? author) => {
+    if (author != null) ...{
+      'created_by_id': author.id,
+      'created_by_name': author.name,
+    },
+  };
+
+  static Author? createdByFromData(Map<String, Object?> data) =>
+      switch ((data['created_by_id'], data['created_by_name'])) {
+        (final String id, final String name) => Author(id: id, name: name),
+        _ => null,
+      };
 
   static Farm farmFromDocument(String id, Map<String, Object?> data) => Farm(
     id: id,
     name: data['name'] as String,
     description: data['description'] as String?,
     ownerProfileId: data['owner_profile_id'] as String,
+    createdBy: createdByFromData(data),
   );
 
   static Map<String, Object?> breedData(Breed breed) => {
@@ -106,18 +123,29 @@ class FirestoreRecordCodec {
     'status': animal.status ?? 'Disponivel',
   };
 
+  /// [owner] responde pelos dados sem autoria, anteriores à 1.1.0.
   static Animal animalFromDocument(
     String id,
     Map<String, dynamic> data,
     Breed breed,
+    Author owner,
   ) => Animal(
     id: id,
+    farmId: data['farm_id'] as String,
     earTag: data['ear_tag'] as String?,
     breed: breed,
     name: data['name'] as String,
     description: data['description'] as String,
     birthDate: _timestamp(data['birth_date']),
     status: data['status'] as String,
+    authorships: switch (data['field_stamps']) {
+      final Map<Object?, Object?> stamps => [
+        for (final stamp in stamps.values)
+          if (HerdRecordCodec.stampFromData(stamp! as Map) case final stamp)
+            Authorship(stamp.by, stamp.changedAt),
+      ],
+      _ => [Authorship(owner)],
+    },
   );
 
   static Map<String, Object?> eventData(EventCreate event, DateTime now) => {
@@ -128,11 +156,11 @@ class FirestoreRecordCodec {
     'created_at': event.createdAt.toIso8601String(),
   };
 
-  /// [ownerName] responde pelos eventos sem autoria, anteriores à 1.1.0.
+  /// [owner] responde pelos eventos sem autoria, anteriores à 1.1.0.
   static Event eventFromDocument(
     String id,
     Map<String, dynamic> data, {
-    String? ownerName,
+    Author? owner,
   }) => Event(
     id: id,
     animalId: data['animal_id'] as String,
@@ -140,7 +168,7 @@ class FirestoreRecordCodec {
     description: data['description'] as String,
     eventDate: _timestamp(data['event_date']),
     createdAt: _optionalDateString(data['created_at']),
-    authorName: data['author_name'] as String? ?? ownerName,
+    author: HerdRecordCodec.authorOf(data) ?? owner,
     statusFrom: data['status_from'] as String?,
     statusTo: data['status_to'] as String?,
   );

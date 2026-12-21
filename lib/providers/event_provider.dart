@@ -3,9 +3,11 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:vet_plus/models/event.dart';
+import 'package:vet_plus/models/herd.dart';
 import 'package:vet_plus/repositories/vet_plus_repository.dart';
 import 'package:vet_plus/services/api_client.dart';
 import 'package:vet_plus/services/local_store_exception.dart';
+import 'package:vet_plus/utils/plain_text.dart';
 
 class EventProvider extends ChangeNotifier {
   EventProvider(this._repository);
@@ -17,6 +19,7 @@ class EventProvider extends ChangeNotifier {
 
   String? _typeFilter;
   DateTime? _dayFilter;
+  String? _personFilter;
 
   /// Raw event type value; `null` means the "Todos" chip.
   String? get typeFilter => _typeFilter;
@@ -38,13 +41,36 @@ class EventProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Id de quem registrou; `null` mostra todas as pessoas.
+  String? get personFilter => _personFilter;
+  set personFilter(String? value) {
+    if (_personFilter == value) {
+      return;
+    }
+    _personFilter = value;
+    notifyListeners();
+  }
+
+  /// Quem registrou os eventos carregados, em ordem alfabética.
+  List<Author> get people => [
+    for (final person in Authorship.newestByPerson([
+      for (final event in _events)
+        if (event.author case final author?) Authorship(author, event.eventDate),
+    ]).values)
+      person.author,
+  ]..sort((a, b) => plainText(a.name).compareTo(plainText(b.name)));
+
   /// Derivation over [_events]: type filter (raw value, `null` = all) →
   /// day filter (same date, time ignored) → `eventDate` DESC.
   List<Event> get visibleEvents {
     final type = _typeFilter;
     final day = _dayFilter;
+    final person = _personFilter;
     final visible = _events.where((event) {
       if (type != null && event.type != type) {
+        return false;
+      }
+      if (person != null && event.author?.id != person) {
         return false;
       }
       if (day != null && !_isSameDay(event.eventDate, day)) {
@@ -105,6 +131,7 @@ class EventProvider extends ChangeNotifier {
       // the final notifyListeners in `finally` already covers this change.
       _typeFilter = null;
       _dayFilter = null;
+      _personFilter = null;
       await loadForAnimal(event.animalId);
       return created;
     } on LocalStoreException catch (exception) {

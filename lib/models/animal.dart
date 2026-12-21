@@ -1,17 +1,21 @@
 import 'breed.dart';
+import 'herd.dart';
 
 class Animal {
   const Animal({
     required this.id,
+    required this.farmId,
     required this.breed,
     required this.name,
     required this.description,
     required this.birthDate,
     required this.status,
     this.earTag,
+    this.authorships = const [],
   });
 
   final String id;
+  final String farmId;
   final String? earTag;
   final Breed breed;
   final String name;
@@ -19,8 +23,12 @@ class Animal {
   final DateTime birthDate;
   final String status;
 
+  /// Quem foi o último a mudar cada dado.
+  final Iterable<Authorship> authorships;
+
   factory Animal.fromJson(Map<String, dynamic> json) => Animal(
     id: json['_id'] as String,
+    farmId: json['farm_id'] as String,
     earTag: json['ear_tag'] as String?,
     breed: Breed.fromJson(json['breed'] as Map<String, dynamic>),
     name: json['name'] as String,
