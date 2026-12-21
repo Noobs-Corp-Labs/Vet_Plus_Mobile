@@ -473,7 +473,7 @@ void main() {
     if (earTag != null) {
       await tester.enterText(find.byKey(const Key('animal-ear-tag')), earTag);
     }
-    await tester.tap(find.byKey(const Key('vet-date-field-calendar')));
+    await tester.tap(find.byKey(const Key('animal-birth-date-calendar')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('15'));
     await tester.pumpAndSettle();
@@ -591,6 +591,16 @@ void main() {
     expect(find.text('Fazendas'), findsNothing);
     expect(find.text('Registros de'), findsNothing);
     expect(find.text('VER 4 ANIMAIS'), findsOneWidget);
+
+    // Cada status aparece com a sua cor, a mesma do selo do animal.
+    FilterChip chip(String key) =>
+        tester.widget<FilterChip>(find.byKey(Key(key)));
+    final gravida = chip('filter-status-gravida');
+    final fim = chip('filter-status-fim-da-vida');
+    expect(gravida.avatar, isNotNull);
+    expect(gravida.selectedColor, isNotNull);
+    expect(gravida.selectedColor, isNot(fim.selectedColor));
+    expect(gravida.side!.color, isNot(fim.side!.color));
 
     // Filtram pelo valor gravado, não pelo rótulo exibido.
     await tester.tapKey('filter-status-gravida');
@@ -716,7 +726,7 @@ void main() {
       await tester.tap(find.text('Sítio Aurora').last);
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('animal-name')), 'Nova');
-      await tester.tapKey('vet-date-field-calendar');
+      await tester.tapKey('animal-birth-date-calendar');
       await tester.tap(find.text('15'));
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
